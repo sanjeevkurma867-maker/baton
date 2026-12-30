@@ -50,7 +50,7 @@ export async function deploy(network: string, key: Hex, rpc?: string, { save = t
   const url = rpc ?? base.rpcUrl;
   const chain = chainOf({ ...base, rpcUrl: url } as Net);
   const account = privateKeyToAccount(key);
-  const client = createPublicClient({ chain, transport: http(url) });
+  const client = createPublicClient({ chain, transport: http(url), pollingInterval: network === "local" ? 100 : 2_000 });
   const wallet = createWalletClient({ account, chain, transport: http(url) });
 
   const seen = await client.getChainId();

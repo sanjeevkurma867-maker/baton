@@ -6,7 +6,7 @@ import { canWatch, film, watch, type Watching } from "./camera.ts";
 
 /** What went wrong, for the person who packs the box and for the person who takes it. */
 const PACKING: Record<Why, [string, string]> = {
-  few: ["Add more seeds", "There are too few of them, or they are too pale. About a hundred dark seeds is right."],
+  few: ["Add more seeds, or find better light", "About a hundred dark seeds is right. The phone could not see enough of them."],
   flat: ["These are too flat", "A photo is flat too, so nobody could tell them apart. Use mustard seeds or small round tea."],
   moved: ["Something moved", "Press the tape down so the seeds cannot roll, and start again."],
   cut: ["The label is not straight", "Press it flat across the opening, and start again."],

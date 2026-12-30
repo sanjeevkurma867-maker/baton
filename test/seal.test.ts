@@ -57,6 +57,15 @@ test("a whole seal gives the same key, in good light and in bad", () => {
   }
 });
 
+test("a label that glows white in the picture is still read", () => {
+  const shine = (hard: number) => sweep(r, hard, 30).map((s) => photograph(label, { ...s, light: 1.25 }, r));
+  const maker = new Maker(r);
+  const learned = shine(0.2).map((img) => maker.add(img)).find((m) => m.step !== "tilt" && m.step !== "look");
+  assert.equal(learned?.step, "done");
+  const checker = new Checker(mark, (k) => k === key);
+  assert.equal(shine(0.2).map((img) => checker.add(img).verdict).find(Boolean), "whole");
+});
+
 test("a printed photo of the seal has the right pattern and is refused, because it is flat", () => {
   const seen = check(copy(seeds));
   assert.equal(seen.key, key, "a photo shows the same pattern");

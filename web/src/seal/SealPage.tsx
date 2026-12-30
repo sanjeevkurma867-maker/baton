@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { privateKeyToAccount } from "viem/accounts";
 import type { Gray } from "../../../shared/seal/find.ts";
-import { copy, cut, disturb, draw, photograph, scatter, sweep, type Grain, type Label } from "../../../shared/seal/draw.ts";
+import { copy, cut, dice, disturb, draw, photograph, scatter, sweep, type Grain, type Label } from "../../../shared/seal/draw.ts";
 import type { Sealed } from "../../../shared/seal/seal.ts";
 import { Session, type Sight, type Want } from "../../../shared/seal/session.ts";
 import measured from "../../../docs/seal.json";
@@ -9,7 +9,8 @@ import { Tick } from "../marks.tsx";
 import { SealLabel } from "./Label.tsx";
 import { Finder, SealCamera, wordsFor } from "./SealCamera.tsx";
 
-const roll = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+// Every point of a drawn picture needs a few random numbers, so these are the quick kind. The key is not made from them.
+const roll = dice(crypto.getRandomValues(new Uint32Array(1))[0]);
 const SIZE = 560;
 
 type Trick = "whole" | "photo" | "opened" | "cut" | "other";
@@ -112,6 +113,7 @@ function Drawn() {
     const seeds = scatter(roll, "mustard");
     const sight = await scan(draw(seeds), null, null);
     if (sight?.sealed) setSeal({ seeds, sealed: sight.sealed });
+    else if (sight) void pack(); // too few seeds this time, so throw some new ones
   };
   useEffect(() => {
     void pack();

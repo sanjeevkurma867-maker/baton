@@ -1,11 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { serve } from "@hono/node-server";
-import { serveStatic } from "@hono/node-server/serve-static";
 import { privateKeyToAccount } from "viem/accounts";
 import type { Hex } from "viem";
 import type { Net } from "../shared/protocol.ts";
 import { createApp } from "./app.ts";
+import { addLocalChain, addPages } from "./site.ts";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 
@@ -33,32 +33,12 @@ const lan = Object.values(networkInterfaces()).flat().find((a) => a?.family === 
 
 const { app, watch, relayer } = createApp({ net, publicNet, relayer: privateKeyToAccount(key as Hex) });
 
-if (local) {
-  // A phone on the same Wi-Fi cannot reach a chain on this computer, so pass its reads through.
-  const reads = new Set([
-    "eth_blockNumber", "eth_call", "eth_chainId", "eth_getBlockByNumber", "eth_getBlockByHash", "eth_getCode",
-    "eth_getLogs", "eth_getTransactionByHash", "eth_getTransactionReceipt", "eth_getBalance",
-  ]);
-  app.post("/rpc", async (c) => {
-    const body = await c.req.json();
-    const list = Array.isArray(body) ? body : [body];
-    if (list.length > 50 || list.some((r) => !reads.has(r?.method))) return c.json({ error: "Reads only." }, 403);
-    const res = await fetch(LOCAL_RPC, {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
-    });
-    return c.json(await res.json());
-  });
-}
+if (local) addLocalChain(app, LOCAL_RPC);
 
 // "localhost" on a phone means the phone, so its QR code needs this computer's own address.
 app.get("/api/where", (c) => c.json({ url: lan ? `http://${lan}:${port}` : null }));
 
-app.use("/assets/*", async (c, next) => {
-  await next();
-  c.header("Cache-Control", "public, max-age=31536000, immutable");
-});
-app.use("*", serveStatic({ root: "./web/dist" }));
-app.get("*", serveStatic({ path: "./web/dist/index.html" }));
+addPages(app, publicNet);
 
 const server = serve({ fetch: app.fetch, port, hostname: "0.0.0.0" }, () => {
   console.log(`Baton is running on ${publicNet.name}`);

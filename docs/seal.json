@@ -22,6 +22,13 @@
     }
   },
   {
+    "way": "whole, label too bright",
+    "seals": 24,
+    "verdicts": {
+      "whole": 24
+    }
+  },
+  {
     "way": "printed copy",
     "seals": 24,
     "verdicts": {
@@ -39,43 +46,40 @@
     "way": "5% of the seeds moved",
     "seals": 24,
     "verdicts": {
-      "moved": 18,
-      "whole": 6
+      "moved": 14,
+      "whole": 10
     }
   },
   {
     "way": "10% of the seeds moved",
     "seals": 24,
     "verdicts": {
-      "moved": 21,
-      "cut": 1,
-      "unsure": 1,
-      "whole": 1
+      "moved": 24
     }
   },
   {
     "way": "25% of the seeds moved",
     "seals": 24,
     "verdicts": {
-      "moved": 21,
-      "unsure": 2,
-      "no match": 1
+      "other": 2,
+      "moved": 20,
+      "unsure": 1,
+      "cut": 1
     }
   },
   {
     "way": "cut, put back 0.2 mm off",
     "seals": 24,
     "verdicts": {
-      "whole": 5,
-      "cut": 19
+      "whole": 9,
+      "cut": 15
     }
   },
   {
     "way": "cut, put back 0.4 mm off",
     "seals": 24,
     "verdicts": {
-      "cut": 23,
-      "unsure": 1
+      "cut": 24
     }
   },
   {

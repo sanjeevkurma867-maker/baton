@@ -5,15 +5,16 @@ import { writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { Checker, Maker, type Checked, type Making } from "../shared/seal/seal.ts";
-import { copy, cut, dice, disturb, draw, photograph, scatter, sweep, type Grain, type Label } from "../shared/seal/draw.ts";
+import { copy, cut, dice, disturb, draw, photograph, scatter, sweep, type Grain, type Label, type Shot } from "../shared/seal/draw.ts";
 
 type Dice = () => number;
-type Way = [name: string, hard: number, change: (r: Dice, grains: Grain[]) => Label];
+type Way = [name: string, hard: number, change: (r: Dice, grains: Grain[]) => Label, more?: Partial<Shot>];
 /** What happens to the seal between the seller and the next person, and how bad the pictures are. */
 const WAYS: Way[] = [
   ["whole, careful pictures", 0.2, (_, g) => draw(g)],
   ["whole, poor pictures", 0.6, (_, g) => draw(g)],
   ["whole, bad pictures", 1, (_, g) => draw(g)],
+  ["whole, label too bright", 0.2, (_, g) => draw(g), { light: 1.25 }],
   ["printed copy", 0.2, (_, g) => copy(g)],
   ["printed copy, bad pictures", 1, (_, g) => copy(g)],
   ["5% of the seeds moved", 0.2, (r, g) => draw(disturb(r, g, 0.05))],
@@ -38,12 +39,12 @@ function play(seed: number): Packed {
   }
   if (made.step !== "done") return { why: made.step === "stop" ? made.why : made.step, error: 0, results: [] };
   const { key, mark } = made.sealed;
-  const results = WAYS.map(([way, hard, change]): Result => {
+  const results = WAYS.map(([way, hard, change, more]): Result => {
     const shown = change(r, grains);
     const checker = new Checker(mark, (k) => k === key);
     let [seen, pictures]: [Checked | null, number] = [null, 0];
     for (const s of sweep(r, hard, way === "another seal" ? 8 : 20)) {
-      seen = checker.add(photograph(shown, s, r));
+      seen = checker.add(photograph(shown, { ...s, ...more }, r));
       pictures++;
       if (seen.verdict) break;
     }

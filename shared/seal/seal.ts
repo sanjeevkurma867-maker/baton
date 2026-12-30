@@ -55,6 +55,7 @@ function flatten(img: Gray, frame: Frame, tall: number): Flat {
   const push = tall / (view.far - tall);
   const light = new Float32Array(SIDE * SIDE);
   const glare = new Uint8Array(SIDE * SIDE);
+  let white = 0;
   for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) {
     let [u, v] = [INSET + (i - EDGE + 0.5) * SAMPLE, INSET + (j - EDGE + 0.5) * SAMPLE];
     u += (u - view.x) * push;
@@ -65,14 +66,17 @@ function flatten(img: Gray, frame: Frame, tall: number): Flat {
     for (let k = 0; k < 4; k++) { p.x += inwards[k].x * by[k]; p.y += inwards[k].y * by[k]; }
     const value = at(img, p.x, p.y);
     light[j * SIDE + i] = value;
-    glare[j * SIDE + i] = value > 250 ? 1 : 0;
+    if (value > WHITE) { glare[j * SIDE + i] = 1; white++; }
   }
+  // A camera aimed at a dark box makes a white label glow. That is not a reflection, and hides nothing.
+  if (white > SIDE * SIDE * 0.3) glare.fill(0);
   return {
     light: sumUp(light, SIDE, SIDE), glare: sumUp(glare, SIDE, SIDE), paper: paperIn(light),
     lean: { x: (0.5 - view.x) / view.far, y: (0.5 - view.y) / view.far },
   };
 }
 
+const WHITE = 250;
 const BLOCK = 6;
 const BLOCKS = SIDE / BLOCK;
 const REACH = 4;
@@ -125,6 +129,19 @@ function alike(a: Reading, b: Reading): number {
     n++; sa += p; sb += q; saa += p * p; sbb += q * q; sab += p * q;
   }
   return (n * sab - sa * sb) / Math.sqrt((n * saa - sa * sa) * (n * sbb - sb * sb) || 1);
+}
+
+/** What several pictures say together, and how much they disagree. */
+function average(seen: Reading[]): { mean: Reading; doubt: Reading } {
+  const mean = new Float32Array(CELLS).fill(NaN);
+  const doubt = new Float32Array(CELLS);
+  for (let k = 0; k < CELLS; k++) {
+    const values = seen.map((s) => s[k]).filter((v) => v === v);
+    if (values.length < seen.length / 2) continue;
+    mean[k] = values.reduce((a, b) => a + b, 0) / values.length;
+    doubt[k] = Math.sqrt(values.reduce((a, b) => a + (b - mean[k]) ** 2, 0) / values.length);
+  }
+  return { mean, doubt };
 }
 
 /** How far the seeds moved over the paper since another picture, in sides of the square. */
@@ -287,6 +304,7 @@ export class Maker {
   private first: Reading | null = null;
   private heights = new Heights();
   private strange = 0;
+  private poor = 0;
   private random: () => number;
   constructor(random: () => number = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) { this.random = random; }
 
@@ -318,14 +336,10 @@ export class Maker {
 
   private finish(mm: number): Making {
     const seen = this.pictures.map(({ img, frame, turn }) => readAll(flatten(img, frame, mm * MM), turn));
-    const mean = new Float32Array(CELLS).fill(NaN);
-    const doubt = new Float32Array(CELLS);
-    for (let k = 0; k < CELLS; k++) {
-      const values = seen.map((s) => s[k]).filter((v) => v === v);
-      if (values.length < seen.length / 2) continue;
-      mean[k] = values.reduce((a, b) => a + b, 0) / values.length;
-      doubt[k] = Math.sqrt(values.reduce((a, b) => a + (b - mean[k]) ** 2, 0) / values.length);
-    }
+    // Leave out the pictures that agree least with the others. They are blurred, or a reflection hid something.
+    const { mean: rough } = average(seen);
+    const fit = new Map(seen.map((s) => [s, alike(s, rough)]));
+    const { mean, doubt } = average(seen.sort((a, b) => fit.get(b)! - fit.get(a)!).slice(0, PICTURES));
     // Compare each seed with bare paper close by, so uneven light changes both spots alike.
     const near: { a: number; b: number; clear: number }[] = [];
     for (let a = 0; a < CELLS; a++) for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) {
@@ -341,7 +355,8 @@ export class Maker {
       used[p.a] = used[p.b] = 1;
       if (chosen.push(p) === BITS) break;
     }
-    if (chosen.length < BITS || chosen[BITS - 1].clear < 0.12) return { step: "stop", why: "few" };
+    // A few bad pictures can hide good seeds, so look some more before blaming the seeds.
+    if (chosen.length < BITS || chosen[BITS - 1].clear < 0.12) return ++this.poor > 12 ? { step: "stop", why: "few" } : { step: "tilt", done: 0.95 };
     for (let i = BITS - 1; i > 0; i--) {
       const j = (this.random() * (i + 1)) | 0;
       [chosen[i], chosen[j]] = [chosen[j], chosen[i]];

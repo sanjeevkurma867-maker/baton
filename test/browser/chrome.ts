@@ -1,0 +1,139 @@
+// Drives a real Chrome over its own debugging port, so the tests need no extra packages. Each browser
+// gets a fresh profile, a pretend camera and, when asked, a pretend fingerprint reader.
+import { spawn, type ChildProcess } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const PLACES = [
+  process.env.CHROME, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium",
+];
+export const chromePath = PLACES.find((p) => p && existsSync(p));
+
+type Reply = { id?: number; result?: Record<string, unknown>; error?: { message: string }; method?: string; params?: Record<string, unknown>; sessionId?: string };
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export class Browser {
+  private readonly child: ChildProcess;
+  private readonly home: string;
+  private socket!: WebSocket;
+  private count = 0;
+  private readonly waiting = new Map<number, (r: Reply) => void>();
+  readonly heard: Reply[] = [];
+
+  /** `film` is a Y4M file that the pretend camera plays again and again. */
+  constructor(film?: string) {
+    this.home = mkdtempSync(join(tmpdir(), "baton-chrome-"));
+    this.child = spawn(chromePath!, [
+      "--headless=new", "--remote-debugging-port=0", `--user-data-dir=${this.home}`, "--no-first-run", "--no-default-browser-check",
+      // Keep away from this person's keychain and from Google, and let every page run at full speed.
+      "--use-mock-keychain", "--password-store=basic", "--disable-sync", "--disable-background-networking", "--disable-component-update",
+      "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",
+      "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", ...(film ? [`--use-file-for-fake-video-capture=${film}`] : []),
+      "--window-size=480,900", "about:blank",
+    ], { stdio: "ignore" });
+  }
+
+  async start() {
+    const file = join(this.home, "DevToolsActivePort");
+    for (let i = 0; !existsSync(file) || !readFileSync(file, "utf8").includes("\n"); i++) {
+      if (i > 100) throw new Error("Chrome did not start.");
+      await pause(100);
+    }
+    const [port, path] = readFileSync(file, "utf8").split("\n");
+    this.socket = new WebSocket(`ws://127.0.0.1:${port}${path}`);
+    await new Promise((ok, no) => { this.socket.onopen = ok; this.socket.onerror = no; });
+    this.socket.onmessage = ({ data }) => {
+      const m = JSON.parse(String(data)) as Reply;
+      if (m.id === undefined) return void this.heard.push(m);
+      this.waiting.get(m.id)?.(m);
+      this.waiting.delete(m.id);
+    };
+    return this;
+  }
+
+  async ask<T = Record<string, unknown>>(method: string, params: object = {}, sessionId?: string): Promise<T> {
+    const id = ++this.count;
+    this.socket.send(JSON.stringify({ id, method, params, sessionId }));
+    const r = await new Promise<Reply>((ok) => this.waiting.set(id, ok));
+    if (r.error) throw new Error(`${method}: ${r.error.message}`);
+    return r.result as T;
+  }
+
+  /** A new device: pages that share nothing with the pages of another one. */
+  async device(url: string): Promise<Page> {
+    const { browserContextId } = await this.ask<{ browserContextId: string }>("Target.createBrowserContext");
+    const { targetId } = await this.ask<{ targetId: string }>("Target.createTarget", { url: "about:blank", browserContextId, width: 420, height: 860 });
+    const { sessionId } = await this.ask<{ sessionId: string }>("Target.attachToTarget", { targetId, flatten: true });
+    const page = new Page(this, sessionId);
+    await page.ask("Page.enable");
+    await page.ask("Runtime.enable");
+    await page.ask("Network.enable");
+    await page.ask("Page.navigate", { url });
+    return page;
+  }
+
+  stop() {
+    this.socket?.close();
+    this.child.kill();
+    this.child.once("exit", () => rmSync(this.home, { recursive: true, force: true, maxRetries: 5 }));
+  }
+}
+
+export class Page {
+  private readonly browser: Browser;
+  private readonly session: string;
+  constructor(browser: Browser, session: string) { this.browser = browser; this.session = session; }
+  ask = <T = Record<string, unknown>>(method: string, params: object = {}) => this.browser.ask<T>(method, params, this.session);
+
+  async run<T>(code: string): Promise<T> {
+    const r = await this.ask<{ result: { value: T }; exceptionDetails?: { exception?: { description?: string }; text: string } }>(
+      "Runtime.evaluate", { expression: code, awaitPromise: true, returnByValue: true, userGesture: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+    return r.result.value;
+  }
+  text = () => this.run<string>("document.body.innerText");
+
+  /** Waits for some words to show up on the page. */
+  async see(words: string | RegExp, seconds = 20): Promise<string> {
+    for (const end = Date.now() + seconds * 1000; ; await pause(80)) {
+      const text = await this.text().catch(() => "");
+      if (typeof words === "string" ? text.toLowerCase().includes(words.toLowerCase()) : words.test(text)) return text;
+      if (Date.now() > end) throw new Error(`Never saw ${words}. The page says:\n${text}`);
+    }
+  }
+
+  /** Presses the first button, link or choice with these words on it. */
+  async press(words: string, seconds = 20) {
+    const code = `(() => {
+      const all = [...document.querySelectorAll("button, a, label, summary")].filter((e) => e.checkVisibility() && !e.disabled);
+      const e = all.find((e) => e.innerText.trim() === ${JSON.stringify(words)}) ?? all.find((e) => e.innerText.trim().startsWith(${JSON.stringify(words)}));
+      e?.click();
+      return !!e;
+    })()`;
+    for (const end = Date.now() + seconds * 1000; !(await this.run<boolean>(code)); await pause(80)) {
+      if (Date.now() > end) throw new Error(`There is no "${words}" to press. The page says:\n${await this.text()}`);
+    }
+  }
+
+  async type(label: string, value: string) {
+    const ok = await this.run<boolean>(`(() => {
+      const e = [...document.querySelectorAll("input, select")].find((e) => (e.closest("label")?.innerText ?? e.ariaLabel ?? "").includes(${JSON.stringify(label)}));
+      if (!e) return false;
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), "value").set.call(e, ${JSON.stringify(value)});
+      e.dispatchEvent(new Event(e.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+      return true;
+    })()`);
+    if (!ok) throw new Error(`There is no field called "${label}".`);
+  }
+
+  async shot(): Promise<Buffer> {
+    const { data } = await this.ask<{ data: string }>("Page.captureScreenshot", { format: "png" });
+    return Buffer.from(data, "base64");
+  }
+  /** Everything the page complained about. */
+  get errors(): string[] {
+    return this.browser.heard.filter((m) => m.sessionId === this.session && m.method === "Runtime.exceptionThrown")
+      .map((m) => { const d = m.params!.exceptionDetails as { text: string; exception?: { description?: string } }; return d.exception?.description ?? d.text; });
+  }
+}

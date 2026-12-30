@@ -39,9 +39,10 @@
     "deploy": "npm run contracts && node scripts/deploy.ts",
     "verify": "node scripts/verify.ts",
     "typecheck": "tsc --noEmit -p .",
-    "test": "npm run typecheck && npm run test:contracts && npm run test:app",
+    "test": "npm run typecheck && npm run test:contracts && npm run test:app && npm run test:browser",
     "test:contracts": "forge test",
     "test:app": "node --test test/*.test.ts",
+    "test:browser": "vite build && node --test test/browser/*.test.ts",
     "test:mutants": "node test/mutants.ts",
     "gas": "node scripts/gas.ts",
     "seal": "node scripts/seal.ts"

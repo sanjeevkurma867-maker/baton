@@ -5,6 +5,7 @@ import { createPublicClient, http, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { deploy } from "../scripts/deploy.ts";
 import { createApp } from "../server/app.ts";
+import { addLocalChain, addPages } from "../server/site.ts";
 import { Chain } from "../shared/chain.ts";
 import type { Call, Net } from "../shared/protocol.ts";
 
@@ -19,7 +20,8 @@ class FastChain extends Chain {
   }
 }
 
-export async function setup(port: number) {
+/** `pages` serves the website too, for a real browser, and lets time pass on its own. */
+export async function setup(port: number, { pages = false } = {}) {
   const rpc = `http://127.0.0.1:${port}`;
   const anvil = spawn("node_modules/.bin/anvil", ["--port", String(port), "--silent"], { stdio: "ignore" });
   const client = createPublicClient({ transport: http(rpc) });
@@ -33,8 +35,15 @@ export async function setup(port: number) {
     }
   }
   const net: Net = { ...(await deploy("local", KEY, rpc, { save: false })), rpcUrl: rpc };
+  // From here on a block comes every second, whether anything happens or not.
+  if (pages) await client.request({ method: "evm_setIntervalMining", params: [1] } as never);
   const lines: string[] = [];
-  const { app, watch } = createApp({ net, publicNet: net, relayer: privateKeyToAccount(KEY), log: (l) => lines.push(l) });
+  const publicNet = pages ? { ...net, rpcUrl: "/rpc" } : net;
+  const { app, watch } = createApp({ net, publicNet, relayer: privateKeyToAccount(KEY), log: (l) => lines.push(l) });
+  if (pages) {
+    addLocalChain(app, rpc);
+    addPages(app, publicNet);
+  }
   const server = serve({ fetch: app.fetch, port: port + 1 });
   const url = `http://127.0.0.1:${port + 1}`;
   const relay = async (list: Call[]): Promise<Hex> => {
