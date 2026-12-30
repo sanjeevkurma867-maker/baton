@@ -1,9 +1,9 @@
 // Draws a seal and photographs it the way a hand-held phone would: tilted, turned, blurred, noisy,
 // unevenly lit, with a shadow across it and the tape shining. Grains have a height, so they move
-// against the paper when the camera does. This lets the tests see thousands of pictures. It does not
-// replace trying real seeds with a real phone.
-import { LABEL, type Gray, type Pt } from "../shared/seal/find.ts";
-import { dice } from "../shared/seal/repair.ts";
+// against the paper when the camera does. This lets the tests see thousands of pictures, and lets the
+// website show how the seal works to somebody without any seeds. It does not replace trying real ones.
+import { LABEL, type Gray, type Pt } from "./find.ts";
+import { dice } from "./repair.ts";
 
 export { dice };
 type Dice = () => number;
@@ -132,6 +132,7 @@ export const cut = (label: Label, along: number, apart: number): Label => label.
 export type Shot = {
   width: number; height: number; fill: number; tilt: number; way: number; turn: number; blur: number; shake: number;
   noise: number; slope: number; shadow: boolean; glare: number; light: number; barrel: number; crisp: number; sun: number;
+  all?: boolean; // draw the table around the label as well, for people to look at
 };
 
 /** How somebody holds the phone, from 0 for a careful hand in good light to 1 for a bad picture. */
@@ -197,8 +198,8 @@ export function photograph(label: Label, s: Shot, r: Dice): Gray {
   const lit = r() * 2 * Math.PI;
   // Only the part of the picture with the label in it is worth drawing.
   const box = [spot(FROM, FROM, 0), spot(1.2, FROM, 0), spot(1.2, 1.2, 0), spot(FROM, 1.2, 0)];
-  const [x0, x1] = [Math.max(0, Math.min(...box.map((p) => p.x)) | 0), Math.min(width, Math.max(...box.map((p) => p.x)) | 0)];
-  const [y0, y1] = [Math.max(0, Math.min(...box.map((p) => p.y)) | 0), Math.min(height, Math.max(...box.map((p) => p.y)) | 0)];
+  const part = (size: number, at: number[]) => (s.all ? [0, size] : [Math.max(0, Math.min(...at) | 0), Math.min(size, Math.max(...at) | 0)]);
+  const [[x0, x1], [y0, y1]] = [part(width, box.map((p) => p.x)), part(height, box.map((p) => p.y))];
   // Every seed throws a soft shadow on the paper, away from the brightest lamp.
   const sun = { a: r() * 2 * Math.PI, long: between(r, 0.6, 1.6) };
   const [sx, sy] = [Math.cos(sun.a) * sun.long * PER, Math.sin(sun.a) * sun.long * PER];

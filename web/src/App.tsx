@@ -7,6 +7,8 @@ import { How } from "./How.tsx";
 import { BatonArt } from "./marks.tsx";
 import { Phones } from "./phones/Phones.tsx";
 import { Play } from "./Play.tsx";
+import { LabelSheet } from "./seal/Label.tsx";
+import { SealPage } from "./seal/SealPage.tsx";
 
 const readRoute = () => location.hash.replace(/^#\/?/, "").split("/");
 
@@ -43,13 +45,14 @@ export function App() {
           <nav>
             <a href="#/" aria-current={page === "" ? "page" : undefined}>Play</a>
             <a href="#/phones" aria-current={page === "phones" ? "page" : undefined}>Use real phones</a>
+            <a href="#/seal" aria-current={page === "seal" || page === "label" ? "page" : undefined}>The seal</a>
             <a href="#/how" aria-current={page === "how" ? "page" : undefined}>How it works</a>
           </nav>
           {net && <Where net={net} />}
         </header>
       )}
       <main>
-        {failed ? (
+        {page === "seal" ? <SealPage /> : page === "label" ? <LabelSheet /> : failed ? (
           <section className="wrap notice">
             <h1>Baton is not reachable</h1>
             <p>{failed}</p>

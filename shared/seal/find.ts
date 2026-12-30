@@ -1,7 +1,8 @@
 // Finds the printed black square of a seal in a picture, and works out where the camera was.
 // Nothing in this folder touches a screen, a camera or a network, so the tests can run all of it.
 
-export type Gray = { data: Uint8Array | Uint8ClampedArray; width: number; height: number };
+/** `lens` is how many pixels away the lens is. It has to be given when a picture was cut to size. */
+export type Gray = { data: Uint8Array | Uint8ClampedArray; width: number; height: number; lens?: number };
 export type Pt = { x: number; y: number };
 export type Corners = [Pt, Pt, Pt, Pt];
 type Four<T> = [T, T, T, T];
@@ -57,10 +58,9 @@ export function project(corners: readonly Pt[]): (u: number, v: number) => Pt {
 }
 
 /** Browsers do not say how wide a phone's lens is. Main cameras are all close to this. */
-const LENS = 0.8;
+export const lensOf = (width: number, height: number) => 0.8 * Math.max(width, height);
 
-export function viewOf({ corners }: Frame, width: number, height: number): View {
-  const f = LENS * Math.max(width, height);
+export function viewOf({ corners }: Pick<Frame, "corners">, { width, height, lens: f = lensOf(width, height) }: Gray): View {
   const m = lens(corners.map((p) => ({ x: (p.x - width / 2) / f, y: (p.y - height / 2) / f })));
   const [u, v] = [[m.ux, m.uy, m.g], [m.vx, m.vy, m.h]];
   const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

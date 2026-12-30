@@ -1,11 +1,13 @@
 // A seal made of mustard seeds: the same seal gives the same key, and nothing else does. The pictures
-// are drawn by test/camera.ts. "npm run seal" does this for many more seals and worse pictures.
+// are drawn by shared/seal/draw.ts. "npm run seal" does this for many more seals and worse pictures.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { privateKeyToAccount } from "viem/accounts";
 import { findFrame, project, viewOf } from "../shared/seal/find.ts";
 import { dice } from "../shared/seal/repair.ts";
 import { Checker, Maker, type Checked, type Making } from "../shared/seal/seal.ts";
-import { copy, cut, disturb, draw, photograph, pose, scatter, sweep, type Label } from "./camera.ts";
+import { Session, type Want } from "../shared/seal/session.ts";
+import { copy, cut, disturb, draw, photograph, pose, scatter, sweep, type Label } from "../shared/seal/draw.ts";
 
 const r = dice(2027);
 const seeds = scatter(r, "mustard");
@@ -38,7 +40,7 @@ test("finds the printed square, and knows where the camera is", () => {
   const shot = pose(r, 0.3, { tilt: 0, turn: 0, fill: 0.6, barrel: 0 });
   const img = photograph(label, shot, r);
   const frame = findFrame(img)!;
-  const view = viewOf(frame, img.width, img.height);
+  const view = viewOf(frame, img);
   assert.ok(Math.abs(view.x - 0.5) < 0.12 && Math.abs(view.y - 0.5) < 0.12, "right above the middle");
   assert.ok(view.far > 2 && view.far < 4, "a few label widths away");
   const mid = project(frame.corners)(0.5, 0.5);
@@ -68,9 +70,35 @@ test("a seal that was opened and closed again is refused", () => {
   assert.equal(check(draw(disturb(r, seeds, 0.15))).verdict, "moved");
 });
 
-test("another seal never opens", () => {
-  const seen = check(draw(scatter(r, "mustard")), { frames: 8 });
-  assert.deepEqual([seen.key, seen.verdict], [null, null]);
+test("another seal never opens, and the phone says so", () => {
+  const seen = check(draw(scatter(r, "mustard")));
+  assert.deepEqual([seen.key, seen.verdict], [null, "other"]);
+});
+
+test("one scan learns a seal, makes sure it can be read again, and then checks it", () => {
+  const scan = (of: Label, want: Want[] | null) => {
+    const session = new Session(want, r);
+    const steps = new Set<string>();
+    for (const s of sweep(r, 0.2, 60)) {
+      const sight = session.add(photograph(of, s, r));
+      steps.add(sight.step);
+      if (sight.step === "done" || sight.step === "stop") return { sight, steps: [...steps] };
+    }
+    throw new Error("it never ended");
+  };
+  const { sight: packed, steps } = scan(label, null);
+  assert.deepEqual(steps, ["tilt", "again", "done"]);
+  assert.equal(packed.dots.length, 256);
+  assert.ok(packed.dots.every((d) => d.ok) && packed.corners);
+  const want = [{ mark: made.step === "done" ? made.sealed.mark : "0x", address: "0x0000000000000000000000000000000000000001" }, {
+    mark: packed.sealed!.mark, address: privateKeyToAccount(packed.sealed!.key).address,
+  }] satisfies Want[];
+  const { sight } = scan(label, want);
+  assert.equal(sight.step, "done", "it tries every mark it was sent");
+  assert.equal(sight.sealed!.key, packed.sealed!.key);
+  const opened = scan(draw(disturb(r, seeds, 0.2)), [want[1]]).sight;
+  assert.deepEqual([opened.step, opened.why], ["stop", "moved"]);
+  assert.ok(opened.dots.some((d) => !d.ok), "and shows which seeds moved");
 });
 
 test("a changed mark never gives the key", () => {

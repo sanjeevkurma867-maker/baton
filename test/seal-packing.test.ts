@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BITS, dice, repair, SUMS, sumsOf } from "../shared/seal/repair.ts";
 import { Maker, type Making } from "../shared/seal/seal.ts";
-import { copy, draw, photograph, scatter, sweep, type Label } from "./camera.ts";
+import { copy, draw, photograph, scatter, sweep, type Label } from "../shared/seal/draw.ts";
 
 const r = dice(2028);
 

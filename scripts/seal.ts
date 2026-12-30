@@ -5,7 +5,7 @@ import { writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { Checker, Maker, type Checked, type Making } from "../shared/seal/seal.ts";
-import { copy, cut, dice, disturb, draw, photograph, scatter, sweep, type Grain, type Label } from "../test/camera.ts";
+import { copy, cut, dice, disturb, draw, photograph, scatter, sweep, type Grain, type Label } from "../shared/seal/draw.ts";
 
 type Dice = () => number;
 type Way = [name: string, hard: number, change: (r: Dice, grains: Grain[]) => Label];

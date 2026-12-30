@@ -1,0 +1,88 @@
+[
+  {
+    "way": "whole, careful pictures",
+    "seals": 24,
+    "verdicts": {
+      "whole": 24
+    }
+  },
+  {
+    "way": "whole, poor pictures",
+    "seals": 24,
+    "verdicts": {
+      "whole": 24
+    }
+  },
+  {
+    "way": "whole, bad pictures",
+    "seals": 24,
+    "verdicts": {
+      "whole": 22,
+      "unsure": 2
+    }
+  },
+  {
+    "way": "printed copy",
+    "seals": 24,
+    "verdicts": {
+      "flat": 24
+    }
+  },
+  {
+    "way": "printed copy, bad pictures",
+    "seals": 24,
+    "verdicts": {
+      "flat": 24
+    }
+  },
+  {
+    "way": "5% of the seeds moved",
+    "seals": 24,
+    "verdicts": {
+      "moved": 18,
+      "whole": 6
+    }
+  },
+  {
+    "way": "10% of the seeds moved",
+    "seals": 24,
+    "verdicts": {
+      "moved": 21,
+      "cut": 1,
+      "unsure": 1,
+      "whole": 1
+    }
+  },
+  {
+    "way": "25% of the seeds moved",
+    "seals": 24,
+    "verdicts": {
+      "moved": 21,
+      "unsure": 2,
+      "no match": 1
+    }
+  },
+  {
+    "way": "cut, put back 0.2 mm off",
+    "seals": 24,
+    "verdicts": {
+      "whole": 5,
+      "cut": 19
+    }
+  },
+  {
+    "way": "cut, put back 0.4 mm off",
+    "seals": 24,
+    "verdicts": {
+      "cut": 23,
+      "unsure": 1
+    }
+  },
+  {
+    "way": "another seal",
+    "seals": 24,
+    "verdicts": {
+      "no match": 24
+    }
+  }
+]

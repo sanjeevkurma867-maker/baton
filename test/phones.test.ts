@@ -1,11 +1,11 @@
 // Five separate devices, each with its own keys and its own copy of the room, hand over one parcel.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { http, type Hex, type LocalAccount } from "viem";
+import { http, type LocalAccount } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { advanceAmount, CONTENTS, NO_HASH, pack, rupees, signPayment, text, unpack } from "../shared/protocol.ts";
 import {
-  fingerprint, Host, newSeed, Player, Room, ROLES, todo, type Mail, type Message, type Saved,
+  fingerprint, Host, newSeed, Player, Room, ROLES, sealFrom, todo, type Mail, type Message, type Saved, type Seal,
 } from "../web/src/phones/room.ts";
 import { lockFor, newSecret } from "../web/src/phones/lock.ts";
 import { connect, fromWallet } from "../web/src/phones/wallet.ts";
@@ -44,14 +44,14 @@ async function table(own: Partial<Record<Place, LocalAccount>> = {}) {
       await r.refresh();
     }
   };
-  const seal = newSeed();
-  const backSeal = newSeed();
+  const seal: Seal = { key: sealFrom(newSeed()) };
+  const backSeal: Seal = { key: sealFrom(newSeed()) };
   await host.open();
   for (const r of ROLES) await cast[r].join();
   await sync();
 
   const start = async () => {
-    await cast.seller.sell("Phone, 128 GB, black", "356938035643809", 412, seal, 5);
+    await cast.seller.sell({ product: "Phone, 128 GB, black", serial: "356938035643809", grams: 412, seal, minutes: 5 });
     await sync();
     await host.tick();
     await cast.warehouse.takeJob();
@@ -60,8 +60,8 @@ async function table(own: Partial<Record<Place, LocalAccount>> = {}) {
     await cast.buyer.pay();
     await sync();
   };
-  const hand = async (from: Place, to: Place, seed: Hex, contents: number = CONTENTS.notOpened, grams = 412, jpeg?: string) => {
-    const look = await cast[to].look(seed);
+  const hand = async (from: Place, to: Place, by: Seal, contents: number = CONTENTS.notOpened, grams = 412, jpeg?: string) => {
+    const look = await cast[to].look(by);
     assert.ok(look.whole, "the seal answers with the right key");
     assert.ok(cast[to].weightFits(grams));
     await cast[to].receive(look, grams, contents, jpeg);
@@ -103,7 +103,7 @@ test("a phone refuses a torn or copied seal, and the courier ends up paying", as
   await t.hand("seller", "warehouse", t.seal);
   await t.hand("warehouse", "courier", t.seal);
   assert.equal((await t.buyer.look(null)).whole, false, "torn");
-  const fake = await t.buyer.look(newSeed());
+  const fake = await t.buyer.look({ key: sealFrom(newSeed()) });
   assert.equal(fake.whole, false, "copied");
   // Even a buyer who signs anyway cannot make the others accept it.
   await t.buyer.receive(fake, 412, CONTENTS.notOpened);
@@ -242,6 +242,24 @@ test("a courier whose good box is refused can ask the panel", async () => {
   const end = await readCase(env.chain, t.host.room.id!, t.host.room.openBlock);
   assert.equal(end.verdict, "The buyer was responsible");
   assert.match(end.money, /paid ₹20,000 to the seller/);
+});
+
+test("every phone can check a seal made of seeds, and a false mark does no harm", async () => {
+  const t = await table();
+  const [mark, back] = [`0x${"5e".repeat(657)}`, `0x${"a1".repeat(657)}`] as const;
+  Object.assign(t.seal, { mark });
+  Object.assign(t.backSeal, { mark: back });
+  await t.device().say("seal", { address: t.seal.key.address, mark: "0x00" }); // a stranger was faster
+  await t.start();
+  for (const r of t.rooms) assert.deepEqual(r.want.map((s) => s.mark), ["0x00", mark], "both are tried");
+  await t.hand("seller", "warehouse", t.seal);
+  await t.hand("warehouse", "courier", t.seal);
+  await t.hand("courier", "buyer", t.seal, CONTENTS.match);
+  await t.buyer.askReturn();
+  await t.sync();
+  await t.hand("buyer", "courier", t.backSeal, CONTENTS.match);
+  for (const r of t.rooms) assert.deepEqual(r.want.map((s) => s.mark), [back], "the return has a seal of its own");
+  assert.deepEqual(unpack<Saved>(pack(t.warehouse.room.saved())).seals, t.warehouse.room.seals, "a phone keeps them");
 });
 
 test("strangers in the room cannot take over or forge anything", async () => {

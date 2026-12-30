@@ -7,11 +7,13 @@ import { NoRelay, sendWith } from "../api.ts";
 import { BatonArt, Mark, Tick } from "../marks.tsx";
 import { NAMES } from "../Play.tsx";
 import type { Place } from "../story/world.ts";
+import { SealCamera } from "../seal/SealCamera.tsx";
+import type { Want, Why } from "../../../shared/seal/session.ts";
 import { canScan, Scanner } from "./Code.tsx";
 import { loadKeys, loadReceipts, loadTable, saveKeys, savePhotos, saveReceipts, type Keys } from "./device.ts";
 import { openRoom, Shot, useRoom, useSeconds, useVerdict } from "./Phones.tsx";
 import { shrink } from "./photo.ts";
-import { isLate, Player, ROLES, settle, todo, type Look, type Room } from "./room.ts";
+import { isLate, Player, ROLES, sealFrom, settle, todo, type Look, type Room, type Seal } from "./room.ts";
 import { connect, fromWallet, hasWallet, walletAccount } from "./wallet.ts";
 
 /** What to do when the relay is gone: let this person's own wallet send things. */
@@ -363,22 +365,56 @@ const CaseNote = ({ room, who, until }: { room: Room; who: Place; until: number 
   </div>
 );
 
-function SealInput({ label, got, torn }: { label: string; got: (seed: Hex) => void; torn?: () => void }) {
-  const [scanning, setScanning] = useState(false);
+const FOUND: Record<Why, string> = {
+  few: "the seal could not be read", flat: "the seal was only a photo", moved: "the seeds in the seal had moved",
+  cut: "the seal had been cut", other: "it was not the right seal",
+};
+
+/** Makes a seal when there is none to look for, and otherwise checks the one on the box. */
+function SealInput({ want, got, torn }: { want: Want[] | null; got: (seal: Seal) => void; torn?: (why: string) => void }) {
+  const [using, setUsing] = useState<"seeds" | "code" | null>(null);
+  const [read, setRead] = useState<Seal | null>(null);
   const table = loadTable();
   const here = table && location.hash.includes(table.room) ? table.seals : null;
-  if (scanning) return <Scanner found={(s) => got(`0x${s}`)} cancel={() => setScanning(false)} />;
+  const code = (seed: string) => got({ key: sealFrom(seed as Hex) });
+  const close = () => setUsing(null);
+
+  if (read) {
+    return (
+      <>
+        <h2>Now run a finger over it</h2>
+        <p>You should feel every seed, and no cut in the tape. A camera cannot tell a raised print from real seeds, and you can.</p>
+        <button className="go" onClick={() => got(read)}>It feels right</button>
+        <button className="go quiet" onClick={() => torn?.("the seal did not feel right")}>Something is wrong</button>
+      </>
+    );
+  }
+  if (using === "seeds") {
+    return (
+      <SealCamera
+        want={want} cancel={close} refuse={torn && ((why) => torn(FOUND[why]))}
+        done={({ key, mark }) => {
+          const seal = { key: privateKeyToAccount(key), mark };
+          if (want) setRead(seal);
+          else got(seal);
+        }}
+      />
+    );
+  }
+  if (using === "code") return <Scanner found={(s) => code(`0x${s}`)} cancel={close} />;
+  const seeds = !want || want.length > 0;
   return (
     <>
-      {canScan()
-        ? <button className="go" onClick={() => setScanning(true)}>{label}</button>
-        : <p><b>{label}:</b> open your camera app and point it at the seal. It brings you back here.</p>}
-      {torn && <button className="go quiet" onClick={torn}>It is torn</button>}
-      {here && (
+      {seeds && <button className="go" onClick={() => setUsing("seeds")}>{want ? "Check the seal" : "Make a seal with mustard seeds"}</button>}
+      {(!want || !seeds) && (canScan()
+        ? <button className={seeds ? "go quiet" : "go"} onClick={() => setUsing("code")}>{want ? "Scan the seal" : "Use a printed code instead"}</button>
+        : <p>{want ? "Scan the seal: open" : "To use a printed code instead, open"} your camera app and point it at the code. It brings you back here.</p>)}
+      {torn && <button className="go quiet" onClick={() => torn("the seal was torn")}>It is torn</button>}
+      {here && (!want || !seeds) && (
         <p className="small">
-          This computer made the seals, so it can stand in for the camera.{" "}
-          <button className="linkish" onClick={() => got(here[0])}>Use the box seal</button>{" or "}
-          <button className="linkish" onClick={() => got(here[1])}>use the return seal</button>
+          This computer made the codes, so it can stand in for the camera.{" "}
+          <button className="linkish" onClick={() => code(here[0])}>Use the box code</button>{" or "}
+          <button className="linkish" onClick={() => code(here[1])}>use the return code</button>
         </p>
       )}
     </>
@@ -390,7 +426,7 @@ function Sell({ me, room, scanned, used }: TaskProps) {
   const [serial, setSerial] = useState("356938035643809");
   const [grams, setGrams] = useState("412");
   const [minutes, setMinutes] = useState(5);
-  const [seal, setSeal] = useState<Hex | null>(scanned);
+  const [seal, setSeal] = useState<Seal | null>(scanned && { key: sealFrom(scanned) });
   useEffect(() => { if (scanned) used(); }, [scanned, used]);
   const n = Number(grams);
   const ready = product.trim() && serial.trim() && n > 0 && n < 1e6 && seal;
@@ -406,9 +442,9 @@ function Sell({ me, room, scanned, used }: TaskProps) {
         </select>
       </label>
       {seal
-        ? <p className="got"><Tick ok />The seal is scanned. <button className="linkish" onClick={() => setSeal(null)}>Use another</button></p>
-        : <><p>Close the box, stick the seal across the lid and scan it.</p><SealInput label="Scan the seal" got={setSeal} /></>}
-      <Act disabled={!ready} run={() => me.sell(product.trim(), serial.trim(), n, seal!, minutes)}>Offer it for ₹20,000</Act>
+        ? <p className="got"><Tick ok />The phone knows this seal. <button className="linkish" onClick={() => setSeal(null)}>Use another</button></p>
+        : <><p>Close the box and stick a seal across the opening.</p><SealInput want={null} got={setSeal} /></>}
+      <Act disabled={!ready} run={() => me.sell({ product: product.trim(), serial: serial.trim(), grams: n, seal: seal!, minutes })}>Offer it for ₹20,000</Act>
     </>
   );
 }
@@ -424,10 +460,12 @@ function Receive({ me, room, scanned, used, collect = false }: TaskProps & { col
   const [contents, setContents] = useState<number | null>(collect ? CONTENTS.match : asksInside ? null : CONTENTS.notOpened);
   const [failed, setFailed] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
-  const touch = async (seed: Hex | null) => {
+  const [why, setWhy] = useState("the seal was torn");
+  const touch = async (seal: Seal | null, found?: string) => {
     setFailed(null);
+    if (found) setWhy(found);
     try {
-      setLook(await me.look(seed));
+      setLook(await me.look(seal));
     } catch (e) {
       setFailed(explain(e));
     }
@@ -440,7 +478,7 @@ function Receive({ me, room, scanned, used, collect = false }: TaskProps & { col
   useEffect(() => {
     if (!scanned || (collect && !matches)) return;
     used();
-    void touch(scanned);
+    void touch({ key: sealFrom(scanned) });
     // Only a new scan should trigger this.
   }, [scanned, matches]); // eslint-disable-line
 
@@ -460,9 +498,9 @@ function Receive({ me, room, scanned, used, collect = false }: TaskProps & { col
       <>
         <h1>{collect ? "Close it with a new seal" : `The ${holder} has a box for you`}</h1>
         <p>{collect
-          ? "Put the item back, close the box and stick a new seal across the lid. Then scan the new seal."
-          : "Scan the seal before you accept it. A whole seal can sign. A torn one cannot."}</p>
-        <SealInput label={collect ? "Scan the new seal" : "Scan the seal"} got={touch} torn={collect ? undefined : () => touch(null)} />
+          ? "Put the item back, close the box and stick a new seal across the opening."
+          : "Check the seal before you accept it. If you sign for a bad one, you pay for it."}</p>
+        <SealInput want={collect ? null : room.want} got={(seal) => touch(seal)} torn={collect ? undefined : (found) => touch(null, found)} />
         {failed && <p className="oops">{failed}</p>}
       </>
     );
@@ -475,7 +513,7 @@ function Receive({ me, room, scanned, used, collect = false }: TaskProps & { col
     <>
       <h1>{!look.whole ? "Do not accept this box" : good || !grams ? "The seal is whole" : "The weight is wrong"}</h1>
       <ul className="checks">
-        <li><Tick ok={look.whole} /><span>Seal</span><b>{look.whole ? "Signed" : look.tap === "0x" ? "No answer" : "Wrong key"}</b></li>
+        <li><Tick ok={look.whole} /><span>Seal</span><b>{look.whole ? "Signed" : look.tap === "0x" ? "Not good" : "Wrong key"}</b></li>
         <li>
           {grams ? <Tick ok={fits} /> : <span className="tick wait" />}<span>Weight</span>
           <b><input className="grams" aria-label="Weight in grams" inputMode="numeric" value={typed} onChange={(e) => setTyped(e.target.value.replace(/\D/g, ""))} /> g</b>
@@ -503,7 +541,7 @@ function Receive({ me, room, scanned, used, collect = false }: TaskProps & { col
       <Act
         className="go quiet"
         run={async () => {
-          await me.refuse(!look.whole ? "the seal did not answer" : grams && !fits ? "the weight was wrong" : "changed their mind");
+          await me.refuse(!look.whole ? (look.tap === "0x" ? why : "it was not the right seal") : grams && !fits ? "the weight was wrong" : "changed their mind");
           setLook(null);
         }}
       >

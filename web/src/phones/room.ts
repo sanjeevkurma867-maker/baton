@@ -10,6 +10,7 @@ import {
   pack, randomHash, signCancel, signedHandover, signedPayment, signedTerms, signEscalate, signHandover, signOrder, signPayment,
   signTap, signTerms, signVote, tapped, text, unpack, validReceipt, type Call, type Handover, type Payment, type Receipt, type Terms,
 } from "../../../shared/protocol.ts";
+import type { Want } from "../../../shared/seal/session.ts";
 import { BOND, PANEL_FEE, PRICE, type Cover, type Money, type Place } from "../story/world.ts";
 import type { Lock } from "./lock.ts";
 
@@ -32,7 +33,7 @@ const IN_CLEAR = new Set(["terms", "receipt", "watchtower"]);
 /** Set by the contract when the person holding the baton called the panel. */
 const ESCALATED = 8;
 
-/** The sticker on the box. A real tag keeps its key inside a chip. A printed code can only pretend to. */
+/** Stands in for a seal when nobody has seeds or tape. Anybody can copy a printed code. */
 export const newSeed = (): Hex => randomHash().slice(0, 34) as Hex;
 export const sealFrom = (seed: Hex): LocalAccount => privateKeyToAccount(keccak256(seed));
 
@@ -41,7 +42,7 @@ const bytesOf = (jpeg: string) => Uint8Array.from(atob(jpeg), (c) => c.charCodeA
 export const fingerprint = (jpeg: string): Hex => keccak256(bytesOf(jpeg));
 
 /** What a phone keeps, so it can still defend its owner if the relay forgets everything. */
-export type Saved = { terms: Terms; item: Item; receipts: Receipt[]; openBlock: number };
+export type Saved = { terms: Terms; item: Item; receipts: Receipt[]; openBlock: number; seals?: Want[] };
 
 const swallow = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
 const same = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
@@ -65,6 +66,8 @@ export class Room {
   offer?: Offer;
   /** Why the last person would not sign. */
   refusal?: { role: Place; why: string };
+  /** What a phone needs to check the seals made of seeds. A printed code needs nothing. */
+  seals: Want[] = [];
   photos: Record<Hex, string> = {};
   claimPhoto?: Hex;
   wantsReturn = false;
@@ -185,16 +188,16 @@ export class Room {
   }
 
   saved(): Saved | null {
-    const { terms, item, receipts, openBlock } = this;
-    return terms && item ? { terms, item, receipts, openBlock } : null;
+    const { terms, item, receipts, openBlock, seals } = this;
+    return terms && item ? { terms, item, receipts, openBlock, seals } : null;
   }
 
   /** Picks an order up again from what this phone kept, when the relay no longer has the room. */
-  restore({ terms, item, receipts, openBlock }: Saved) {
+  restore({ terms, item, receipts, openBlock, seals = [] }: Saved) {
     const [warehouse, courier] = terms.route;
     this.people = { seller: terms.seller, warehouse, courier, buyer: terms.buyer };
     this.panel = terms.panel;
-    [this.terms, this.item, this.receipts, this.openBlock] = [terms, item, receipts, openBlock];
+    [this.terms, this.item, this.receipts, this.openBlock, this.seals] = [terms, item, receipts, openBlock, seals];
     this.id = orderId(this.net, terms);
     this.changed();
   }
@@ -234,6 +237,8 @@ export class Room {
   }
   get seal(): Address | null { return this.backSeal ?? this.terms?.seal ?? null; }
   get goingBack() { return this.backSeal !== null; }
+  /** The marks of the seal that is on the box now. Empty when it is a printed code. */
+  get want(): Want[] { return this.seals.filter((s) => same(s.address, this.seal ?? undefined)); }
   /** Who asked the panel to decide. */
   get asker(): Place | null {
     if (this.order?.stage !== "Panel") return null;
@@ -284,6 +289,13 @@ export class Room {
         const { terms, id, funder } = this;
         if (!terms || !id || !funder || this.early) return;
         if (await signedPayment(net, funder, advanceAmount(terms), advanceNonce(id), p)) this.early = p;
+        return;
+      }
+      case "seal": {
+        const { address, mark } = v as Want;
+        // Anyone here could post a wrong mark. It cannot open anything, so keep a few and try them all.
+        const known = this.seals.filter((s) => same(s.address, address));
+        if (known.length < 3 && !known.some((s) => s.mark === mark)) this.seals.push({ address, mark });
         return;
       }
       case "photo": {
@@ -372,8 +384,11 @@ export class Room {
   }
 }
 
-/** What a phone found when it touched the seal. */
+/** The seal's own key, and its mark if it is made of seeds. */
+export type Seal = { key: LocalAccount; mark?: Hex };
+/** What a phone found when it looked at the seal. */
 export type Look = { at: number; tap: Hex; seal: Address; whole: boolean };
+export type Parcel = { product: string; serial: string; grams: number; seal: Seal; minutes: number };
 
 /** One person in the room, on whichever phone holds their key. */
 export class Player {
@@ -399,8 +414,13 @@ export class Player {
     ];
   }
 
+  /** Lets the others check a seal made of seeds. */
+  private async share({ key, mark }: Seal) {
+    if (mark) await this.room.say("seal", { address: key.address, mark });
+  }
+
   /** The seller closes the box, offers the terms and signs them. */
-  async sell(product: string, serial: string, grams: number, seed: Hex, minutes: number) {
+  async sell({ product, serial, grams, seal, minutes }: Parcel) {
     const { room, me } = this;
     const { people, panel, chain, net } = room;
     if (!room.ready || !panel) throw new Error("Everyone has to join first.");
@@ -408,12 +428,13 @@ export class Player {
     const now = await chain.now();
     const slow = net.chainId === 11155111;
     const terms: Terms = {
-      seller: me.address, buyer: people.buyer!, seal: sealFrom(seed).address, price: PRICE, cash: false, feeBps: 200, weight: grams,
+      seller: me.address, buyer: people.buyer!, seal: seal.key.address, price: PRICE, cash: false, feeBps: 200, weight: grams,
       tolerance: 5, deliverBy: now + minutes * 60, returnWindow: 600, returnTransit: minutes * 60,
       response: slow ? 90 : 40, panelTime: 900, panelFee: PANEL_FEE, item: itemHash(product, serial, item.salt),
       route: [people.warehouse!, people.courier!], panel, salt: randomHash(),
     };
     await room.send("The seller posts a bond", ...(await this.bonded()));
+    await this.share(seal);
     await room.say("terms", { terms, item: room.lock.shut("item", pack(item)), sig: await signTerms(net, me, terms) });
   }
 
@@ -436,17 +457,18 @@ export class Player {
     await room.say("opened", { block });
   }
 
-  /** Touches the seal. This has to happen before anyone opens the box. */
-  async look(seed: Hex | null): Promise<Look> {
+  /** The seal signs this moment. That has to happen before anyone opens the box. */
+  async look(seal: Seal | null): Promise<Look> {
     const { room, me } = this;
     if (!room.id) throw new Error("There is no order yet.");
     const at = Math.max(await room.chain.now(), room.lastAt + 1);
     await room.chain.until(at);
-    if (!seed) return { at, tap: "0x", seal: NOBODY, whole: false };
-    const seal = sealFrom(seed);
+    if (!seal) return { at, tap: "0x", seal: NOBODY, whole: false };
     const from = room.people[room.holder]!;
-    const tap = await signTap(room.net, seal, { order: room.id, from, to: me.address, at });
-    return { at, tap, seal: seal.address, whole: this.collecting ? !same(seal.address, room.terms?.seal) : same(seal.address, room.seal ?? "") };
+    const { address } = seal.key;
+    const tap = await signTap(room.net, seal.key, { order: room.id, from, to: me.address, at });
+    if (this.collecting) await this.share(seal);
+    return { at, tap, seal: address, whole: this.collecting ? !same(address, room.terms?.seal) : same(address, room.seal ?? "") };
   }
 
   /** True while this carrier is taking a return from the buyer and closing the box again. */

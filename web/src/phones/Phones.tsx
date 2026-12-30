@@ -95,7 +95,7 @@ function TableTop({ chain }: { chain: Chain }) {
       <ul className="needs">
         <li><b>One or more phones</b><span>One phone can play more than one person.</span></li>
         <li><b>A box</b><span>Anything that can be closed with a sticker.</span></li>
-        <li><b>A printer, if you have one</b><span>The seal is a sticker you can tear. You can also scan it from this screen.</span></li>
+        <li><b>A printed label, mustard seeds and clear tape</b><span><a href="#/label">Print the label</a>. Without them, a printed code can stand in for the seal.</span></li>
       </ul>
     </section>
   );
@@ -207,7 +207,7 @@ function Watching({ chain, table, clear }: { chain: Chain; table: Table; clear: 
         </div>
         <aside>
           {room.terms && <Receipts room={room} blamed={blamed} />}
-          <Seals table={table} origin={origin} open={!room.receipts.length || room.wantsReturn} />
+          <Seals table={table} origin={origin} open={false} />
         </aside>
         <aside>
           {purse && <Moves {...purse} />}
@@ -265,20 +265,23 @@ function Receipts({ room, blamed }: { room: Room; blamed: Place | null }) {
 }
 
 function Seals({ table, origin, open }: { table: Table; origin: string; open: boolean }) {
-  const names = ["Seal for the box", "Seal for a return"];
+  const names = ["Code for the box", "Code for a return"];
   const text = (seed: Hex) => `${origin}/#/p/${linkTo(table)}/s/${seed.slice(2)}`;
   return (
     <details className="seen seals" key={String(open)} open={open}>
-      <summary>The seals</summary>
-      <p className="small">Stick the first one across the lid. Opening the box tears it, and a torn seal cannot be scanned.</p>
+      <summary>No seeds or tape?</summary>
+      <p className="small">
+        The best seal is a pinch of mustard seeds in <a href="#/label">a printed square</a>. These codes can stand in for it.
+        Stick the first one across the lid, so opening the box tears it.
+      </p>
       {table.seals.map((seed, i) => (
         <figure key={seed} className="seal">
           <Code text={text(seed)} label={names[i]} />
           <figcaption><BatonArt /><b>{names[i]}</b><span>Do not accept if torn</span></figcaption>
         </figure>
       ))}
-      <button className="go quiet" onClick={() => print()}>Print the seals</button>
-      <p className="small">A printed code can be copied, so this only stands in for the real thing: a tag whose key never leaves its chip.</p>
+      <button className="go quiet" onClick={() => print()}>Print the codes</button>
+      <p className="small">Anybody can copy a printed code. Nobody can lay the same seeds twice.</p>
     </details>
   );
 }

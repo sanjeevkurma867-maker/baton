@@ -1,0 +1,70 @@
+// Pictures of a seal, from the live camera or from a short film.
+import { lensOf, type Gray } from "../../../shared/seal/find.ts";
+
+/** Browsers only lend the camera to pages served over https, and to pages on this very device. */
+export const canWatch = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
+
+const board = () => document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+
+/** The middle square of a picture in grey, which is the square the screen shows. Seeds are yellow, red
+ *  or brown, so blue and green count for more than red. */
+function grab(on: CanvasRenderingContext2D, from: CanvasImageSource, width: number, height: number): Gray {
+  const side = Math.min(width, height);
+  const size = Math.min(side, 1080);
+  if (on.canvas.width !== size) on.canvas.width = on.canvas.height = size;
+  on.drawImage(from, (width - side) / 2, (height - side) / 2, side, side, 0, 0, size, size);
+  const { data } = on.getImageData(0, 0, size, size);
+  const gray = new Uint8Array(size * size);
+  for (let i = 0, k = 0; k < gray.length; i += 4, k++) gray[k] = (data[i] * 51 + data[i + 1] * 102 + data[i + 2] * 103) >> 8;
+  return { data: gray, width: size, height: size, lens: (lensOf(width, height) * size) / side };
+}
+
+export type Watching = { stop(): void; pause(): void; light?: (on: boolean) => void };
+
+/** Shows the rear camera and hands over one picture after another. */
+export async function watch(video: HTMLVideoElement, see: (img: Gray) => void): Promise<Watching> {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+  });
+  video.srcObject = stream;
+  await video.play();
+  const on = board();
+  let going = true;
+  const next = () => {
+    if (!going) return;
+    if (video.videoWidth) see(grab(on, video, video.videoWidth, video.videoHeight));
+    if ("requestVideoFrameCallback" in video) video.requestVideoFrameCallback(next);
+    else setTimeout(next, 60);
+  };
+  next();
+  const [track] = stream.getVideoTracks();
+  const torch = !!(track.getCapabilities?.() as { torch?: boolean } | undefined)?.torch;
+  return {
+    pause: () => { going = false; video.pause(); },
+    stop: () => { going = false; stream.getTracks().forEach((t) => t.stop()); video.srcObject = null; },
+    light: torch ? (on) => void track.applyConstraints({ advanced: [{ torch: on } as MediaTrackConstraintSet] }) : undefined,
+  };
+}
+
+/** Goes through a film from the phone's own camera app. That works without https too. */
+export async function film(file: Blob, video: HTMLVideoElement, see: (img: Gray) => boolean): Promise<void> {
+  const url = URL.createObjectURL(file);
+  const once = (what: string) => new Promise<void>((ok, no) => {
+    video.addEventListener(what, () => ok(), { once: true });
+    video.addEventListener("error", () => no(new Error("That film could not be read. Try another one.")), { once: true });
+  });
+  try {
+    video.srcObject = null;
+    video.src = url;
+    await once("loadeddata");
+    const on = board();
+    for (let t = 0; t < Math.min(video.duration || 0, 20); t += 0.12) {
+      const ready = once("seeked");
+      video.currentTime = t;
+      await ready;
+      if (!see(grab(on, video, video.videoWidth, video.videoHeight))) return;
+    }
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}

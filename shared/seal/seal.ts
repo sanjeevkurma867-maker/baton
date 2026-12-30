@@ -11,7 +11,7 @@
 // whole. The phone of the person who takes the box proves that to its owner: seeds stand up from the
 // paper, so they shift when the phone tilts. A photo of the seal lies flat and does not.
 import { concatHex, hexToBytes, keccak256, stringToHex, toHex, type Hex } from "viem";
-import { at, clamp, findFrame, LABEL, POINTS, project, sumUp, viewOf, type Frame, type Gray, type Pt } from "./find.ts";
+import { at, clamp, findFrame, LABEL, POINTS, project, sumUp, viewOf, type Corners, type Frame, type Gray, type Pt } from "./find.ts";
 import { agreement, BITS, repair, SUMS, sumsOf } from "./repair.ts";
 
 const GRID = 32; // spots along each side of the window
@@ -43,7 +43,7 @@ const turnBack = ({ x, y }: Pt, turn: number): Pt => (turn === 0 ? { x, y } : tu
 function flatten(img: Gray, frame: Frame, tall: number): Flat {
   const { corners, bend } = frame;
   const map = project(corners);
-  const view = viewOf(frame, img.width, img.height);
+  const view = viewOf(frame, img);
   const mid = map(0.5, 0.5);
   const inwards = corners.map((p, i) => {
     const q = corners[(i + 1) % 4];
@@ -290,8 +290,7 @@ export class Maker {
   private random: () => number;
   constructor(random: () => number = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) { this.random = random; }
 
-  add(img: Gray): Making {
-    const found = findFrame(img);
+  add(img: Gray, found = findFrame(img)): Making {
     if (!found) return { step: "look" };
     if (!this.first) {
       this.first = readAll(flatten(img, found, 0));
@@ -357,19 +356,23 @@ export class Maker {
 
 // ───────────────────────────── Checking a seal ─────────────────────────────
 
+/** Where one seed should be in the picture, and whether it is there. */
+export type Dot = Pt & { ok: boolean };
 export type Checked = {
   seen: boolean; // the square is in the picture
+  corners: Corners | null; // where it is, starting with the corner the packer's phone started with
   key: Hex | null; // the pattern is the right one
   changed: number; // spots that do not look the way they did, in parts of a hundred
   jump: number; // how far the printed lines jump where a cut would be, in millimetres
   height: Height | null;
-  verdict: "whole" | "flat" | "moved" | "cut" | null; // null while the phone is still looking
+  verdict: "whole" | "flat" | "moved" | "cut" | "other" | null; // null while the phone is still looking
 };
 
 const CLIP = 0.35;
 const FAINT = 0.3;
 const CHANGED = 3;
 const SURE = 9;
+const GIVE_UP = 16;
 const JUMP = 0.15;
 
 /** Checks a seal while its new holder moves the phone slowly over it. `right` knows the seal's address. */
@@ -381,31 +384,55 @@ export class Checker {
   private key: Hex | null = null;
   private sum = new Float32Array(BITS); // what all the pictures say together
   private times = new Float32Array(BITS); // how often each pair was free of reflections
-  private pictures = 0;
+  private pictures = 0; // pictures that fit
+  private looks = 0; // pictures with the square in them
   private first: Reading | null = null;
   private heights = new Heights();
   private lines = new Lines();
   constructor(mark: Hex, right: (key: Hex) => boolean) { this.text = mark; this.mark = read(mark); this.right = right; }
 
-  add(img: Gray): Checked {
-    const found = this.mark && findFrame(img);
-    if (!this.mark || !found) return this.state(false);
+  add(img: Gray, found = findFrame(img)): Checked {
+    if (!this.mark || !found) return this.state(null);
     const tall = this.mark.mm * MM;
     const flat = flatten(img, found, tall);
     const best = this.lineUp(flat);
-    if (!best) return this.state(true);
+    this.looks++;
+    if (!best) return this.state(found);
     for (let k = 0; k < BITS; k++) if (best.soft[k]) { this.sum[k] += best.soft[k]; this.times[k]++; }
     this.pictures++;
-    if (!this.key && !this.open(best.soft) && !this.open(this.sum)) return this.state(true);
+    if (!this.key && !this.open(best.soft) && !this.open(this.sum)) return this.state(found);
 
     this.lines.add(found.edges, best.turn);
     this.first ??= readAll(flat, best.turn);
     const { move, fit } = drift(flat, best.turn, this.first);
     if (fit > 0.55) this.heights.add(turnBack(flat.lean, best.turn), move);
-    return this.state(true);
+    return this.state(found, best.turn);
   }
 
-  private state(seen: boolean): Checked {
+  /** Every seed that counts, for drawing over the picture. */
+  dots(img: Gray, corners: Corners): Dot[] {
+    const { bits, mark } = this;
+    if (!bits || !mark) return [];
+    const map = project(corners);
+    const view = viewOf({ corners }, img);
+    const push = (mark.mm * MM) / (view.far - mark.mm * MM);
+    const along = (n: number) => INSET + (n + 0.5) * SCALE * SAMPLE;
+    const gone = this.gone;
+    return Array.from(bits, (b, k) => {
+      const cell = mark.pairs[2 * k + b];
+      const [u, v] = [along(cell % GRID), along((cell / GRID) | 0)];
+      return { ...map(u + (u - view.x) * push, v + (v - view.y) * push), ok: !gone[k] };
+    });
+  }
+  /** The packer's phone chose only pairs with a clear difference, so a faint one has changed. */
+  private get gone(): boolean[] {
+    const clear = Array.from(this.sum, (s, k) => ((this.bits![k] ? -1 : 1) * s) / this.times[k]);
+    const known = clear.filter((c) => c === c).sort((a, b) => a - b);
+    const least = known[known.length >> 1] * FAINT;
+    return clear.map((c) => c < least);
+  }
+
+  private state(found: Frame | null, turn = 0): Checked {
     let height = this.heights.value;
     let changed = 0;
     let jump = 0;
@@ -417,17 +444,16 @@ export class Checker {
       else if (height.mm + 3 * height.off < least) verdict = "flat";
     }
     if (this.bits) {
-      // The packer's phone chose only pairs with a clear difference, so a faint one has changed.
-      const clear = this.sum.map((s, k) => (this.bits![k] ? -s : s) / this.times[k]).filter((c) => c === c);
-      const typical = Float32Array.from(clear).sort()[clear.length >> 1];
-      changed = (100 * clear.filter((c) => c < typical * FAINT).length) / clear.length;
+      changed = (100 * this.gone.filter(Boolean).length) / BITS;
       jump = this.lines.jump;
       if (verdict === "whole" && jump > JUMP) verdict = "cut";
       else if (verdict === "whole" && changed > CHANGED) verdict = "moved";
     }
     // One bad picture can make a good seal look wrong, so bad news takes longer.
     if (verdict && verdict !== "whole" && this.pictures < SURE) verdict = null;
-    return { seen, key: this.key, changed, jump, height, verdict };
+    if (!this.key && this.looks >= GIVE_UP) verdict = "other";
+    const corners = found && ([0, 1, 2, 3].map((k) => found.corners[(k + turn) % 4]) as Corners);
+    return { seen: !!found, corners, key: this.key, changed, jump, height, verdict };
   }
 
   private open(soft: Float32Array): boolean {
