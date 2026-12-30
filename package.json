@@ -43,7 +43,8 @@
     "test:contracts": "forge test",
     "test:app": "node --test test/*.test.ts",
     "test:mutants": "node test/mutants.ts",
-    "gas": "node scripts/gas.ts"
+    "gas": "node scripts/gas.ts",
+    "seal": "node scripts/seal.ts"
   },
   "engines": {
     "node": ">=24"

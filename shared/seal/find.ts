@@ -1,0 +1,257 @@
+// Finds the printed black square of a seal in a picture, and works out where the camera was.
+// Nothing in this folder touches a screen, a camera or a network, so the tests can run all of it.
+
+export type Gray = { data: Uint8Array | Uint8ClampedArray; width: number; height: number };
+export type Pt = { x: number; y: number };
+export type Corners = [Pt, Pt, Pt, Pt];
+type Four<T> = [T, T, T, T];
+/** The outer corners of the square in the picture, how many pixels the middle of each side bends inwards,
+ *  and how far each point along a side is from a straight line, in sides of the square. */
+export type Frame = { corners: Corners; bend: Four<number>; edges: Four<Float32Array> };
+/** Where the camera was. The square is 1 wide, with its first corner at 0, 0. */
+export type View = { x: number; y: number; far: number };
+
+/** The printed label. Everything else is measured in sides of the black square. */
+export const LABEL = { side: 50, ring: 0.1 }; // the side in millimetres, and how thick the line is
+
+export const clamp = (n: number, a: number, b: number) => (n < a ? a : n > b ? b : n);
+
+/** The brightness between pixels. */
+export function at({ data, width, height }: Gray, x: number, y: number): number {
+  const [cx, cy] = [clamp(x, 0, width - 1.001), clamp(y, 0, height - 1.001)];
+  const [ix, iy] = [cx | 0, cy | 0];
+  const [fx, fy] = [cx - ix, cy - iy];
+  const i = iy * width + ix;
+  return (data[i] * (1 - fx) + data[i + 1] * fx) * (1 - fy) + (data[i + width] * (1 - fx) + data[i + width + 1] * fx) * fy;
+}
+
+/** Adds up everything above and to the left, so the average of any box takes four lookups. */
+export function sumUp(data: ArrayLike<number>, width: number, height: number): Float64Array {
+  const s = new Float64Array((width + 1) * (height + 1));
+  for (let y = 0; y < height; y++) {
+    let row = 0;
+    for (let x = 0; x < width; x++) {
+      row += data[y * width + x];
+      s[(y + 1) * (width + 1) + x + 1] = s[y * (width + 1) + x + 1] + row;
+    }
+  }
+  return s;
+}
+
+/** How a camera maps the square onto the picture. */
+function lens([a, b, c, d]: readonly Pt[]) {
+  const [dx1, dx2, sx] = [b.x - c.x, d.x - c.x, a.x - b.x + c.x - d.x];
+  const [dy1, dy2, sy] = [b.y - c.y, d.y - c.y, a.y - b.y + c.y - d.y];
+  const det = dx1 * dy2 - dx2 * dy1;
+  const g = (sx * dy2 - dx2 * sy) / det;
+  const h = (dx1 * sy - sx * dy1) / det;
+  return { ux: b.x - a.x + g * b.x, vx: d.x - a.x + h * d.x, x: a.x, uy: b.y - a.y + g * b.y, vy: d.y - a.y + h * d.y, y: a.y, g, h };
+}
+
+export function project(corners: readonly Pt[]): (u: number, v: number) => Pt {
+  const m = lens(corners);
+  return (u, v) => {
+    const w = m.g * u + m.h * v + 1;
+    return { x: (m.ux * u + m.vx * v + m.x) / w, y: (m.uy * u + m.vy * v + m.y) / w };
+  };
+}
+
+/** Browsers do not say how wide a phone's lens is. Main cameras are all close to this. */
+const LENS = 0.8;
+
+export function viewOf({ corners }: Frame, width: number, height: number): View {
+  const f = LENS * Math.max(width, height);
+  const m = lens(corners.map((p) => ({ x: (p.x - width / 2) / f, y: (p.y - height / 2) / f })));
+  const [u, v] = [[m.ux, m.uy, m.g], [m.vx, m.vy, m.h]];
+  const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const size = Math.sqrt(Math.sqrt(dot(u, u) * dot(v, v)));
+  const [r, s, t] = [u, v, [m.x, m.y, 1]].map((a) => a.map((n) => n / size));
+  const up = [r[1] * s[2] - r[2] * s[1], r[2] * s[0] - r[0] * s[2], r[0] * s[1] - r[1] * s[0]];
+  return { x: -dot(r, t), y: -dot(s, t), far: dot(up, t) };
+}
+
+const area = (q: readonly Pt[]) => q.reduce((sum, p, i) => sum + p.x * q[(i + 1) % 4].y - q[(i + 1) % 4].x * p.y, 0) / 2;
+const convex = (q: readonly Pt[]) => q.every((p, i) => {
+  const [n, m] = [q[(i + 1) % 4], q[(i + 2) % 4]];
+  return (n.x - p.x) * (m.y - n.y) - (n.y - p.y) * (m.x - n.x) > 0;
+});
+
+/** The four corners of a dark shape, if it could be a square seen from an angle. */
+function cornersOf(shape: Int32Array, width: number): Corners | null {
+  const farthest = (score: (x: number, y: number) => number): Pt => {
+    let [best, x, y] = [-Infinity, 0, 0];
+    for (const i of shape) {
+      const [px, py] = [i % width, (i / width) | 0];
+      const s = score(px, py);
+      if (s > best) [best, x, y] = [s, px, py];
+    }
+    return { x, y };
+  };
+  let [mx, my] = [0, 0];
+  for (const i of shape) { mx += i % width; my += (i / width) | 0; }
+  mx /= shape.length;
+  my /= shape.length;
+  const a = farthest((x, y) => (x - mx) ** 2 + (y - my) ** 2);
+  const c = farthest((x, y) => (x - a.x) ** 2 + (y - a.y) ** 2);
+  const off = (x: number, y: number) => (c.x - a.x) * (y - a.y) - (c.y - a.y) * (x - a.x);
+  const [b, d] = [farthest((x, y) => -off(x, y)), farthest(off)];
+  const q: Corners = area([a, b, c, d]) < 0 ? [a, d, c, b] : [a, b, c, d];
+  return convex(q) ? q : null;
+}
+
+type Spot = Pt & { t: number; w: number; k: number };
+/** How many points along each side are measured. */
+export const POINTS = 60;
+
+/** Where a printed side runs, found from dark-to-light steps along it. */
+function edgeOf(img: Gray, along: (t: number, deep: number) => Pt, reach: number): Spot[] {
+  const found: Spot[] = [];
+  for (let k = 0; k < POINTS; k++) {
+    const t = 0.04 + (0.92 * k) / (POINTS - 1);
+    const [out, edge, inn] = [along(t, -LABEL.ring / 2), along(t, 0), along(t, LABEL.ring / 2)];
+    const long = Math.hypot(inn.x - out.x, inn.y - out.y);
+    const [nx, ny] = [(inn.x - out.x) / long, (inn.y - out.y) / long];
+    const gap = Math.max(1, long * 0.12);
+    const step = Math.max(0.4, long / 40);
+    const drop = (s: number) =>
+      at(img, edge.x + nx * (s - gap), edge.y + ny * (s - gap)) - at(img, edge.x + nx * (s + gap), edge.y + ny * (s + gap));
+    let [best, where] = [0, 0];
+    for (let s = -reach * long; s <= reach * long; s += step) {
+      const d = drop(s);
+      if (d > best) [best, where] = [d, s];
+    }
+    if (best < 10) continue;
+    const [l, r] = [drop(where - step), drop(where + step)];
+    const fine = l + r - 2 * best;
+    if (fine < 0) where += clamp(((l - r) / (2 * fine)) * step, -step, step);
+    found.push({ x: edge.x + nx * where, y: edge.y + ny * where, t, w: 1, k });
+  }
+  return found;
+}
+
+/** The straight line through most of the points. Points that a reflection moved are left out. */
+function lineThrough(spots: Spot[]): { p: Pt; d: Pt } {
+  let p = { x: 0, y: 0 };
+  let d = { x: 1, y: 0 };
+  for (let pass = 0; pass < 8; pass++) {
+    let [w, x, y, xx, xy, yy] = [0, 0, 0, 0, 0, 0];
+    for (const f of spots) { w += f.w; x += f.w * f.x; y += f.w * f.y; }
+    p = { x: x / w, y: y / w };
+    for (const f of spots) { xx += f.w * (f.x - p.x) ** 2; xy += f.w * (f.x - p.x) * (f.y - p.y); yy += f.w * (f.y - p.y) ** 2; }
+    const angle = Math.atan2(2 * xy, xx - yy) / 2;
+    d = { x: Math.cos(angle), y: Math.sin(angle) };
+    const miss = spots.map((f) => Math.abs((f.x - p.x) * d.y - (f.y - p.y) * d.x));
+    const limit = 6 * Math.max(0.3, [...miss].sort((m, n) => m - n)[miss.length >> 1]);
+    spots.forEach((f, i) => { f.w = miss[i] < limit ? (1 - (miss[i] / limit) ** 2) ** 2 : 0; });
+  }
+  return { p, d };
+}
+
+/** Follows each printed side closely, and works out where they meet and how far they bend. */
+function sharpen(img: Gray, rough: Corners): Frame | null {
+  let corners = rough;
+  let bend: Frame["bend"] = [0, 0, 0, 0];
+  const edges = [0, 1, 2, 3].map(() => new Float32Array(POINTS)) as Frame["edges"];
+  for (let round = 0; round < 3; round++) {
+    const map = project(corners);
+    const lines: { p: Pt; d: Pt }[] = [];
+    for (let side = 0; side < 4; side++) {
+      const along = (t: number, deep: number): Pt =>
+        side === 0 ? map(t, deep) : side === 1 ? map(1 - deep, t) : side === 2 ? map(1 - t, 1 - deep) : map(deep, 1 - t);
+      const spots = edgeOf(img, along, round ? 0.35 : 0.8);
+      if (spots.length < 32) return null;
+      const line = lineThrough(spots);
+      if (spots.reduce((n, f) => n + (f.w > 0 ? 1 : 0), 0) < 26) return null;
+      lines.push(line);
+      const inside = along(0.5, LABEL.ring);
+      const sign = (inside.x - line.p.x) * -line.d.y + (inside.y - line.p.y) * line.d.x > 0 ? 1 : -1;
+      let [up, down] = [0, 0];
+      const [from, to] = [along(0, 0), along(1, 0)];
+      const long = Math.hypot(to.x - from.x, to.y - from.y);
+      edges[side].fill(NaN);
+      for (const f of spots) {
+        const shape = 4 * f.t * (1 - f.t) - 2 / 3;
+        const miss = sign * ((f.x - line.p.x) * -line.d.y + (f.y - line.p.y) * line.d.x);
+        up += f.w * shape * miss;
+        down += f.w * shape * shape;
+        if (f.w) edges[side][f.k] = miss / long;
+      }
+      bend[side] = up / down;
+    }
+    const meet = (m: number, n: number): Pt => {
+      const [{ p, d }, { p: q, d: e }] = [lines[m], lines[n]];
+      const s = ((q.x - p.x) * e.y - (q.y - p.y) * e.x) / (d.x * e.y - d.y * e.x);
+      return { x: p.x + s * d.x, y: p.y + s * d.y };
+    };
+    const next: Corners = [meet(3, 0), meet(0, 1), meet(1, 2), meet(2, 3)];
+    if (!next.every((q) => Number.isFinite(q.x + q.y)) || !convex(next)) return null;
+    corners = next;
+  }
+  return { corners, bend, edges };
+}
+
+/** Dark all the way round and lighter just outside, except where a reflection covers it. */
+function looksRight(img: Gray, frame: Frame): boolean {
+  const map = project(frame.corners);
+  let [good, n] = [0, 0];
+  for (let k = 0; k < 24; k++) {
+    const t = 0.04 + (0.92 * k) / 23;
+    for (const turn of [(d: number) => map(t, d), (d: number) => map(1 - d, t), (d: number) => map(t, 1 - d), (d: number) => map(d, t)]) {
+      const [ink, paper] = [turn(LABEL.ring / 2), turn(-LABEL.ring / 2)];
+      if (at(img, ink.x, ink.y) < at(img, paper.x, paper.y) * 0.75) good++;
+      n++;
+    }
+  }
+  return good > n * 0.75;
+}
+
+/** Averages blocks of pixels, so the square can be found quickly. */
+function shrink(img: Gray, most: number): Gray & { by: number } {
+  const by = Math.max(1, Math.ceil(Math.max(img.width, img.height) / most));
+  if (by === 1) return { ...img, by };
+  const [width, height] = [(img.width / by) | 0, (img.height / by) | 0];
+  const data = new Uint8Array(width * height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    let sum = 0;
+    for (let j = 0; j < by; j++) for (let i = 0; i < by; i++) sum += img.data[(y * by + j) * img.width + x * by + i];
+    data[y * width + x] = sum / (by * by);
+  }
+  return { data, width, height, by };
+}
+
+/** Looks for the printed square. Returns null if it is not all in the picture. */
+export function findFrame(img: Gray): Frame | null {
+  const { data, width, height, by } = shrink(img, 480);
+  const s = sumUp(data, width, height);
+  const r = Math.round(Math.min(width, height) / 7);
+  const dark = new Uint8Array(width * height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const [x0, x1, y0, y1] = [Math.max(0, x - r), Math.min(width, x + r + 1), Math.max(0, y - r), Math.min(height, y + r + 1)];
+    const w = width + 1;
+    const mean = (s[y1 * w + x1] - s[y0 * w + x1] - s[y1 * w + x0] + s[y0 * w + x0]) / ((x1 - x0) * (y1 - y0));
+    dark[y * width + x] = data[y * width + x] < mean * 0.74 - 1 ? 1 : 0;
+  }
+  const queue = new Int32Array(width * height);
+  let best: { frame: Frame; size: number } | null = null;
+  for (let start = 0; start < dark.length; start++) {
+    if (dark[start] !== 1) continue;
+    let [head, tail, cut] = [0, 1, false];
+    queue[0] = start;
+    dark[start] = 2;
+    while (head < tail) {
+      const i = queue[head++];
+      const [x, y] = [i % width, (i / width) | 0];
+      if (x === 0 || y === 0 || x === width - 1 || y === height - 1) { cut = true; continue; }
+      for (const j of [i - 1, i + 1, i - width, i + width]) if (dark[j] === 1) { dark[j] = 2; queue[tail++] = j; }
+    }
+    if (cut || tail < width * height * 0.004) continue;
+    const rough = cornersOf(queue.subarray(0, tail), width);
+    if (!rough) continue;
+    const size = area(rough);
+    if (size < width * height * 0.03 || tail < size * 0.18 || tail > size * 0.8 || (best && best.size > size)) continue;
+    const full = rough.map((p) => ({ x: (p.x + 0.5) * by - 0.5, y: (p.y + 0.5) * by - 0.5 })) as Corners;
+    const frame = sharpen(img, full);
+    if (frame && looksRight(img, frame)) best = { frame, size };
+  }
+  return best?.frame ?? null;
+}
