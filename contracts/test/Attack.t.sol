@@ -155,6 +155,127 @@ contract AttackTest is Base {
         baton.reportWrongContents(t, lie);
     }
 
+    /// The courier and the buyer keep the phone, and both sign that the wrong item was in the box. The buyer had
+    /// paid nothing yet. Before the reviewers could name the courier, an honest seller lost the phone here.
+    /// The search in Every.t.sol found this.
+    function test_a_courier_and_a_buyer_cannot_lie_together_about_a_cash_order() public {
+        Terms memory t = _terms(2);
+        t.cash = true;
+        bytes32 id = current = baton.orderId(t);
+        baton.open(t, _sig(seller, id), _consents(t, id), 0, _sig(buyer, id));
+        _hand(seller, carriers[0]);
+        _hand(carriers[0], carriers[1]);
+        _accuse(t, carriers[1], buyer, seal);
+        _escalate(t, seller);
+        _vote(t, 0, carriers[1].addr);
+        _vote(t, 1, carriers[1].addr);
+
+        assertEq(_has(seller), PRICE + FEE, "the seller has the price, and the fee back");
+        assertEq(_bondOf(seller.addr), BOND - FEE);
+        assertEq(_faultsOf(seller.addr), 0);
+        assertEq(_bondOf(carriers[1].addr), BOND - PRICE - FEE, "whoever lied pays for everything");
+        assertEq(_faultsOf(carriers[1].addr), 1);
+        assertEq(_has(buyer), PRICE + FEE, "the buyer never paid, and gets nothing");
+        assertEq(token.balanceOf(address(baton)), 5 * BOND - PRICE - 2 * FEE);
+    }
+
+    /// The courier swapped the item and closed the box so well that an honest buyer signed with them.
+    function test_a_courier_who_fooled_the_buyer_pays_both_sides() public {
+        Terms memory t = _terms(2);
+        _open(t);
+        _hand(seller, carriers[0]);
+        _hand(carriers[0], carriers[1]);
+        _accuse(t, carriers[1], buyer, seal);
+        _escalate(t, seller);
+        _vote(t, 2, carriers[1].addr);
+        _vote(t, 1, seller.addr);
+        assertEq(uint8(baton.getOrder(current).stage), uint8(Baton.Stage.Panel), "one against one");
+        _vote(t, 0, carriers[1].addr);
+        assertEq(_has(buyer), PRICE + FEE, "refunded");
+        assertEq(_has(seller), PRICE + FEE, "paid");
+        assertEq(_bondOf(carriers[1].addr), BOND - PRICE - FEE);
+        assertEq(_bondOf(carriers[0].addr), BOND, "the warehouse has nothing to do with it");
+        assertEq(_has(judges[0]) + _has(judges[2]), FEE);
+    }
+
+    /// The same on the way back. The warehouse and the seller say that the courier closed the box with a brick in it.
+    function test_a_warehouse_and_a_seller_cannot_lie_together_about_a_return() public {
+        Terms memory t = _returning();
+        _handBack(carriers[1], carriers[0]);
+        _accuse(t, carriers[0], seller, newSeal);
+        assertEq(baton.getOrder(current).holder, carriers[1].addr);
+        _escalate(t, carriers[1]);
+        _vote(t, 0, carriers[0].addr);
+        _vote(t, 1, carriers[0].addr);
+        assertEq(_has(carriers[1]), FEE, "the honest courier has the fee back");
+        assertEq(_bondOf(carriers[1].addr), BOND - FEE);
+        assertEq(_faultsOf(carriers[1].addr), 0);
+        assertEq(_bondOf(carriers[0].addr), BOND - PRICE - FEE);
+    }
+
+    /// The warehouse had no money for the way back, so nothing was locked for it. It pays what it has.
+    function test_a_liar_without_cover_pays_what_is_there() public {
+        Terms memory t = _delivered();
+        _withdraw(carriers[0], BOND - PRICE + 1);
+        baton.collectReturn(t, _collect(carriers[1]));
+        assertEq(baton.getOrder(current).covered, 2, "only the courier");
+        _accuse(t, carriers[0], seller, newSeal);
+        _escalate(t, carriers[1]);
+        _vote(t, 0, carriers[0].addr);
+        _vote(t, 1, carriers[0].addr);
+        assertEq(_bondOf(carriers[0].addr), 0);
+        assertEq(_has(carriers[1]), FEE);
+        assertEq(_has(seller), PRICE - 1 - FEE);
+        assertEq(_bondOf(carriers[1].addr), BOND - FEE);
+    }
+
+    /// The reviewers can name a carrier only for what it holds or for what it signed, and only until the buyer
+    /// has signed for the right item after all.
+    function test_reviewers_cannot_name_a_carrier_who_said_nothing() public {
+        Terms memory t = _stuckAtCourier();
+        _escalate(t, carriers[1]);
+        vm.expectRevert(Baton.NotAllowed.selector);
+        this.voteFor(t, 0, carriers[0].addr);
+
+        token.mint(buyer.addr, 2 * PRICE + FEE);
+        t = _terms(2);
+        t.salt = "another";
+        _open(t);
+        _accuse(t, carriers[1], buyer, seal);
+        _escalate(t, seller);
+        vm.expectRevert(Baton.NotAllowed.selector);
+        this.voteFor(t, 0, carriers[0].addr); // the other one signed
+        vm.expectRevert(Baton.NotAllowed.selector);
+        this.voteFor(t, 0, funder.addr);
+
+        t.salt = "and another";
+        _open(t);
+        _accuse(t, carriers[1], buyer, seal);
+        baton.confirmDelivery(t, _hand(carriers[1], buyer)); // they agree that it was a mistake
+        assertEq(baton.getOrder(current).witness, 0);
+        _claim(t);
+        vm.expectRevert(Baton.NotAllowed.selector);
+        this.voteFor(t, 0, carriers[1].addr);
+    }
+
+    /// A carrier who closed the box and also handed it to the seller is named once, as whoever holds the baton.
+    function test_one_carrier_who_did_everything_is_named_once() public {
+        Terms memory t = _returning();
+        _accuse(t, carriers[1], seller, newSeal);
+        _escalate(t, carriers[1]);
+        _vote(t, 0, carriers[1].addr);
+        _vote(t, 1, carriers[1].addr);
+        assertEq(_bondOf(carriers[1].addr), BOND - PRICE - FEE);
+        assertEq(_has(carriers[1]), 0, "nobody pays the fee back to themselves");
+        assertEq(_faultsOf(carriers[1].addr), 1);
+        assertEq(_has(seller), PRICE);
+    }
+
+    function _accuse(Terms memory t, Vm.Wallet memory from, Vm.Wallet memory to, Vm.Wallet memory s) internal {
+        _skip(60);
+        baton.reportWrongContents(t, _sign(_h(from.addr, to.addr, GRAMS, 2), s, from, to));
+    }
+
     /// Two failed deliveries bring the box back to an honest warehouse, which sends it out again.
     /// Then the courier loses it, and shows every old receipt to use up the warehouse's turn.
     function test_a_pile_of_old_receipts_cannot_trap_an_honest_carrier() public {

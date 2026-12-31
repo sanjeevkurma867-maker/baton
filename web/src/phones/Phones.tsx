@@ -213,12 +213,10 @@ function Watching({ chain, table, clear }: { chain: Chain; table: Table; clear: 
   );
 }
 
-/** Whom the reviewers may name. Someone who has paid nothing, or has given a return back, cannot lose anything. */
-function choices({ asker, order, terms }: Room): [Place, string][] {
+/** What the reviewers can press. */
+function choices({ asker, nameable }: Room): [Place, string][] {
   if (asker === "buyer") return [["seller", "The seller sent the wrong item"], ["buyer", "The buyer is not telling the truth"]];
-  const names: Place[] = [asker!, "seller"];
-  if (order!.state === "Open" && !terms!.cash) names.push("buyer");
-  return [...new Set(names)].map((who) => [who, `The ${who} is responsible`]);
+  return nameable.map((who) => [who, `The ${who} is responsible`]);
 }
 
 function Receipts({ room, blamed }: { room: Room; blamed: Place | null }) {

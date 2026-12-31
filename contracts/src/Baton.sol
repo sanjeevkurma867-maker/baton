@@ -45,9 +45,10 @@ contract Baton is EIP712, ReentrancyGuardTransient, Multicall, Nonces {
     struct Order {
         State state;
         Stage stage;
-        uint8 votes;       // two bits per reviewer: who they named
+        uint16 votes;      // four bits per reviewer: who they named
         uint8 flags;
         uint8 covered;     // one bit per carrier with the price locked for this leg
+        uint8 witness;     // the carrier who signed that the item was wrong: its place on the route, from one
         uint40 until;      // end of the return window, or the date a return is due back
         uint40 respondBy;  // the current holder's or panel's deadline
         uint40 lastAt;     // signing time of the last receipt that counted
@@ -74,6 +75,7 @@ contract Baton is EIP712, ReentrancyGuardTransient, Multicall, Nonces {
     uint8 private constant NAMED_HOLDER = 1;
     uint8 private constant NAMED_SELLER = 2;
     uint8 private constant NAMED_BUYER = 3;
+    uint8 private constant NAMED_WITNESS = 4;
 
     uint8 private constant OPENED_AT_DOOR = 1; // buyer checked the contents on delivery
     uint8 private constant CLAIMED = 2;        // buyer already used their one panel claim
@@ -110,7 +112,9 @@ contract Baton is EIP712, ReentrancyGuardTransient, Multicall, Nonces {
     event ReturnReceived(bytes32 indexed id);
     event CaseOpened(bytes32 indexed id, address indexed holder, uint40 respondBy);
     event Passed(bytes32 indexed id, address indexed from, address indexed to, uint40 at, bytes32 evidence);
-    event WrongContents(bytes32 indexed id, address indexed sealedBy, address reportedBy, bytes32 evidence);
+    event WrongContents(
+        bytes32 indexed id, address indexed sealedBy, address indexed witness, address reportedBy, bytes32 evidence
+    );
     event PanelCalled(bytes32 indexed id, address indexed accused, address indexed by, uint40 closesAt, bytes32 evidence);
     event Voted(bytes32 indexed id, address indexed reviewer, address indexed responsible);
     event Resolved(bytes32 indexed id, address indexed responsible, uint256 toBuyer, uint256 fromBond);
@@ -194,6 +198,7 @@ contract Baton is EIP712, ReentrancyGuardTransient, Multicall, Nonces {
         o.until = uint40(block.timestamp) + t.returnWindow;
         o.lastAt = h.at;
         if (h.contents == Hashes.MATCH) o.flags |= OPENED_AT_DOOR;
+        o.witness = 0; // whatever was said before, the buyer has now signed for it
         _unlock(t, o, true);
         // The carrier has the banknotes now, so the same amount leaves the carrier's bond and waits
         // here like any other payment. It was locked until a moment ago, so it is always all there.
@@ -332,13 +337,13 @@ contract Baton is EIP712, ReentrancyGuardTransient, Multicall, Nonces {
 
     /// @notice The seal was whole but the item inside was wrong, and both people at that
     /// handover signed to say so. No carrier could have done that, so the baton goes to
-    /// whoever closed the box.
+    /// whoever closed the box. If the two of them lied, the panel can name the carrier who signed.
     function reportWrongContents(Terms calldata t, Receipt calldata x) external nonReentrant {
         (bytes32 id, Order storage o) = _load(t);
         if (o.stage == Stage.Panel || o.flags & ACCUSED != 0) revert WrongState();
         Handover calldata h = x.h;
         if (h.contents != Hashes.WRONG) revert BadReceipt("contents not reported wrong");
-        _seat(t, h.from);
+        o.witness = uint8(_seat(t, h.from) + 1);
 
         address sealedBy;
         address seal;
@@ -357,7 +362,7 @@ contract Baton is EIP712, ReentrancyGuardTransient, Multicall, Nonces {
         _checkSignatures(x, seal);
         o.flags |= ACCUSED;
         o.lastAt = h.at;
-        emit WrongContents(id, sealedBy, h.to, h.evidence);
+        emit WrongContents(id, sealedBy, h.from, h.to, h.evidence);
         _giveBaton(t, id, o, sealedBy);
     }
 
@@ -392,14 +397,14 @@ contract Baton is EIP712, ReentrancyGuardTransient, Multicall, Nonces {
         _callPanel(t, id, o, holder, evidence);
     }
 
-    /// @notice A reviewer's signed vote for who is responsible: whoever holds the baton, the
-    /// seller, or the buyer. Two matching votes out of three decide.
+    /// @notice A reviewer's signed vote for who is responsible: whoever holds the baton, the seller,
+    /// the buyer, or the carrier who signed that the item was wrong. Two matching votes decide.
     function vote(Terms calldata t, uint256 seat, address responsible, bytes calldata sig) external nonReentrant {
         (bytes32 id, Order storage o) = _load(t);
         if (o.stage != Stage.Panel) revert WrongState();
         if (block.timestamp > o.respondBy) revert TooLate();
         address reviewer = t.panel[seat];
-        if ((uint256(o.votes) >> (2 * seat)) & 3 != 0) revert NotAllowed();
+        if ((uint256(o.votes) >> (4 * seat)) & 15 != 0) revert NotAllowed();
         // The deadline is unique to this sitting, so a vote cannot be replayed in a later one.
         _onlySignedBy(
             reviewer, keccak256(abi.encode(Hashes.VOTE, id, o.holder, o.respondBy, responsible)), sig, "reviewer"
@@ -411,20 +416,21 @@ contract Baton is EIP712, ReentrancyGuardTransient, Multicall, Nonces {
         // The buyer can only lose money that is here. On a return they already have a carrier's
         // signature, and before a cash delivery they have paid nothing.
         else if (responsible == t.buyer && _holds(t, o.state)) named = NAMED_BUYER;
+        else if (o.witness != 0 && responsible == t.route[o.witness - 1]) named = NAMED_WITNESS;
         else revert NotAllowed();
 
-        uint8 before = o.votes;
-        o.votes = before | uint8(uint256(named) << (2 * seat));
+        uint16 before = o.votes;
+        o.votes = before | uint16(uint256(named) << (4 * seat));
         emit Voted(id, reviewer, responsible);
         uint256 same = 3;
-        for (uint256 i; i < 3; ++i) if (i != seat && (uint256(before) >> (2 * i)) & 3 == named) same = i;
+        for (uint256 i; i < 3; ++i) if (i != seat && (uint256(before) >> (4 * i)) & 15 == named) same = i;
         if (same == 3) return;
 
         _pay(t.panel[same], t.panelFee / 2);
         _pay(reviewer, t.panelFee - t.panelFee / 2);
-        // If the seller caused this, their bond covers the fee. Buyers post no bond.
-        if (responsible == t.seller && o.holder != t.seller) _pay(o.holder, _take(t.seller, t.panelFee));
-        else if (responsible == t.seller && o.flags & ESCALATED == 0) _pay(t.buyer, _take(t.seller, t.panelFee));
+        // Whoever caused this also pays for the panel, if they have anything here. Buyers post no bond.
+        address caller = _caller(t, o);
+        if (responsible != caller) _pay(caller, _take(responsible, t.panelFee));
         _settle(t, id, o, responsible);
     }
 
@@ -436,9 +442,8 @@ contract Baton is EIP712, ReentrancyGuardTransient, Multicall, Nonces {
         if (block.timestamp <= o.respondBy) revert TooEarly();
         address responsible = o.holder;
         if (o.stage == Stage.Panel) {
-            address caller = o.flags & ESCALATED != 0 ? o.holder : t.buyer;
-            responsible = caller;
-            _pay(caller, t.panelFee);
+            responsible = _caller(t, o);
+            _pay(responsible, t.panelFee);
         }
         _settle(t, id, o, responsible);
     }
@@ -706,6 +711,11 @@ contract Baton is EIP712, ReentrancyGuardTransient, Multicall, Nonces {
         emit PanelCalled(id, o.holder, by, o.respondBy, evidence);
     }
 
+    /// @dev Who asked for the panel and paid its fee.
+    function _caller(Terms calldata t, Order storage o) private view returns (address) {
+        return o.flags & ESCALATED != 0 ? o.holder : t.buyer;
+    }
+
     /// @dev Move the money once we know who is responsible.
     function _settle(Terms calldata t, bytes32 id, Order storage o, address responsible) private {
         bool holds = _holds(t, o.state);
@@ -722,7 +732,7 @@ contract Baton is EIP712, ReentrancyGuardTransient, Multicall, Nonces {
 
         unchecked { ++_accounts[responsible].faults; }
         o.state = State.Closed;
-        // The price was locked for this order and has just been released, so it is always all there.
+        // A carrier who can hold the baton had the price locked for this order until a moment ago, so it is all there.
         uint256 taken = responsible == t.seller ? 0 : _take(responsible, t.price);
         emit Resolved(id, responsible, holds ? t.price : 0, taken);
         // Otherwise the buyer was already refunded at the door, or never paid.

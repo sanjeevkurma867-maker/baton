@@ -220,10 +220,11 @@ function seen(w: World, step: Step): { title: string; lines: Line[]; note?: stri
       title: "What the contract has seen",
       lines: [
         { ok: true, label: "Seal", value: "Whole before opening" },
-        { ok: false, label: "Item", value: "Wrong, two people signed" },
+        { ok: false, label: "Item", value: "Wrong" },
+        { ok: null, label: "Signed by", value: `The ${low(wrong.args.witness)} and the ${low(wrong.args.reportedBy)}` },
         { ok: null, label: "Closed by", value: `The ${low(wrong.args.sealedBy)}` },
       ],
-      note: "Nobody can reach inside a sealed box, so this falls on whoever closed it.",
+      note: "Nobody can reach inside a sealed box, so this falls on whoever closed it. If the other two are lying, the reviewers can name the carrier.",
     };
   }
 

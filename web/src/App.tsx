@@ -44,7 +44,7 @@ export function App() {
         <header>
           <a className="brand" href="#/"><BatonArt />Baton</a>
           <nav>
-            <a href="#/" aria-current={page === "" ? "page" : undefined}>Play</a>
+            <a href="#/" aria-current={page === "" || page === "play" ? "page" : undefined}>Play</a>
             <a href="#/phones" aria-current={page === "phones" ? "page" : undefined}>Use real phones</a>
             <a href="#/carriers" aria-current={page === "carriers" ? "page" : undefined}>Carriers</a>
             <a href="#/seal" aria-current={page === "seal" || page === "label" ? "page" : undefined}>The seal</a>
@@ -71,7 +71,7 @@ export function App() {
         ) : page === "how" ? (
           <How net={net} />
         ) : (
-          <Play chain={chain} />
+          <Play chain={chain} id={page === "play" ? route[1] : undefined} />
         )}
       </main>
     </>

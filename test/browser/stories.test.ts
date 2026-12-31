@@ -64,6 +64,24 @@ test("a courier nobody knows loses other people's money, and the seller is paid"
   assert.deepEqual(page.errors, []);
 });
 
+test("a link opens a story where two people lie together, and the back button leaves it", { skip, timeout: 60_000 }, async () => {
+  const page = await chrome.device(`${env.url}/#/how`);
+  await page.press("See it happen");
+  await on(page, "Send it to the warehouse", "The warehouse signs for the box");
+  await on(page, "Give it to the courier", "The courier signs for the box");
+  await on(page, "Take it to the buyer", "Two people sign the same lie");
+  await on(page, "Ask the reviewers", "The seller asks the reviewers");
+  await on(page, "Let the reviewers vote", "Two of three reviewers name the courier");
+  await page.see("-₹20,500");
+  await on(page, "Read this case from the blockchain", "The courier was responsible");
+  await page.see("The buyer and the courier signed that the seal was whole and the item was wrong.");
+  await page.run("history.back()");
+  await page.see("The courier and the buyer lie together", 20); // the story starts again
+  await page.press("Choose another");
+  await page.see("Choose who cheats");
+  assert.deepEqual(page.errors, []);
+});
+
 test("cash at the door, played with a clicker", { skip, timeout: 60_000 }, async () => {
   const page = await open("Keeps the buyer's cash", 700);
   const click = async (title: string, wait = 0) => {

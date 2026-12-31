@@ -45,6 +45,7 @@
     "test:browser": "vite build && node --test test/browser/*.test.ts",
     "test:mutants": "node test/mutants.ts",
     "gas": "node scripts/gas.ts",
+    "every": "node scripts/every.ts",
     "seal": "node scripts/seal.ts"
   },
   "engines": {

@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
+import every from "../../docs/every.json";
 import gas from "../../docs/gas.json";
 import type { Net } from "../../shared/protocol.ts";
 import { Tick } from "./marks.tsx";
 
-const total = (...names: (keyof typeof gas)[]) => names.reduce((sum, n) => sum + gas[n], 0).toLocaleString("en-GB");
+const count = (n: number) => n.toLocaleString("en-GB");
+const total = (...names: (keyof typeof gas)[]) => count(names.reduce((sum, n) => sum + gas[n], 0));
 const BUYS = "Buyer pays into the contract", GETS = "Buyer's signature is recorded", PAYS = "Final payout after the return window";
 
 const cases: [string, string, string][] = [
@@ -17,6 +19,15 @@ const cases: [string, string, string][] = [
   ["A carrier loses a parcel with other people's money behind it", "The last signature, as always", "First the carrier's own part, then its backers"],
   ["Nobody takes the box", "It goes back the way it came, signed for at every step", "Nobody. The seller gets the item, the buyer gets the money"],
   ["The buyer opened it alone and says it is wrong", "Nothing, because only one person saw it", "Three reviewers decide"],
+  ["A courier and a buyer swear that a good phone was a brick", "Both signatures, so three reviewers have to look", "Whoever they name, and that can be the courier"],
+];
+
+const tried: [string, string][] = [
+  ["Show an old receipt again", "Only a newer one counts"],
+  ["Make up a handover among themselves", "One of them is then the last to sign, and that one pays"],
+  ["Empty their bonds in the middle", "The price stays locked until the box has arrived"],
+  ["Pass the blame round in circles", "Everyone has one clock for the whole order, and it runs out"],
+  ["Hide the receipts", "The honest person's phone has a copy of each one it signed"],
 ];
 
 export function How({ net }: { net: Net }) {
@@ -53,8 +64,9 @@ export function How({ net }: { net: Net }) {
           <Lie who="What if the giver lies?">
             They cannot hand anything over alone. Without the receiver's signature they are still responsible.
           </Lie>
-          <Lie who="What if two carriers lie together?">
-            The blame still lands on one of them, and each of them locked the full price before the box moved.
+          <Lie who="What if two of them lie together?">
+            Two carriers can only pass the blame to each other, and both have locked the full price. If a courier and a buyer
+            swear that a good phone was a brick, the reviewers can name the courier.
           </Lie>
           <Lie who="What if the reviewers lie?">
             Everyone accepted the same three before any money moved, and two of them have to agree. They are people, so they
@@ -101,6 +113,37 @@ export function How({ net }: { net: Net }) {
         </div>
       </section>
 
+      <section className="wrap everybody">
+        <div className="text">
+          <h2>One honest person against everybody else</h2>
+          <p>
+            A computer played out every dispute it could find on the real contract. One person is honest, and all the others
+            work together against them. They know the key of the seal, sign anything for each other with any date, and get
+            their transactions in first. In every situation it tried everything they could do.
+            That is {count(every.moves)} moves and {count(every.endings)} endings.
+          </p>
+          <p>
+            The honest person never lost the phone or its price. The most it cost them was ₹500, when they had to call the
+            reviewers and the person who was named had no money here.
+          </p>
+          <p>
+            It also found a real hole, in six moves. A courier and a buyer swore that a good phone was a brick, and the
+            reviewers could only name the seller. Now they can name the courier. <a href="#/play/two-liars">See it happen</a>
+          </p>
+        </div>
+        <div>
+          <table>
+            <thead><tr><th scope="col">What the others tried</th><th scope="col">Why it does not work</th></tr></thead>
+            <tbody>{tried.map(([what, why]) => <tr key={what}><th scope="row">{what}</th><td>{why}</td></tr>)}</tbody>
+          </table>
+          <p className="small">
+            It takes some things for granted. The honest person's phone notices a broken seal, their transactions arrive in
+            time, and they have the ₹500. Two of the three reviewers answer in time and never blame an honest person. It
+            covers routes with up to {every.longest} carriers, and up to 4 handovers with the honest person.
+          </p>
+        </div>
+      </section>
+
       <section className="wrap facts">
         <div>
           <h2>What it costs</h2>
@@ -141,7 +184,7 @@ export function How({ net }: { net: Net }) {
         <h2>What Baton cannot do</h2>
         <ul>
           <li><b>Stop a seller from packing a fake.</b> Open the box at the door, where two people see it. If you open it alone, only the panel can help you.</li>
-          <li><b>Stop a buyer and a courier from lying together.</b> They could both sign that a good item was wrong. The seller can then call the panel.</li>
+          <li><b>See through a lie that two people sign.</b> Then three reviewers have to find out who it was. An honest person who calls them can lose the ₹500 fee, if the liar has no money here.</li>
           <li><b>Work without money behind it.</b> A carrier with 1,000 parcels a day at ₹800, three days on the road, has about ₹24 lakh locked. Other people can put in most of it. If they earn 12% a year, that adds about 80 paise to each parcel.</li>
           <li><b>Know that the cash is real.</b> The courier counts the notes before signing. The contract then takes the same amount from the courier's bond.</li>
           <li><b>Feel the seal for you.</b> A copy printed as high as real seeds can fool a camera. A finger notices, so the phone asks you to run one over it. A very careful cut that moves almost no seed can get past both.</li>

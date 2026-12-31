@@ -10,7 +10,7 @@ import { NoRelay } from "../api.ts";
 import { stake } from "../backing.ts";
 import { BOND, PANEL_FEE, PRICE, type Place } from "../story/world.ts";
 import { oops, type Line, type Sentence } from "../words.ts";
-import { CARRIERS, same, soon, swallow, type Item, type Room, type Seat } from "./room.ts";
+import { CARRIERS, NEEDED, same, soon, swallow, type Item, type Room, type Seat } from "./room.ts";
 
 /** The seal's own key, and its mark if it is made of seeds. */
 export type Seal = { key: LocalAccount; mark?: Hex };
@@ -144,6 +144,7 @@ export class Player {
   /** The receiver signs first. The giver's phone then shows what was found. `notes`: a carrier refunds a return in cash. */
   async receive(look: Look, grams: number, contents: number, { jpeg, notes = false }: { jpeg?: string; notes?: boolean } = {}) {
     const { room, me } = this;
+    if (this.collecting) await this.afford(notes);
     const paid = this.collecting ? notes : this.owesCash && contents !== CONTENTS.wrong;
     const h: Handover = {
       order: room.id!, from: room.people[room.holder]!, to: me.address, at: look.at, weight: grams, contents,
@@ -151,6 +152,12 @@ export class Player {
       evidence: jpeg ? await room.addPhoto(jpeg) : NO_HASH,
     };
     await room.say("offer", { h, sealSig: look.tap, toSig: await signHandover(room.net, me, h) });
+  }
+
+  /** A courier has to cover a return like any other parcel. A refund in cash comes back into the bond first. */
+  private async afford(notes: boolean) {
+    const free = await swallow(soon(this.free()));
+    if (free !== null && free < (notes ? PANEL_FEE : NEEDED)) throw oops("There is not enough money left in your bond to take this back.");
   }
 
   refuse = (why: Sentence) => this.room.say("refused", { role: this.role, why });
@@ -255,7 +262,9 @@ export function todo({ room, role, asks, lent }: Player): Todo {
   if (order.stage === "Baton" && room.roleOf(order.holder) === role) return { kind: "prove" };
   if (room.closer === role) return wait("The item was wrong", "You closed this box, so the contract is about to ask you.");
   if (room.closer) {
-    return wait("The item was wrong", role !== (room.goingBack ? "seller" : "buyer") ? "You are not responsible for it."
+    const signer = room.roleOf(room.receipts.at(-1)!.h.from);
+    return wait("The item was wrong", role === signer ? "You signed for what you saw. You pay only if the panel finds that it is not true."
+      : role !== (room.goingBack ? "seller" : "buyer") ? "You are not responsible for it."
       : room.goingBack ? "You get ₹20,000 from the courier's bond, unless the panel decides otherwise."
         : terms.cash ? "You paid nothing, so you owe nothing. Give the box back to the courier."
           : "You get your money back, unless the panel decides otherwise.");
@@ -272,6 +281,15 @@ export function todo({ room, role, asks, lent }: Player): Todo {
     }
     if (due) return wait("Your part is done", "Your bond is free again as soon as the contract knows.");
     return wait("Your part is done", terms.cash && role === "courier" ? "You have the notes, and the contract took the same amount from your bond." : "The money in your bond is free again.");
+  }
+  // A return only counts once the contract knows about it. Then the refund is there, and the way back is covered.
+  const back = order.state === "Returning" && holder === "courier" ? room.collected : null;
+  if (back && due?.h.at === back.at && !room.alone) {
+    if (role === "buyer") return wait("Keep the box for now", "The contract does not know about the return yet. Let go of the box when this phone says so.");
+    if (role === "courier") return wait("Do not take the box yet", "The contract does not know about the return yet. Take it when this phone says so.");
+  }
+  if (back && !due && role === "buyer") {
+    return wait("You have been refunded", back.cash ? "You have ₹20,000 in cash. Give the box to the courier." : "The contract paid you ₹20,000. Give the box to the courier.");
   }
   if (holder === role && !room.goingBack) return { kind: room.turned && role === "seller" ? "undo" : "carry" };
   if (room.turned && role === "buyer") {

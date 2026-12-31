@@ -6,7 +6,7 @@ import type { BatonEvent, Chain } from "../../../shared/chain.ts";
 import { forPool, type Signer } from "../../../shared/passkey.ts";
 import {
   advanceAmount, advanceNonce, bondNonce, calls, claimNonce, CONTENTS, itemHash, NOBODY, orderId, randomHash,
-  rupees, signHandover, signOrder, signPayment, signTap, signTerms, signVote, signWithdraw, text,
+  rupees, signEscalate, signHandover, signOrder, signPayment, signTap, signTerms, signVote, signWithdraw, text,
   type Call, type Handover, type Net, type Receipt, type Terms,
 } from "../../../shared/protocol.ts";
 import type { Trick } from "../../../shared/seal/draw.ts";
@@ -236,6 +236,13 @@ export class World {
     const evidence = text("unboxing video");
     const fee = await signPayment(this.net, this.people.buyer, PANEL_FEE, claimNonce(this.id, evidence));
     return this.send("The buyer asks the panel", calls.claimToPanel(this.net, this.terms, evidence, fee));
+  }
+
+  /** Whoever the contract asks can call the reviewers. The fee comes out of their bond. */
+  async callPanel(who: Place): Promise<Tx> {
+    const evidence = text("photos from the day it was packed");
+    const sig = await signEscalate(this.net, this.people[who], this.id, evidence);
+    return this.send(`The ${who} asks the panel`, calls.escalate(this.net, this.terms, evidence, sig));
   }
 
   async vote(responsible: Place, ...seats: number[]): Promise<Tx> {

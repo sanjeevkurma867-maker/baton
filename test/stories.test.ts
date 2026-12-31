@@ -1,4 +1,4 @@
-// Plays all twelve stories through the real relay and contract, then checks every rupee.
+// Plays all thirteen stories through the real relay and contract, then checks every rupee.
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { rupees } from "../shared/protocol.ts";
@@ -17,6 +17,7 @@ const ends: Record<string, Partial<typeof start & { backers: number }>> = {
   "courier-steals": { buyer: 20_500, seller: 70_000, courier: 30_000 },
   "courier-cash": { seller: 69_600, courier: 30_000, funder: 20_400 },
   "courier-new": { buyer: 20_500, seller: 70_000, courier: 0, backers: 2_500 },
+  "two-liars": { seller: 70_000, courier: 29_500 },
   "courier-careless": { buyer: 20_500, seller: 70_000, courier: 30_000 },
   "buyer-brick": { seller: 69_600, funder: 20_400 },
   "buyer-denies": { seller: 70_000 },
@@ -61,8 +62,10 @@ describe("stories", () => {
       const money = await w.money();
       assert.deepEqual(money, want);
       const sum = (m: object) => Object.values(m).reduce((n: bigint, v: bigint) => n + v, 0n);
-      if (story.id !== "seller-alone") assert.equal(sum(money), sum(w.before), "no rupee appears or disappears");
-      assert.deepEqual(w.notes, story.how?.cash ? { buyer: -rupees(20_000), courier: rupees(20_000) } : { buyer: 0n, courier: 0n });
+      const reviewers = story.id === "seller-alone" || story.id === "two-liars" ? rupees(500) : 0n;
+      assert.equal(sum(money) + reviewers, sum(w.before), "no rupee appears or disappears");
+      const notes = story.id === "courier-cash" ? rupees(20_000) : 0n;
+      assert.deepEqual(w.notes, { buyer: -notes, courier: notes });
       if (story.how?.backed) {
         const parts = await Promise.all(w.backers.map((b) => env.chain.part(w.people.courier.address, b.address)));
         parts.forEach(({ value }) => assert.ok(value > HELP / 8n - 10n && value < HELP / 8n + 10n, "both backers lose the same share"));

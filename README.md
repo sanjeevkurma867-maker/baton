@@ -119,16 +119,16 @@ Measured from real transactions on a local chain with `npm run gas`.
 | Step | Gas |
 |---|---:|
 | The buyer pays | 151,151 |
-| The delivery is recorded | 79,416 |
-| The contract pays out | 57,720 |
-| **An honest order, three transactions** | **288,287** |
-| The same order, paid in cash at the door | 250,594 |
+| The delivery is recorded | 79,619 |
+| The contract pays out | 57,708 |
+| **An honest order, three transactions** | **288,478** |
+| The same order, paid in cash at the door | 250,713 |
 | Paying the seller early | + 136,838 |
 | A return: refunded at the door, then signed for by the seller | + 261,169 |
-| A whole dispute: opened, two receipts shown, settled | + 270,119 |
-| Each signature made with a fingerprint | + 20,900 |
-| A wallet for a fingerprint, once for each person | 81,990 |
-| Putting money behind a carrier | 164,164 |
+| A whole dispute: opened, two receipts shown, settled | + 270,030 |
+| Each signature made with a fingerprint | + 20,894 |
+| A wallet for a fingerprint, once for each person | 82,002 |
+| Putting money behind a carrier | 164,174 |
 <!-- gas:end -->
 
 On 30 December 2026, with gas at 0.006 to 0.007 gwei on Base and ETH near ₹1.5 lakh, an honest order comes to **about 30 paise**, or about 45 paise if all four people sign with a fingerprint. On Ethereum itself it would have been about ₹18 that day. The relay pays it, so buyers, sellers and carriers never need gas.

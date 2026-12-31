@@ -20,7 +20,7 @@ import { oops } from "../words.ts";
 
 export const ROLES: Place[] = ["seller", "warehouse", "courier", "buyer"];
 export const CARRIERS = ["warehouse", "courier"] as const;
-export const carries = (r: Place) => r === "warehouse" || r === "courier";
+export const carries = (r: Place): r is "warehouse" | "courier" => r === "warehouse" || r === "courier";
 
 export type Message = { n: number; kind: string; body: string };
 type Note = Omit<Message, "n">;
@@ -407,7 +407,8 @@ export class Room {
     return this.goingBack ? "courier" : "seller";
   }
 
-  private get collected() { return this.receipts.find((x) => x.h.newSeal !== NOBODY)?.h ?? null; }
+  /** The handover that began the return, if this phone has seen it. */
+  get collected() { return this.receipts.find((x) => x.h.newSeal !== NOBODY)?.h ?? null; }
   /** Set once a carrier has closed the box again for a return. */
   get backSeal(): Address | null {
     const said = this.onchain?.returnSeal;
@@ -428,6 +429,15 @@ export class Room {
     if (this.onchain?.stage !== "Panel") return null;
     return this.onchain.flags & ESCALATED ? this.roleOf(this.onchain.holder) : "buyer";
   }
+  /** Whom the reviewers can name. Someone who has paid nothing, or has given a return back, cannot lose anything.
+   *  A carrier who signed that the item was wrong can, because they may have swapped it or lied about it. */
+  get nameable(): Place[] {
+    const { asker, onchain: o, terms: t } = this;
+    if (!asker || !o || !t) return [];
+    const witness = o.witness ? this.roleOf(t.route[o.witness - 1]) : null;
+    const hasPaid = o.state === "Delivered" || (o.state === "Open" && !t.cash);
+    return [...new Set([asker === "buyer" ? null : asker, "seller", witness, hasPaid ? "buyer" : null] as const)].filter((r) => r !== null);
+  }
   get ready() { return ROLES.every((r) => this.people[r]) && !!this.panel; }
   get booked() { return !!this.terms && CARRIERS.every((r) => this.agreed[r]) && !!this.agreed.seller; }
   /** Whether this carrier or seller has to put up a bond first. Null while nobody has looked yet. */
@@ -436,9 +446,19 @@ export class Room {
     return role === "buyer" ? false : a ? a.bond - a.locked < NEEDED : null;
   }
 
+  /** On the way back the contract leaves out a carrier who took their money out in the meantime. A receipt from
+   *  them protects nobody, so nobody should hand them the box. */
+  private leftOut(role: Place): boolean {
+    const o = this.onchain;
+    return o?.state === "Returning" && carries(role) && !((o.covered >> CARRIERS.indexOf(role)) & 1);
+  }
+
   /** Who should take the box next. */
   get next(): Place | null {
-    return ROLES[ROLES.indexOf(this.holder) + (this.goingBack || this.turned ? -1 : 1)] ?? null;
+    const step = this.goingBack || this.turned ? -1 : 1;
+    let i = ROLES.indexOf(this.holder) + step;
+    while (this.goingBack && ROLES[i] && this.leftOut(ROLES[i])) i += step;
+    return ROLES[i] ?? null;
   }
 
   // ───────────────────────────── Checking ─────────────────────────────
@@ -453,7 +473,9 @@ export class Room {
     if (h.newSeal !== NOBODY) {
       return from === "buyer" && carries(to) && h.contents === CONTENTS.match && !same(h.newSeal, t.seal) && (h.cash === 0n || h.cash === t.price);
     }
-    if (from === "buyer" || (back && (from === "seller" || to === "buyer"))) return false;
+    if (from === "buyer" || (back && (from === "seller" || to === "buyer" || this.leftOut(to)))) return false;
+    // Cash at the door goes to a carrier, because the contract takes the same amount from a bond.
+    if (t.cash && from === "seller" && to === "buyer") return false;
     if (h.contents === CONTENTS.wrong) return to === (back ? "seller" : "buyer") && carries(from) && h.cash === 0n;
     const packed = back ? this.packed : t.weight;
     return h.contents < CONTENTS.wrong && Math.abs(h.weight - packed) <= t.tolerance && h.cash === (to === "buyer" && t.cash ? t.price : 0n);

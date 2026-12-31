@@ -110,8 +110,10 @@ export function Task({ me, room, scanned, used, change }: TaskProps) {
             <p><b>{t("Count the notes before you sign.")}</b>{" "}
               {t(back ? "The courier gives you ₹20,000 in cash." : "You keep them, and the contract takes ₹20,000 from your bond for the seller.")}</p>
           )}
-          <p>{wrong ? t("Sign only if you saw it too. The seal was whole, so this falls on whoever closed the box.")
-            : t("Once you sign, the {to} is responsible and you are not.", { to })}</p>
+          <p>{wrong ? t("Sign only if you saw it too. The seal was whole, so this falls on whoever closed the box. If that is not true, the panel can make you pay.")
+            : !back ? t("Once you sign, the {to} is responsible and you are not.", { to })
+              : t(room.alone ? "No internet, so the contract cannot refund you yet. If you let go of the box now, you have to trust the courier until one of you is online."
+                : "Do not let go of the box until this phone says that you have been refunded.")}</p>
           <Act run={() => me.give()}>{wrong ? t("Sign: I saw it too") : t("Sign: I gave it to the {to}", { to })}</Act>
         </>
       );

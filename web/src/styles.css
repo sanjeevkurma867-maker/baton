@@ -65,16 +65,16 @@ nav a[aria-current] { border-color: var(--ink); }
 @keyframes appear { from { opacity: 0; } }
 .cheat { display: grid; align-content: start; gap: 10px; }
 .cheat h3 { font-size: 22px; font-weight: 800; font-stretch: 78%; padding-top: 11px; }
-.cheat.wide { grid-template-columns: 1fr 1fr; gap: 18px; padding-top: 18px; }
-.cheat button {
-  display: grid; gap: 2px; width: 100%; padding: 13px 15px; text-align: left; background: var(--label);
+.cheat.wide { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; padding-top: 18px; }
+.cheat a {
+  display: grid; gap: 2px; padding: 13px 15px; background: var(--label); text-decoration: none;
   border: 2px solid var(--ink); border-radius: 4px; transition: transform 0.16s, box-shadow 0.16s;
 }
-.cheat button b { font-weight: 700; line-height: 1.25; }
-.cheat button span { font-size: 15px; line-height: 1.35; color: var(--soft); }
-.cheat button:hover { transform: translate(-2px, -3px); box-shadow: 4px 6px 0 var(--ink); }
-.cheat button:active { transform: none; box-shadow: none; }
-.cheat.wide button { background: transparent; align-content: start; }
+.cheat a b { font-weight: 700; line-height: 1.25; }
+.cheat a span { font-size: 15px; line-height: 1.35; color: var(--soft); }
+.cheat a:hover { transform: translate(-2px, -3px); box-shadow: 4px 6px 0 var(--ink); }
+.cheat a:active { transform: none; box-shadow: none; }
+.cheat.wide a { background: transparent; align-content: start; }
 .under { padding: 14px 0 52px; }
 
 /* What a real door asks for */
@@ -82,7 +82,7 @@ nav a[aria-current] { border-color: var(--ink); }
 .door ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 44px; }
 .door li { display: grid; grid-template-rows: auto auto 1fr; gap: 8px; align-content: start; justify-items: start; border-top: 5px solid var(--ink); padding-top: 18px; }
 .door h3 { font-size: 22px; font-weight: 800; font-stretch: 78%; line-height: 1.1; text-wrap: balance; }
-.door li > a, .door li > button { font-weight: 600; padding: 0; }
+.door li > a { font-weight: 600; }
 .sign { display: block; height: 68px; fill: var(--ink); overflow: visible; }
 
 /* The rule */
@@ -259,6 +259,9 @@ details.seen:not([open]) { gap: 0; padding-bottom: 15px; }
 .why dl > div { padding-block: 15px; border-top: 2px solid #5c5146; }
 .why dl > div:last-child { border-bottom: 2px solid #5c5146; }
 .why dt { font-size: 21px; font-weight: 750; font-stretch: 88%; }
+.everybody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 34px 64px; padding-block: clamp(44px, 6vw, 76px) 0; align-items: start; }
+.everybody > div { display: grid; gap: 16px; }
+.everybody tbody th { width: 44%; color: inherit; font-weight: 600; }
 .facts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px 64px; padding-block: clamp(44px, 6vw, 76px) 0; }
 .facts > div { display: grid; gap: 14px; align-content: start; }
 .facts tbody th { width: auto; color: inherit; font-weight: 500; }
@@ -280,7 +283,7 @@ details.seen:not([open]) { gap: 0; padding-bottom: 15px; }
 .contracts dt span { display: block; font-weight: 400; font-size: 15px; color: var(--soft); }
 
 @media (max-width: 860px) {
-  .anatomy, .why, .facts, .limits ul { grid-template-columns: minmax(0, 1fr); }
+  .anatomy, .why, .everybody, .facts, .limits ul { grid-template-columns: minmax(0, 1fr); }
   .slip { grid-row: auto; }
   .who td, .who th { width: auto; }
 }

@@ -59,7 +59,7 @@ export async function readCase(chain: Chain, id: Hex, block: number): Promise<Lo
         from: who(e.args.from), to: who(e.args.to), time: new Date(e.args.at * 1000).toLocaleTimeString("en-IN", { hour12: false }),
       }]]];
       case "WrongContents": return [[
-        ["The {who} and a carrier signed that the seal was whole and the item was wrong.", { who: who(e.args.reportedBy) }],
+        ["The {who} and the {carrier} signed that the seal was whole and the item was wrong.", { who: who(e.args.reportedBy), carrier: who(e.args.witness) }],
         ["The {who} had closed the box.", { who: who(e.args.sealedBy) }],
       ]];
       case "PanelCalled": return [[["The {who} asked the panel to decide.", { who: who(e.args.by) }]]];

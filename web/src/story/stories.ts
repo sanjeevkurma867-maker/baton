@@ -1,4 +1,4 @@
-// Twelve stories. Each is a generator: it does the next thing on the contract, then yields what the
+// Thirteen stories. Each is a generator: it does the next thing on the contract, then yields what the
 // audience should see. Pressing "next" lets it continue.
 import { CONTENTS } from "../../../shared/protocol.ts";
 import { PHONE_GRAMS, PRICE, type How, type Pace, type Place, type World } from "./world.ts";
@@ -438,6 +438,40 @@ const newcomer: Story = {
   },
 };
 
+const liars: Story = {
+  id: "two-liars", who: "courier", wide: true, trick: "The courier and the buyer lie together", blurb: "They keep the phone, and both sign that it was never in the box.",
+  peek: { at: "buyer", inside: "phone", seal: "broken" }, how: { cash: true },
+  async *play(w) {
+    yield* paid(w);
+    yield* toCourier(w);
+    const box: Box = { at: "buyer", inside: "phone", seal: "broken" };
+    await w.reportWrong(await w.hand("courier", "buyer", { contents: CONTENTS.wrong }));
+    yield {
+      title: "Two people sign the same lie",
+      body: "The courier and the buyer are friends. They keep the phone, and both sign that the seal was whole and there was a brick inside. The buyer has paid nothing yet. The contract asks the seller, who closed the box.",
+      box, baton: "seller", onChain: true,
+      screen: { who: "buyer", checks: opened("A brick", false), signed: true, note: "Wrong item. The courier saw it too." },
+      next: "Ask the reviewers",
+    };
+    await w.callPanel("seller");
+    yield {
+      title: "The seller asks the reviewers",
+      body: "No receipt can answer a lie that two people signed. So the seller puts down ₹500, and the three reviewers look at the photos from the day it was packed. The courier's ₹20,000 is still locked, so it cannot disappear in the meantime.",
+      box, baton: "panel", onChain: true, next: "Let the reviewers vote",
+    };
+    await w.vote("courier", 0, 1);
+    yield {
+      title: "Two of three reviewers name the courier",
+      body: "Whoever signs such a report can be named for it. The seller gets ₹20,000 out of the courier's bond, and the ₹500 as well. The buyer never paid, so there is nothing to give back.",
+      box, baton: "courier", onChain: true,
+      end: {
+        responsible: "courier", summary: "Two people can sign a lie, but one of them has money behind it.",
+        today: "It would be two people's word against one, and the seller would lose the phone.",
+      },
+    };
+  },
+};
+
 const courierCareless: Story = {
   id: "courier-careless", who: "courier", trick: "Signs for a return without looking", blurb: "The buyer hands back a brick.",
   peek: { at: "courier", inside: "brick", seal: "new" },
@@ -552,6 +586,6 @@ const buyerDenies: Story = {
 };
 
 export const stories: Story[] = [
-  honest, newcomer, sellerBrick, sellerAlone, warehouseFake, warehouseCopy, warehouseReturn, courierSteals, courierCash,
+  honest, newcomer, liars, sellerBrick, sellerAlone, warehouseFake, warehouseCopy, warehouseReturn, courierSteals, courierCash,
   courierCareless, buyerBrick, buyerDenies,
 ];

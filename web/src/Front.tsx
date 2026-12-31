@@ -36,15 +36,14 @@ function Street({ peek }: { peek: Box | null }) {
   );
 }
 
-export function Front({ chain, pick }: { chain: Chain; pick: (s: Story) => void }) {
+export function Front({ chain }: { chain: Chain }) {
   const [peek, setPeek] = useState<Box | null>(null);
   const choice = (s: Story) => (
-    <button
-      key={s.id} onClick={() => pick(s)} onPointerEnter={() => setPeek(s.peek)} onPointerLeave={() => setPeek(null)}
+    <a
+      key={s.id} href={`#/play/${s.id}`} onPointerEnter={() => setPeek(s.peek)} onPointerLeave={() => setPeek(null)}
       onFocus={() => setPeek(s.peek)} onBlur={() => setPeek(null)}
-    ><b>{s.trick}</b><span>{s.blurb}</span></button>
+    ><b>{s.trick}</b><span>{s.blurb}</span></a>
   );
-  const cash = stories.find((s) => s.how?.cash)!;
   return (
     <>
       <section className="wrap hero">
@@ -84,7 +83,7 @@ export function Front({ chain, pick }: { chain: Chain; pick: (s: Story) => void 
             With a pinch of mustard seeds under clear tape. A phone turns the way they fell into a key. Opening the box
             moves them, and a photo of them is flat.
           </Question>
-          <Question sign="cash" ask="What if the buyer pays in cash?" more={<button className="linkish" onClick={() => pick(cash)}>See it happen</button>}>
+          <Question sign="cash" ask="What if the buyer pays in cash?" more={<a href="#/play/courier-cash">See it happen</a>}>
             The courier keeps the notes, and the same amount leaves the courier's bond. So the seller does not have to
             wait for the cash.
           </Question>
