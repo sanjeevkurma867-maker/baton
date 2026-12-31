@@ -23,6 +23,7 @@ test("a box reaches the buyer with no internet, and the contract hears about it 
   await env.dark();
   const everyone = ["seller", "warehouse", "courier", "buyer"] as const;
   await Promise.all(everyone.map((r) => t[r].see("No internet. You can still hand over the box, because the phones can read each other's codes.")));
+  await t.desk.see("The connection is gone. What you see is the last we heard.", 20);
 
   const give = async (from: Place, to: Place) => {
     const [giver, taker] = [t[from], t[to]];
@@ -51,6 +52,7 @@ test("a box reaches the buyer with no internet, and the contract hears about it 
   await t.buyer.see("Both people signed. The contract does not know yet, and this phone tells it as soon as there is internet.");
 
   await env.light();
+  await t.desk.see("Connected again", 20);
   await t.seller.see("You have been paid ₹19,600", {}, 25);
   await t.desk.see("The buyer has it", 25);
   await t.desk.see("Delivery is recorded and the seller is paid");

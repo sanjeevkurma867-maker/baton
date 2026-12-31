@@ -6,25 +6,25 @@ import { createServer } from "node:http";
 import { lines, type Line } from "./lines.ts";
 import { all, ownFile } from "./voice.ts";
 
-const PORT = Number(process.env.PORT ?? 8798);
+const PORT = Number(process.env.PORT ?? 8830);
 const LIMIT = 30_000_000;
 
 const page = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Your voice</title>
 <style>
-  body { margin: 0; background: #d3a878; color: #17130e; font: 18px/1.5 "Helvetica Neue", Arial, sans-serif; }
+  body { margin: 0; background: #f3f6f2; color: #0f1f19; font: 18px/1.5 "Helvetica Neue", Arial, sans-serif; }
   main { max-width: 860px; margin: 0 auto; padding: 48px 24px 80px; }
   #words { font-size: 38px; line-height: 1.25; font-weight: 700; min-height: 5em; margin: 10px 0 24px; text-wrap: balance; }
-  button { font: inherit; font-weight: 700; line-height: 1; padding: 16px 24px; border: 2px solid #17130e; border-radius: 6px; background: #fff; color: #17130e; cursor: pointer; }
-  button:focus-visible { outline: 4px solid #1a3cf2; outline-offset: 2px; }
-  #rec { background: #17130e; color: #fff; min-width: 190px; } #rec.on { background: #c3240f; border-color: #c3240f; }
+  button { font: inherit; font-weight: 700; line-height: 1; padding: 16px 24px; border: 1.5px solid #b9c7bf; border-radius: 12px; background: #fff; color: #0f1f19; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #0d7a55; outline-offset: 3px; }
+  #rec { background: #f6c217; border-color: #f6c217; min-width: 190px; } #rec.on { background: #c2322c; border-color: #c2322c; color: #fff; }
   button:disabled { opacity: 0.35; cursor: default; }
   .row { display: flex; gap: 12px; flex-wrap: wrap; }
   #note { min-height: 1.5em; margin: 18px 0; }
-  #level { height: 6px; background: #17130e22; margin: 18px 0 0; } #level i { display: block; height: 100%; width: 0; background: #1a3cf2; }
-  ol { list-style: none; padding: 0; margin: 28px 0 0; background: #fff; border: 2px solid #17130e; border-radius: 6px; }
-  li + li { border-top: 1px solid #17130e33; }
+  #level { height: 6px; border-radius: 3px; background: #dce4de; margin: 18px 0 0; overflow: hidden; } #level i { display: block; height: 100%; width: 0; background: #0d7a55; }
+  ol { list-style: none; padding: 0; margin: 28px 0 0; background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 10px 30px -12px rgb(8 34 26 / 0.2); }
+  li + li { border-top: 1px solid #dce4de; }
   li button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 28px 1fr; gap: 8px; width: 100%; padding: 10px 16px; cursor: pointer; font-size: 16px; }
-  li button:focus-visible { outline: 4px solid #1a3cf2; } li button[aria-current=true] { background: #1a3cf2; color: #fff; }
+  li button:focus-visible { outline: 3px solid #0d7a55; outline-offset: -3px; } li button[aria-current=true] { background: #0a3a2d; color: #fff; }
 </style>
 <main>
   <div id="at"></div><p id="words"></p>

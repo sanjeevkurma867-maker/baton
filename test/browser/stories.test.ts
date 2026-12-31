@@ -8,6 +8,16 @@ const { visit, on } = stage(8692);
 
 test("a printed copy of the seal does not get past the courier", { skip, timeout: 150_000 }, async () => {
   const page = await visit();
+  // The labels come with their picture. A picture that stayed away comes back with the internet.
+  await page.see("Somebody opened it on the way");
+  await page.run(`{ const i = document.querySelector(".crime img"); i.srcset = ""; i.src = "/art/none.webp"; }`);
+  await page.see(/^(?![^]*Somebody opened it on the way)/);
+  await page.run(`document.querySelector(".crime img").setAttribute("src", "/art/opened-half.webp"); dispatchEvent(new Event("online"))`);
+  await page.see("Somebody opened it on the way");
+  // A phone that changes its network is offline for a moment. Nobody has to hear about that.
+  await page.run(`dispatchEvent(new Event("offline"))`);
+  await new Promise((r) => setTimeout(r, 300));
+  assert.doesNotMatch(await page.text(), /connection is gone/);
   await choose(page, "Prints a copy of the seal");
   await on(page, "Send it to the warehouse", "Every seed in place");
   await on(page, "Give it to the courier", "The warehouse swaps the phone for a brick");
@@ -35,7 +45,7 @@ test("a link opens a story where two people lie together, and the back button le
   await on(page, "Take it to the buyer", "Two people sign the same lie");
   await on(page, "Ask the reviewers", "The seller asks the reviewers");
   await on(page, "Let the reviewers vote", "Two of three reviewers name the courier");
-  await page.see("-₹20,500");
+  await page.see("−₹20,500");
   await on(page, "Read this case from the blockchain", "The courier was responsible");
   await page.see("The buyer and the courier signed that the seal was whole and the item was wrong.");
   await page.run("history.back()");

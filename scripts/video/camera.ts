@@ -16,7 +16,8 @@ export type Voice = (line: Line) => Sound;
 export type Reel = { pictures: { at: number; file: string }[]; sounds: { at: number; file: string }[]; seconds: number };
 /** Another page that lies on the table as a screen. `width` and `height` are its own dots, and it is drawn `zoom` times as big. */
 export type Screen = { page: Page; title: string; phone: boolean; x: number; y: number; width: number; height: number; zoom: number };
-type Spot = { x: number; y: number; width: number; height: number; top: number };
+/** `bar`: how much of the top is covered by the menu, which stays there when the page moves. */
+type Spot = { x: number; y: number; width: number; height: number; top: number; bar: number };
 
 /** Where something is on a page: all that a CSS selector finds, or the first button or link that starts with these words. */
 const spot = (page: Page, what: string, seconds = 10) => page.run<Spot>(`(async () => {
@@ -30,7 +31,8 @@ const spot = (page: Page, what: string, seconds = 10) => page.run<Spot>(`(async 
     const all = find().map((e) => e.getBoundingClientRect());
     if (all.length) {
       const [x, y] = [Math.min(...all.map((r) => r.left)), Math.min(...all.map((r) => r.top))];
-      return { x, y, width: Math.max(...all.map((r) => r.right)) - x, height: Math.max(...all.map((r) => r.bottom)) - y, top: y + scrollY };
+      const bar = [...document.querySelectorAll(".top, .jump")].reduce((sum, e) => sum + e.offsetHeight, 0);
+      return { x, y, width: Math.max(...all.map((r) => r.right)) - x, height: Math.max(...all.map((r) => r.bottom)) - y, top: y + scrollY, bar };
     }
     if (Date.now() > end) throw new Error("There is no " + what + " on the page:\\n" + document.body.innerText);
   }
@@ -113,24 +115,30 @@ export class Camera {
   /** Leaves out whatever happens in here, except for the very end of it. */
   async cut(wait: () => Promise<unknown>) {
     const from = Date.now() / 1000 + 0.3;
+    await this.page.run("film.rest()");
     await wait();
     const to = Date.now() / 1000;
     if (to > from) this.cuts.push({ from, to });
   }
 
-  /** Scrolls until this is at the top, with `edge` dots above it, or in the middle. */
+  /** Scrolls until this is below the menu, with `edge` dots above it, or in the middle of what is left. */
   async scroll(what: string, edge?: number) {
     const r = await spot(this.page, what);
-    const free = HEIGHT - BAND;
-    await this.page.run(`film.scroll(${r.top - (edge ?? Math.max(20, (free - r.height) / 2))})`);
+    const free = HEIGHT - BAND - r.bar;
+    await this.page.run(`film.scroll(${r.top - r.bar - (edge ?? Math.max(16, (free - r.height) / 2))})`);
   }
 
+  /** Scrolls no further than it has to, so that people keep seeing where they are. */
   private async inView(what: string, seconds?: number) {
+    const edge = 22;
     let r = await spot(this.page, what, seconds);
-    if (r.y < 8 || r.y + Math.min(r.height, HEIGHT - BAND - 20) > HEIGHT - BAND - 8) {
-      await this.scroll(what);
-      r = await spot(this.page, what);
-    }
+    const free = HEIGHT - BAND - r.bar;
+    if (r.height > free - 2 * edge) {
+      if (r.y < r.bar || r.y + r.height > HEIGHT - BAND) await this.scroll(what);
+    } else if (r.y < r.bar + 8) await this.scroll(what, edge);
+    else if (r.y + r.height > HEIGHT - BAND - 8) await this.scroll(what, free - r.height - edge);
+    else return r;
+    r = await spot(this.page, what);
     return r;
   }
 

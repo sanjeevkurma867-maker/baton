@@ -125,7 +125,7 @@ function List({ chain, pick }: Pick & { chain: Chain }) {
               <thead><tr>
                 <th scope="col">{t("Carrier or seller")}</th>
                 {COLUMNS.map(([c, name]) => (
-                  <th key={c} scope="col" aria-sort={by === c ? "descending" : undefined}>
+                  <th key={c} scope="col" className={c === "locked" ? "covering" : undefined} aria-sort={by === c ? "descending" : undefined}>
                     <button onClick={() => setBy(by === c ? null : c)}>{t(name)}<Icon of={ArrowDown} size={16} /></button>
                   </th>
                 ))}
@@ -135,7 +135,7 @@ function List({ chain, pick }: Pick & { chain: Chain }) {
                   <tr key={who}>
                     <th scope="row"><a href={`#/carriers/${who}`}><Face of={who} />{nameOf(who) ?? short(who)}</a></th>
                     <td data-name={t("Money behind them")}><b>{showRupees(bond)}</b><i className="share" aria-hidden="true"><em style={{ width: share(bond) }}><u style={{ width: bond ? `${Number((locked * 1_000n) / bond) / 10}%` : 0 }} /></em></i></td>
-                    <td data-name={t("Covering parcels right now")}>{showRupees(locked)}</td>
+                    <td className="covering" data-name={t("Covering parcels right now")}>{showRupees(locked)}</td>
                     <td data-name={t("Parcels that arrived")}>{carried}</td>
                     <td data-name={t("Times found responsible")}><span className={faults ? "pill bad" : "pill good"}><Icon of={faults ? TriangleAlert : ShieldCheck} />{faults}</span></td>
                   </tr>

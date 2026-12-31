@@ -19,10 +19,11 @@ const problem: Scene = async (cam, { url }) => {
   await cam.roll();
   await pause(700);
   await cam.say("1.1");
+  await cam.scroll(".cheats .head", 22);
   const place = (n: number) => () => cam.ring(`.street > :nth-child(${n}), .chooser > :nth-child(${n}) h3`);
   await cam.say("1.2", [[0.27, place(1)], [0.43, place(2)], [0.63, place(3)], [0.82, place(4)]]);
   await cam.ring();
-  await cam.scroll(".compare", 0);
+  await cam.scroll(".compare", -44);
   await cam.say("1.3", [[0.02, () => cam.ring(column(2, ":nth-child(-n+3)"))]]);
   await cam.say("1.4", [[0, () => cam.ring(column(2, ":nth-child(3)"))]]);
   await cam.say("1.5", [[0, () => cam.ring(column(3))]]);
@@ -35,7 +36,7 @@ const seal: Scene = async (cam, { url }) => {
   await cam.note("These seals are drawn by a computer", "left");
   await cam.roll();
   await cam.say("2.1", [
-    [0.36, () => cam.scroll(".drawn", 12)],
+    [0.36, () => cam.scroll(".drawn", 8)],
     [0.6, () => cam.press("Scatter new seeds")],
   ]);
   await cam.see("Its key belongs to", 25);
@@ -52,7 +53,7 @@ const seal: Scene = async (cam, { url }) => {
 const rule: Scene = async (cam, { url }) => {
   await cam.open(url);
   await cam.see("Choose who cheats");
-  await cam.scroll(".rule", 90);
+  await cam.scroll(".rule", 0);
   await cam.roll();
   await cam.say("3.1");
   await go(cam, "/how");
@@ -95,7 +96,7 @@ const door: Scene = async (cam, { url }) => {
   ]);
   await cam.note("The real app, with a seal drawn by a computer", "right");
   // The money stays at the top of its screen, whatever the page above it does.
-  await t.desk.run(`{ document.documentElement.style.scrollBehavior = "auto"; document.body.style.paddingBottom = "600px"; setInterval(() => scrollTo(0, document.querySelector(".moves").getBoundingClientRect().top + scrollY - 3), 50); }`);
+  await t.desk.run(`{ document.documentElement.style.scrollBehavior = "auto"; document.body.style.paddingBottom = "600px"; setInterval(() => scrollTo(0, document.querySelector(".moves").getBoundingClientRect().top + scrollY - document.querySelector(".top").offsetHeight - 14), 50); }`);
   await pause(1200);
   await cam.roll();
   const buyer = 1;
@@ -118,7 +119,7 @@ const door: Scene = async (cam, { url }) => {
 const swap: Scene = async (cam, { url, live, skip }) => {
   await cam.open(url);
   await cam.see("Choose who cheats");
-  await cam.scroll(".chooser", 330);
+  await cam.scroll(".chooser", 352);
   await cam.roll();
   await cam.say("5.1", [[0.4, () => cam.point("Swaps the phone on the way")]]);
   await cam.press("Swaps the phone on the way");
@@ -146,6 +147,8 @@ const swap: Scene = async (cam, { url, live, skip }) => {
   const receipt = (n: number) => () => cam.ring(`.seen li:nth-child(${n})`);
   await cam.say("5.5", [[0.46, receipt(1)], [0.64, receipt(2)], [0.83, receipt(3)]]);
   await cam.ring();
+  // High enough for the answers, which appear below the buttons.
+  await cam.scroll(".escapes", 11);
   await cam.say("5.6", [[0.05, () => cam.press("Forge the next signature")], [0.55, () => cam.press("Take the bond and run")]], 900);
   await cam.press("Wait for the deadline", live ? 40 : 10);
   await cam.cut(async () => {
@@ -199,7 +202,7 @@ const back: Scene = async (cam, { url, live, skip }) => {
 const parts: Scene = async (cam, { url }) => {
   await cam.open(`${url}/#/how`);
   await cam.see("How the parts fit together");
-  await cam.scroll(".parts", 0);
+  await cam.scroll(".parts", -26);
   await cam.roll();
   await cam.say("7.1", [[0.2, () => cam.ring(".hands, .free")]]);
   await cam.say("7.2", [[0, () => cam.ring(".way.relay p")]]);
@@ -213,9 +216,10 @@ const parts: Scene = async (cam, { url }) => {
   await cam.scroll(".facts", 0);
   await cam.say("7.7", [[0, () => cam.ring(".facts .sum")]]);
   await cam.ring();
-  await cam.scroll(".everybody", 0);
+  await cam.scroll(".everybody", -40);
   await cam.say("7.8");
   await cam.say("7.9", [[0, () => cam.ring(".everybody > div:first-child > p:nth-of-type(1)")]]);
+  await cam.scroll(".everybody .numbers", 14);
   await cam.say("7.10", [[0, () => cam.ring(".everybody > div:first-child > p:nth-of-type(3)")]]);
   await cam.ring();
 };
@@ -223,9 +227,9 @@ const parts: Scene = async (cam, { url }) => {
 const limits: Scene = async (cam, { url, links }) => {
   await cam.open(`${url}/#/how`);
   await cam.see("What Baton cannot do");
-  await cam.scroll(".limits", 0);
+  await cam.scroll(".limits", -40);
   await cam.roll();
-  await cam.say("8.1", [[0.15, () => cam.ring(".limits li:nth-child(1)")], [0.62, () => cam.ring(".limits li:nth-child(3)")]]);
+  await cam.say("8.1", [[0.15, () => cam.ring(".limits li:nth-child(1)")], [0.6, async () => { await cam.scroll(".limits ul", 20); await cam.ring(".limits li:nth-child(3)"); }]]);
   await cam.ring();
   await cam.card("You are responsible for a parcel until the next person signs for it.", links);
   await cam.say("8.2");

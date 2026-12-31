@@ -19,7 +19,7 @@ test("a courier nobody knows loses other people's money, and the seller is paid"
   await page.press("Take the bond and run");
   await page.see("The carrier has to put in more of their own first");
   await on(page, "Wait for the deadline", "The seller still gets ₹20,000", 35);
-  await page.see("-₹17,500");
+  await page.see("−₹17,500");
   await on(page, "It is on the courier's public record now", "the carrier still owes the backers ₹17,500");
   assert.deepEqual(page.errors, []);
 });

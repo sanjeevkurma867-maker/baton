@@ -29,6 +29,9 @@
 .record table { overflow: hidden; }
 .record thead th { padding-block: 12px; background: #f8faf8; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .record thead button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 2px 0; background: none; border: 0; font-size: 15px; font-weight: 600; color: var(--soft); text-align: left; line-height: 1.25; }
+/* The yellow part of every bar is the money in this column. */
+.record th.covering button, .record td.covering::before { --dot: 50%; padding-left: 17px; background: radial-gradient(circle at 5px var(--dot), var(--mustard) 4.8px, transparent 5.4px) no-repeat; }
+.record td.covering::before { --dot: 9.4px; }
 .record thead .icon { opacity: 0; transition: opacity 0.15s; }
 .record thead button:hover .icon { opacity: 0.5; }
 .record thead [aria-sort] button { color: var(--ink); } .record thead [aria-sort] .icon { opacity: 1; }

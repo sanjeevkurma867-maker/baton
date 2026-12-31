@@ -38,7 +38,11 @@ export function LiveChain({ chain, children }: { chain: Chain | null; children: 
       if (on && !document.hidden) timer = setTimeout(look, failed ? 2_000 : pace) as unknown as number;
     };
     const seen = () => { if (!document.hidden) void look(); };
-    const gone = () => setLive((l) => ({ ...l, state: "lost" }));
+    // A phone that changes from Wi-Fi to mobile data is offline for a moment. So this asks first, and only then says so.
+    const gone = () => {
+      clearTimeout(timer);
+      timer = setTimeout(look, 1_200) as unknown as number;
+    };
     wake.current = () => void look();
     void look();
     document.addEventListener("visibilitychange", seen);

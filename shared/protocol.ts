@@ -307,7 +307,7 @@ export const unpack = <T>(json: string): T =>
 /** Rupees with six decimals, the way USDC counts dollars. */
 export const rupees = (n: number): bigint => BigInt(Math.round(n * 1e6));
 export const showRupees = (n: bigint): string => {
-  const sign = n < 0n ? "-" : "";
+  const sign = n < 0n ? "−" : "";
   const abs = n < 0n ? -n : n;
   return `${sign}₹${(Number(abs) / 1e6).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 };

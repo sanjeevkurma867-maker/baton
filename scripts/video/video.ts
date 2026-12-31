@@ -61,7 +61,7 @@ const set: Set = {
 const SEAL = `${CACHE}/seal.y4m`;
 if (parts.includes(4) && !quiet(4).length) {
   const roll = dice(7);
-  filmOf(draw(scatter(roll, "mustard")), SEAL, roll, { pictures: 40 });
+  filmOf(draw(scatter(roll, "mustard")), SEAL, roll, { pictures: 40, all: true });
 }
 
 /** A page that shows nothing but your own films, turned and sized like the others. */
@@ -78,7 +78,7 @@ async function stage(n: number, films: string[]) {
   const darker = ["R", "G", "B"].map((c) => `<feFunc${c} type="gamma" exponent="1.15"/>`).join("");
   const page = `${CACHE}/own-${n}.html`;
   writeFileSync(page, `<!doctype html><title>Your films</title>
-<style>body { margin: 0; background: #d3a878; } video { width: 100vw; height: calc(100vh - ${BAND}px); filter: url(#true); } svg { position: absolute; }</style>
+<style>body { margin: 0; background: #0a3a2d; } video { width: 100vw; height: calc(100vh - ${BAND}px); filter: url(#true); } svg { position: absolute; }</style>
 <svg width="0" height="0"><filter id="true" color-interpolation-filters="sRGB"><feComponentTransfer>${darker}</feComponentTransfer></filter></svg>
 ${films.map((_, k) => `<video muted preload="auto" src="own-${n}-${k}.mp4"></video>`).join("")}
 <script>

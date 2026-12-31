@@ -188,7 +188,7 @@ const Question = ({ ask, art, more, className, children }: { ask: string; art: R
 const Notes = () => (
   <dl className="ledger">
     <div><dt>Notes in the courier's hand</dt><dd>+₹20,000</dd></div>
-    <div className="less"><dt>The courier's bond</dt><dd>-₹20,000</dd></div>
+    <div className="less"><dt>The courier's bond</dt><dd>−₹20,000</dd></div>
     <div className="more"><dt>For the seller, in the contract</dt><dd>+₹20,000</dd></div>
   </dl>
 );
