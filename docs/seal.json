@@ -17,8 +17,8 @@
     "way": "whole, bad pictures",
     "seals": 24,
     "verdicts": {
-      "whole": 22,
-      "unsure": 2
+      "whole": 23,
+      "unsure": 1
     }
   },
   {
@@ -46,8 +46,7 @@
     "way": "5% of the seeds moved",
     "seals": 24,
     "verdicts": {
-      "moved": 14,
-      "whole": 10
+      "moved": 24
     }
   },
   {
@@ -61,18 +60,14 @@
     "way": "25% of the seeds moved",
     "seals": 24,
     "verdicts": {
-      "other": 2,
-      "moved": 20,
-      "unsure": 1,
-      "cut": 1
+      "moved": 24
     }
   },
   {
     "way": "cut, put back 0.2 mm off",
     "seals": 24,
     "verdicts": {
-      "whole": 9,
-      "cut": 15
+      "cut": 24
     }
   },
   {

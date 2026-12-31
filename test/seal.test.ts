@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { draw, photograph, pose, scatter } from "../shared/seal/draw.ts";
 import { findFrame, project, viewOf } from "../shared/seal/find.ts";
+import { Heights, MM } from "../shared/seal/measure.ts";
 import { make, sealed } from "./seals.ts";
 
 const { r, label, mark, key, check } = sealed(2027);
@@ -26,6 +27,21 @@ test("a whole seal gives the same key, in good light and in bad", () => {
     assert.equal(seen.verdict, "whole");
     assert.ok(Math.abs(seen.height!.mm - 0.82) < 0.4, "the seeds stand up from the paper");
   }
+});
+
+test("somebody who films for a minute does not slow the phone down", () => {
+  const heights = new Heights();
+  const lean = (k: number) => ({ x: 0.3 * Math.sin(k / 9), y: 0.05 * Math.cos(k / 5) });
+  const slip = () => (r() - 0.5) * 0.04 * MM;
+  const began = performance.now();
+  for (let k = 0; k < 1000; k++) {
+    const { x, y } = lean(k);
+    // One picture in five is spoiled by a reflection.
+    heights.add({ x, y }, k % 5 ? { x: x * 0.9 * MM + slip(), y: y * 0.9 * MM + slip() } : { x: r() * MM, y: r() * MM });
+    if (k > 20) assert.ok(Math.abs(heights.value!.mm - 0.9) < 3 * 0.05, "and the height stays right");
+  }
+  assert.equal(heights.count, 1000);
+  assert.ok(performance.now() - began < 15_000, "every picture costs about the same");
 });
 
 test("a label that glows white in the picture is still read", () => {

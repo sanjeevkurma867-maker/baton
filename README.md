@@ -130,12 +130,12 @@ Anyone who has seen a seal can make its key again, so the key says *which* box t
 |---|---:|
 | Whole, with careful pictures | 24 |
 | Whole, with poor pictures | 24 |
-| Whole, with bad pictures | 22 |
+| Whole, with bad pictures | 23 |
 | A printed photo of the seal | 0 |
 | One seed in ten moved | 0 |
-| One seed in twenty moved | 10 |
+| One seed in twenty moved | 0 |
 | Cut open and joined 0.4 mm off | 0 |
-| Cut open and joined 0.2 mm off | 9 |
+| Cut open and joined 0.2 mm off | 0 |
 | Another seal | 0 |
 
 The pictures have tilt, blur, shadows and shine, but a computer drew them. **Real seeds and real phones still have to be tried.** `npm run seal` measures it again.
@@ -233,13 +233,13 @@ The item is hashed with a random salt, so nobody can find the product by hashing
 - **See through a lie that two people sign.** Then the reviewers have to find out who it was. An honest person who calls them can lose the ₹500 fee, if the liar has no money here.
 - **Work without money behind it.** Each carrier locks the full price while the parcel is on the road. A carrier with 1,000 parcels a day at ₹800, three days each, has about ₹24 lakh locked. Other people can put in most of it. If they earn 12% a year, that adds about 80 paise to each parcel, or ₹20 to a ₹20,000 phone.
 - **Know that the cash is real.** The courier counts the notes before signing.
-- **Feel the seal for you.** A copy printed as high as real seeds can fool a camera. A finger notices, so the phone asks for one. A very careful cut that moves almost no seed can get past both.
+- **Feel the seal for you.** A copy printed as high as real seeds can fool a camera. A finger notices, so the phone asks for one. A very careful cut, joined to within a tenth of a millimetre and with only two or three seeds moved, can get past both.
 - **Pay in real rupees yet.** The demo uses play money. The contract takes any token that can be paid by signature, as USDC can. Which rupee token could be used in India, and under which rules, is an open question.
 - **Force a carrier to collect a return.** If nobody comes, the contract has nothing to judge.
 - **Wait for ever.** Someone has to show the receipt in time. Any copy works, and the relay's watchtower shows the ones it has. If both are gone, silence counts against the holder.
 - **Make the reviewers right.** They are people. That is why they are asked only when no signature can settle it.
 
-More in [docs/SECURITY.md](docs/SECURITY.md), including eight mistakes we found in our own design.
+More in [docs/SECURITY.md](docs/SECURITY.md), including nine mistakes we found in our own design.
 
 ## Run it yourself
 

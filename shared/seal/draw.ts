@@ -108,12 +108,16 @@ export function copy(grains: Grain[], lifted = 0): Label {
   return [flat];
 }
 
-/** Someone peels the tape and presses it back: this share of the seeds ends up somewhere near. */
-export const disturb = (r: Dice, grains: Grain[], share: number): Grain[] => grains.map((g) => {
-  if (r() > share) return g;
-  const keep = (n: number) => Math.min(1 - LABEL.ring - g.size, Math.max(LABEL.ring + g.size, n));
-  return { ...g, x: keep(g.x + bell(r) * 2.5 * MM), y: keep(g.y + bell(r) * 2.5 * MM) };
-});
+/** Someone peels the tape and presses it back: exactly this share of the seeds ends up somewhere near. */
+export function disturb(r: Dice, grains: Grain[], share: number): Grain[] {
+  const order = grains.map((_, k) => ({ k, at: r() })).sort((a, b) => a.at - b.at);
+  const moved = new Set(order.slice(0, Math.round(share * grains.length)).map(({ k }) => k));
+  return grains.map((g, k) => {
+    if (!moved.has(k)) return g;
+    const keep = (n: number) => Math.min(1 - LABEL.ring - g.size, Math.max(LABEL.ring + g.size, n));
+    return { ...g, x: keep(g.x + bell(r) * 2.5 * MM), y: keep(g.y + bell(r) * 2.5 * MM) };
+  });
+}
 
 /** Someone cuts the label along the opening and puts the two halves back together, a little off. */
 export const cut = (label: Label, along: number, apart: number): Label => label.map((layer) => {
@@ -137,7 +141,8 @@ export const after = (r: Dice, trick: Trick, seeds: Grain[]): Label =>
 
 export type Shot = {
   width: number; height: number; fill: number; tilt: number; way: number; turn: number; blur: number; shake: number;
-  noise: number; slope: number; shadow: boolean; glare: number; light: number; barrel: number; crisp: number; sun: number;
+  noise: number; slope: number; shadow: boolean; glare: number; light: number; barrel: number; crisp: number;
+  sun: number; from: number; long: number; // how dark the shadows of the seeds are, where they point and how far they reach
   all?: boolean; // draw the table around the label as well, for people to look at
 };
 
@@ -148,7 +153,8 @@ export function pose(r: Dice, hard: number, more: Partial<Shot> = {}): Shot {
     turn: ((r() * 4) | 0) * 90 + between(r, -12 - 33 * hard, 12 + 33 * hard), blur: between(r, 0.6, 1 + 1.6 * hard),
     shake: between(r, 0, 1 + 4 * hard), noise: between(r, 1.5, 3 + 6 * hard), slope: between(r, 0, 0.15 + 0.4 * hard),
     shadow: r() < 0.5 * hard, glare: r() < 0.3 + 0.5 * hard ? between(r, 0.03, 0.07 + 0.13 * hard) : 0,
-    light: between(r, 1 - 0.45 * hard, 1.05), barrel: between(r, -0.02, 0.02), crisp: between(r, 0, 0.5), sun: between(r, 0, 0.45), ...more,
+    light: between(r, 1 - 0.45 * hard, 1.05), barrel: between(r, -0.02, 0.02), crisp: between(r, 0, 0.5),
+    sun: between(r, 0, 0.45), from: between(r, 0, 360), long: between(r, 0.6, 1.6), ...more,
   };
 }
 
@@ -161,6 +167,7 @@ export const sweep = (r: Dice, hard: number, frames: number, lean = 22): Shot[] 
     const s = Math.sin(start + (k * 2 * Math.PI) / 9);
     return pose(r, hard, {
       fill: base.fill * between(r, 0.95, 1.05), turn: base.turn + between(r, -4, 4), light: base.light, slope: base.slope,
+      sun: base.sun, from: base.from, long: base.long,
       tilt: Math.abs(s) * lean + between(r, 0, 3), way: way + (s < 0 ? 180 : 0) + between(r, -12, 12),
     });
   });
@@ -207,40 +214,50 @@ export function photograph(label: Label, s: Shot, r: Dice): Gray {
   const part = (size: number, at: number[]) => (s.all ? [0, size] : [Math.max(0, Math.min(...at) | 0), Math.min(size, Math.max(...at) | 0)]);
   const [[x0, x1], [y0, y1]] = [part(width, box.map((p) => p.x)), part(height, box.map((p) => p.y))];
   // Every seed throws a soft shadow on the paper, away from the brightest lamp.
-  const sun = { a: r() * 2 * Math.PI, long: between(r, 0.6, 1.6) };
-  const [sx, sy] = [Math.cos(sun.a) * sun.long * PER, Math.sin(sun.a) * sun.long * PER];
+  const [sx, sy] = [Math.cos, Math.sin].map((f) => f((s.from * Math.PI) / 180) * s.long * PER);
   const raw = new Float32Array(width * height).fill(118 * s.light);
   const ground = planes[planes.length - 1];
+  const seeds = planes.slice(0, -1).reverse();
+  const g = ground.back;
+  const [litX, litY, edgeX, edgeY] = [Math.cos(lit), Math.sin(lit), Math.cos(shade.a), Math.sin(shade.a)];
+  // This runs for every point of every picture, so it is written for speed.
   for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
-    const [lx, ly] = [(i - width / 2) / width, (j - height / 2) / width];
-    const swell = 1 + s.barrel * 4 * (lx * lx + ly * ly);
-    const [px, py] = [width / 2 + lx * width * swell, height / 2 + ly * width * swell];
-    const g = ground.back;
-    const gw = g[6] * px + g[7] * py + g[8];
-    const u = (g[0] * px + g[1] * py + g[2]) / gw + 0.5;
-    const v = (g[3] * px + g[4] * py + g[5]) / gw + 0.5;
-    const [gx, gy] = [((u - FROM) * PER) | 0, ((v - FROM) * PER) | 0];
+    const lx = (i - width / 2) / width;
+    const ly = (j - height / 2) / width;
+    const out = lx * lx + ly * ly;
+    const swell = width * (1 + s.barrel * 4 * out);
+    const px = width / 2 + lx * swell;
+    const py = height / 2 + ly * swell;
+    const gw = 1 / (g[6] * px + g[7] * py + g[8]);
+    const u = (g[0] * px + g[1] * py + g[2]) * gw + 0.5;
+    const v = (g[3] * px + g[4] * py + g[5]) * gw + 0.5;
+    const gx = ((u - FROM) * PER) | 0;
+    const gy = ((v - FROM) * PER) | 0;
     let value = u > FROM && v > FROM && gx < DOTS && gy < DOTS ? ground.shade[gy * DOTS + gx] : 118;
-    const window = u > 0.05 && v > 0.05 && u < 0.95 && v < 0.95;
-    if (window) for (let k = planes.length - 2; k >= 0; k--) {
-      const { tall, cover } = planes[k];
-      value *= 1 - (s.sun * cover![((gy - tall * sy) | 0) * DOTS + ((gx - tall * sx) | 0)]) / 255;
+    if (u > 0.05 && v > 0.05 && u < 0.95 && v < 0.95) {
+      for (let k = 0; k < seeds.length; k++) {
+        const { tall, cover } = seeds[k];
+        const dark = cover![((gy - tall * sy) | 0) * DOTS + ((gx - tall * sx) | 0)];
+        if (dark) value *= 1 - (s.sun * dark) / 255;
+      }
+      for (let k = 0; k < seeds.length; k++) {
+        const { back: b, shade: dots, cover } = seeds[k];
+        const w = 1 / (b[6] * px + b[7] * py + b[8]);
+        const tx = (((b[0] * px + b[1] * py + b[2]) * w + 0.5 - FROM) * PER) | 0;
+        const ty = (((b[3] * px + b[4] * py + b[5]) * w + 0.5 - FROM) * PER) | 0;
+        const dot = ty * DOTS + tx;
+        const a = cover![dot] / 255;
+        if (a) value = value * (1 - a) + a * dots[dot];
+      }
     }
-    if (window) for (let k = planes.length - 2; k >= 0; k--) {
-      const { back: b, shade: dots, cover } = planes[k];
-      const w = b[6] * px + b[7] * py + b[8];
-      const tx = (((b[0] * px + b[1] * py + b[2]) / w + 0.5 - FROM) * PER) | 0;
-      const ty = (((b[3] * px + b[4] * py + b[5]) / w + 0.5 - FROM) * PER) | 0;
-      const a = cover![ty * DOTS + tx] / 255;
-      if (a) value = value * (1 - a) + a * dots[ty * DOTS + tx];
-    }
-    const [cx, cy] = [lx, ly];
-    value *= s.light * (1 + s.slope * 2 * (cx * Math.cos(lit) + cy * Math.sin(lit))) * (1 - 0.5 * (cx * cx + cy * cy));
-    if (s.shadow) value *= 1 - 0.42 / (1 + Math.exp((-4 * (cx * Math.cos(shade.a) + cy * Math.sin(shade.a) - shade.at)) / shade.soft));
+    value *= s.light * (1 + s.slope * 2 * (lx * litX + ly * litY)) * (1 - 0.5 * out);
+    if (s.shadow) value *= 1 - 0.42 / (1 + Math.exp((-4 * (lx * edgeX + ly * edgeY - shade.at)) / shade.soft));
     if (s.glare) {
-      const [ax, ay] = [u - glare.x, v - glare.y];
-      const [p, q] = [ax * Math.cos(glare.a) + ay * Math.sin(glare.a), -ax * Math.sin(glare.a) + ay * Math.cos(glare.a)];
-      const near = (p / (s.glare * glare.long)) ** 2 + (q / s.glare) ** 2;
+      const ax = u - glare.x;
+      const ay = v - glare.y;
+      const p = (ax * Math.cos(glare.a) + ay * Math.sin(glare.a)) / (s.glare * glare.long);
+      const q = (ay * Math.cos(glare.a) - ax * Math.sin(glare.a)) / s.glare;
+      const near = p * p + q * q;
       if (near < 12) value += 330 * Math.exp(-near);
     }
     raw[j * width + i] = value;

@@ -103,6 +103,10 @@ type Spot = Pt & { t: number; w: number; k: number };
 /** How many points along each side are measured. */
 export const POINTS = 60;
 
+/** A point on one side of the square, or `deep` inside it. */
+const onSide = (map: (u: number, v: number) => Pt, side: number, t: number, deep: number): Pt =>
+  side === 0 ? map(t, deep) : side === 1 ? map(1 - deep, t) : side === 2 ? map(1 - t, 1 - deep) : map(deep, 1 - t);
+
 /** Where a printed side runs, found from dark-to-light steps along it. */
 function edgeOf(img: Gray, along: (t: number, deep: number) => Pt, reach: number): Spot[] {
   const found: Spot[] = [];
@@ -113,17 +117,24 @@ function edgeOf(img: Gray, along: (t: number, deep: number) => Pt, reach: number
     const [nx, ny] = [(inn.x - out.x) / long, (inn.y - out.y) / long];
     const gap = Math.max(1, long * 0.12);
     const step = Math.max(0.4, long / 40);
-    const drop = (s: number) =>
-      at(img, edge.x + nx * (s - gap), edge.y + ny * (s - gap)) - at(img, edge.x + nx * (s + gap), edge.y + ny * (s + gap));
-    let [best, where] = [0, 0];
+    const look = (s: number) => at(img, edge.x + nx * s, edge.y + ny * s);
+    // Ink is several times darker than paper, in the sun and in a shadow. The edge of a shadow is a big
+    // step too, but never such a deep one. So the ratio tells the printed line from everything else.
+    let [best, where] = [0.2, NaN];
     for (let s = -reach * long; s <= reach * long; s += step) {
-      const d = drop(s);
-      if (d > best) [best, where] = [d, s];
+      const [light, dark] = [look(s - gap), look(s + gap)];
+      const ratio = (light - dark) / (light + dark + 8);
+      if (ratio > best) [best, where] = [ratio, s];
     }
-    if (best < 10) continue;
-    const [l, r] = [drop(where - step), drop(where + step)];
-    const fine = l + r - 2 * best;
-    if (fine < 0) where += clamp(((l - r) / (2 * fine)) * step, -step, step);
+    if (where !== where) continue;
+    // The share of light between the two sides says exactly where paper ends and ink begins.
+    const half = gap * 1.6;
+    for (let again = 0; again < 2; again++) {
+      const [light, dark] = [look(where - half), look(where + half)];
+      let sum = 0;
+      for (let k = 0; k < 16; k++) sum += clamp((look(where + half * ((k + 0.5) / 8 - 1)) - dark) / Math.max(1, light - dark), 0, 1);
+      where += half * (sum / 8 - 1);
+    }
     found.push({ x: edge.x + nx * where, y: edge.y + ny * where, t, w: 1, k });
   }
   return found;
@@ -156,8 +167,7 @@ function sharpen(img: Gray, rough: Corners): Frame | null {
     const map = project(corners);
     const lines: { p: Pt; d: Pt }[] = [];
     for (let side = 0; side < 4; side++) {
-      const along = (t: number, deep: number): Pt =>
-        side === 0 ? map(t, deep) : side === 1 ? map(1 - deep, t) : side === 2 ? map(1 - t, 1 - deep) : map(deep, 1 - t);
+      const along = (t: number, deep: number) => onSide(map, side, t, deep);
       const spots = edgeOf(img, along, round ? 0.35 : 0.8);
       if (spots.length < 32) return null;
       const line = lineThrough(spots);
@@ -190,19 +200,21 @@ function sharpen(img: Gray, rough: Corners): Frame | null {
   return { corners, bend, edges };
 }
 
-/** Dark all the way round and lighter just outside, except where a reflection covers it. */
-function looksRight(img: Gray, frame: Frame): boolean {
-  const map = project(frame.corners);
-  let [good, n] = [0, 0];
-  for (let k = 0; k < 24; k++) {
-    const t = 0.04 + (0.92 * k) / 23;
-    for (const turn of [(d: number) => map(t, d), (d: number) => map(1 - d, t), (d: number) => map(t, 1 - d), (d: number) => map(d, t)]) {
-      const [ink, paper] = [turn(LABEL.ring / 2), turn(-LABEL.ring / 2)];
-      if (at(img, ink.x, ink.y) < at(img, paper.x, paper.y) * 0.75) good++;
-      n++;
+/** Every side is a dark line of the right width with lighter paper outside, except where a reflection
+ *  covers it. A side that followed the edge of a reflection or of a shadow is not. */
+function looksRight(img: Gray, { corners }: Frame): boolean {
+  const map = project(corners);
+  return [0, 1, 2, 3].every((side) => {
+    let good = 0;
+    for (let k = 0; k < 24; k++) {
+      const [paper, outer, inner] = [-0.03, 0.02, 0.08].map((deep) => {
+        const p = onSide(map, side, 0.04 + (0.92 * k) / 23, deep);
+        return at(img, p.x, p.y);
+      });
+      if (Math.max(outer, inner) < paper * 0.75) good++;
     }
-  }
-  return good > n * 0.75;
+    return good >= 13;
+  });
 }
 
 /** Averages blocks of pixels, so the square can be found quickly. */

@@ -203,13 +203,13 @@ flowchart LR
     G --> J{"Not cut?"}
 ```
 
-A camera never sees the same picture twice, so the key cannot simply be a hash of it. When the seller packs the box, the phone chooses 256 pairs of spots that differ clearly and stores which pairs they are, together with 128 sums over the answers. That is the *mark*. It travels with the order and does not give the answers away. Later, another phone reads the same pairs, repairs what the tape or the light got wrong, and gets the same 256 answers, and with them the same key. This is a fuzzy extractor with an LDPC code, the kind of code that Wi-Fi uses.
+A camera never sees the same picture twice, so the key cannot simply be a hash of it. When the seller packs the box, the phone chooses 256 pairs of spots, a seed and bare paper close by, and stores which pairs they are, together with 128 sums over the answers. That is the *mark*. It travels with the order and does not give the answers away. Later, another phone reads the same pairs, repairs what the tape or the light got wrong, and gets the same 256 answers, and with them the same key. This is a fuzzy extractor with an LDPC code, the kind of code that Wi-Fi uses.
 
 The key shows *which* seal it is. It is not a secret, because anyone who has seen the seal can make it. So the phone also checks, for its own owner, that the seal is the real thing and whole:
 
-- **Height.** A seed a millimetre above the paper shifts against the printed square when the phone tilts. From several pictures the phone works out how high the seeds stand. In a photo they are flat.
-- **Moved seeds.** The phone knows from the repaired answers what each spot should look like, and sees which ones changed.
-- **Cuts.** A knife that follows the opening crosses two printed lines. The phone measures whether they still run straight.
+- **Height.** A seed a millimetre above the paper shifts against the printed square when the phone tilts. From several pictures the phone works out how high the seeds stand. In a photo they are flat. Shadows lie on the paper and do not shift, so only the darkest dots count, which are the seeds themselves.
+- **Moved seeds.** The phone knows from the repaired answers what each spot should look like, and sees which ones changed. It judges by the 192 clearest pairs, because those look the same in any light.
+- **Cuts.** A knife that follows the opening crosses two printed lines. The phone averages all its pictures, finds each line to within a few hundredths of a millimetre, and sees whether it still runs straight.
 
 Everything runs on the phone in plain TypeScript, without a library and without sending a picture anywhere. `shared/seal/draw.ts` draws seals the way a hand-held phone would photograph them. The tests use it, and so do the stories on the site, where the same code reads the seals.
 
