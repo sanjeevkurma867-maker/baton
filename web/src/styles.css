@@ -379,7 +379,7 @@ legend { padding: 0 0 8px; font-weight: 650; }
 .finder circle.off { fill: var(--stop); }
 .finder.done polygon, .finder.again polygon { stroke: #4f74ff; stroke-width: 5; }
 .finder.stop polygon { stroke: var(--stop); stroke-width: 5; }
-.finder .aim { position: absolute; inset: 22%; border: 4px dashed #fff; opacity: 0.85; }
+.finder .aim { position: absolute; inset: 33%; border: 4px dashed #fff; opacity: 0.85; }
 .finder i { position: absolute; left: 0; bottom: 0; height: 8px; background: #4f74ff; transition: width 0.25s; }
 .finder.stop i { background: var(--stop); }
 .sealcam { display: grid; gap: 12px; justify-items: start; }
@@ -403,6 +403,7 @@ legend { padding: 0 0 8px; font-weight: 650; }
 .ownseal > div { display: grid; gap: 12px; justify-items: start; }
 .ownseal p { max-width: 34em; }
 .sealfacts p { max-width: 34em; }
+.sealfacts .lights { width: 100%; height: auto; border-radius: 6px; }
 .sheetbar { padding-block: 26px; display: grid; gap: 10px; justify-items: start; }
 .sheetbar h1 { font-size: clamp(36px, 5vw, 60px); }
 .labels { width: 184mm; max-width: 100%; margin: 0 auto 60px; display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 14mm; padding: 5mm; background: #fff; }

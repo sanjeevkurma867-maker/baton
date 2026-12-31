@@ -1,0 +1,202 @@
+[
+  {
+    "light": "Lamps in an office ceiling",
+    "ways": [
+      {
+        "way": "whole",
+        "seals": 8,
+        "verdicts": {
+          "whole": 8
+        }
+      },
+      {
+        "way": "printed photo",
+        "seals": 8,
+        "verdicts": {
+          "flat": 8
+        }
+      },
+      {
+        "way": "one seed in twenty moved",
+        "seals": 8,
+        "verdicts": {
+          "moved": 8
+        }
+      },
+      {
+        "way": "cut, put back 0.2 mm off",
+        "seals": 8,
+        "verdicts": {
+          "cut": 8
+        }
+      }
+    ]
+  },
+  {
+    "light": "One tube light on a wall",
+    "ways": [
+      {
+        "way": "whole",
+        "seals": 8,
+        "verdicts": {
+          "whole": 8
+        }
+      },
+      {
+        "way": "printed photo",
+        "seals": 8,
+        "verdicts": {
+          "flat": 8
+        }
+      },
+      {
+        "way": "one seed in twenty moved",
+        "seals": 8,
+        "verdicts": {
+          "moved": 7,
+          "whole": 1
+        }
+      },
+      {
+        "way": "cut, put back 0.2 mm off",
+        "seals": 8,
+        "verdicts": {
+          "cut": 8
+        }
+      }
+    ]
+  },
+  {
+    "light": "A window",
+    "ways": [
+      {
+        "way": "whole",
+        "seals": 8,
+        "verdicts": {
+          "whole": 8
+        }
+      },
+      {
+        "way": "printed photo",
+        "seals": 8,
+        "verdicts": {
+          "flat": 8
+        }
+      },
+      {
+        "way": "one seed in twenty moved",
+        "seals": 8,
+        "verdicts": {
+          "moved": 7,
+          "whole": 1
+        }
+      },
+      {
+        "way": "cut, put back 0.2 mm off",
+        "seals": 8,
+        "verdicts": {
+          "cut": 8
+        }
+      }
+    ]
+  },
+  {
+    "light": "Direct sun",
+    "ways": [
+      {
+        "way": "whole",
+        "seals": 8,
+        "verdicts": {
+          "whole": 8
+        }
+      },
+      {
+        "way": "printed photo",
+        "seals": 8,
+        "verdicts": {
+          "flat": 8
+        }
+      },
+      {
+        "way": "one seed in twenty moved",
+        "seals": 8,
+        "verdicts": {
+          "moved": 8
+        }
+      },
+      {
+        "way": "cut, put back 0.2 mm off",
+        "seals": 8,
+        "verdicts": {
+          "cut": 8
+        }
+      }
+    ]
+  },
+  {
+    "light": "One small bulb",
+    "ways": [
+      {
+        "way": "whole",
+        "seals": 8,
+        "verdicts": {
+          "whole": 8
+        }
+      },
+      {
+        "way": "printed photo",
+        "seals": 8,
+        "verdicts": {
+          "flat": 8
+        }
+      },
+      {
+        "way": "one seed in twenty moved",
+        "seals": 8,
+        "verdicts": {
+          "moved": 8
+        }
+      },
+      {
+        "way": "cut, put back 0.2 mm off",
+        "seals": 8,
+        "verdicts": {
+          "cut": 8
+        }
+      }
+    ]
+  },
+  {
+    "light": "The phone's own lamp",
+    "ways": [
+      {
+        "way": "whole",
+        "seals": 8,
+        "verdicts": {
+          "whole": 8
+        }
+      },
+      {
+        "way": "printed photo",
+        "seals": 8,
+        "verdicts": {
+          "flat": 8
+        }
+      },
+      {
+        "way": "one seed in twenty moved",
+        "seals": 8,
+        "verdicts": {
+          "moved": 8
+        }
+      },
+      {
+        "way": "cut, put back 0.2 mm off",
+        "seals": 8,
+        "verdicts": {
+          "cut": 8
+        }
+      }
+    ]
+  }
+]

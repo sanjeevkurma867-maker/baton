@@ -17,8 +17,7 @@
     "way": "whole, bad pictures",
     "seals": 24,
     "verdicts": {
-      "whole": 23,
-      "unsure": 1
+      "whole": 24
     }
   },
   {
@@ -60,7 +59,8 @@
     "way": "25% of the seeds moved",
     "seals": 24,
     "verdicts": {
-      "moved": 24
+      "moved": 23,
+      "other": 1
     }
   },
   {

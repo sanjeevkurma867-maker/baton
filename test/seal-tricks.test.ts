@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { privateKeyToAccount } from "viem/accounts";
 import { copy, cut, disturb, draw, photograph, sweep, type Label } from "../shared/seal/draw.ts";
+import { LABEL } from "../shared/seal/find.ts";
 import { Session, type Want } from "../shared/seal/session.ts";
 import { sealed } from "./seals.ts";
 
@@ -19,6 +20,16 @@ test("a printed photo of the seal has the right pattern and is refused, because 
 test("a seal that was opened and closed again is refused", () => {
   assert.equal(check(cut(label, 0.4, 0.05)).verdict, "cut");
   assert.equal(check(draw(disturb(r, seeds, 0.15))).verdict, "moved");
+});
+
+test("the phone does not use a blurred picture, and says how to hold it", () => {
+  const session = new Session(null, r);
+  const film = (fill: number, blur: number, frames: number) => sweep(r, 0.2, frames).map((s) =>
+    session.add(photograph(label, { ...s, fill, blur: (blur * fill * s.height) / LABEL.side }, r)).step);
+  assert.deepEqual([...new Set(film(0.75, 0.8, 8))], ["look", "near"], "after a few pictures it asks to move away");
+  assert.equal(film(0.25, 0.8, 5).at(-1), "far", "and somebody who is far away already should come closer");
+  assert.equal(film(0.5, 0.1, 2).at(-1), "tilt");
+  assert.equal(film(0.5, 0.8, 1).at(-1), "tilt", "one bad picture is nothing to talk about");
 });
 
 test("one scan learns a seal, makes sure it can be read again, and then checks it", () => {

@@ -11,7 +11,7 @@
 // whole. The phone of the person who takes the box proves that to its owner: seeds stand up from the
 // paper, so they shift when the phone tilts. A photo of the seal lies flat and does not.
 import { concatHex, hexToBytes, keccak256, stringToHex, toHex, type Hex } from "viem";
-import { clamp, findFrame, project, viewOf, type Corners, type Frame, type Gray, type Pt } from "./find.ts";
+import { clamp, findFrame, Lens, project, viewOf, type Corners, type Frame, type Gray, type Pt } from "./find.ts";
 import { alike, average, CELLS, coverOf, darkAt, drift, EDGE, flatten, GRID, INSET, readAll, SAMPLE, SCALE, seedsIn, SIDE, SPOTS, turnBack, type Flat, type Reading } from "./flat.ts";
 import { ENOUGH_TO_KEEP, Heights, Lines, MM, type Height } from "./measure.ts";
 import { agreement, BITS, repair, SUMS, sumsOf } from "./repair.ts";
@@ -56,23 +56,28 @@ function keyFrom(bits: Uint8Array, mark: Hex): Hex {
 
 export type Sealed = { mark: Hex; key: Hex };
 export type Making =
-  | { step: "look" } // the square is not all in the picture
+  | { step: "look" } // the square is not all in the picture, or not sharp
   | { step: "tilt"; done: number } // how far along, from 0 to 1
   | { step: "stop"; why: "moved" | "few" | "flat" }
   | { step: "done"; sealed: Sealed; mm: number };
+
+/** In millimetres on the label. In a picture that is more blurred than this, seeds seem to be missing. The
+ *  packer's phone has to see the smallest ones too. */
+export const BLURRED = { packing: 0.36, checking: 0.6 };
 
 const PICTURES = 8;
 const MOST = 14; // pictures kept, because each one takes memory
 /** In millimetres. A photo measures less in any light, and real seeds measure more. */
 const FLAT = 0.3;
 /** The clearest pairs come first in a mark. If one of these looks different, a seed has moved. */
-const SURE = 192;
+const SURE = 160;
 
 /** Learns a new seal while the packer moves the phone slowly over it. */
 export class Maker {
   private pictures: { img: Gray; frame: Frame; turn: number }[] = [];
   private first: { reading: Reading; seeds: Float32Array } | null = null;
-  private heights = new Heights();
+  private lens = new Lens();
+  private heights = new Heights(this.lens);
   private strange = 0; // pictures in which no seed is where the first one shows it
   private blurry = false; // although the pattern as a whole was the same
   private again = 0;
@@ -81,12 +86,13 @@ export class Maker {
   constructor(random: () => number = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) { this.random = random; }
 
   add(img: Gray, found = findFrame(img)): Making {
-    if (!found) return { step: "look" };
+    if (!found || found.blur > BLURRED.packing) return { step: "look" };
+    this.lens.add(found, img);
     const flat = flatten(img, found, 0);
     if (!this.first || this.strange > this.heights.count + 2) {
       // Grains that are too small to be seen one by one are too small to stand up as well.
       if (this.first && ++this.again > 3) return { step: "stop", why: this.blurry ? "flat" : "moved" };
-      [this.pictures, this.heights, this.strange] = [[], new Heights(), 0];
+      [this.pictures, this.heights, this.strange] = [[], new Heights(this.lens), 0];
       this.first = { reading: readAll(flat), seeds: seedsIn(flat, 0) };
       this.pictures.push({ img, frame: found, turn: 0 });
       return { step: "tilt", done: 0 };
@@ -99,7 +105,7 @@ export class Maker {
       this.blurry = fits[turn] > 0.6;
       return { step: "tilt", done: this.done };
     }
-    this.heights.add(turnBack(flat.lean, turn), move);
+    this.heights.add(found, img, turn, move);
     this.pictures.push({ img, frame: found, turn });
     if (this.pictures.length > MOST) this.pictures.shift();
     const height = this.heights.value;
@@ -115,7 +121,7 @@ export class Maker {
 
   private finish(mm: number): Making {
     const seen = this.pictures.map(({ img, frame, turn }) => {
-      const flat = flatten(img, frame, mm * MM);
+      const flat = flatten({ ...img, lens: this.lens.of(img) }, frame, mm * MM);
       return { all: readAll(flat, turn), seeds: coverOf(seedsIn(flat, turn)) };
     });
     // Leave out the pictures that agree least with the others. They are blurred, or a reflection hid something.
@@ -170,7 +176,7 @@ export class Maker {
 /** Where one seed should be in the picture, and whether it is there. */
 export type Dot = Pt & { ok: boolean };
 export type Checked = {
-  seen: boolean; // the square is in the picture
+  seen: boolean; // the square is in the picture, and sharp enough
   corners: Corners | null; // where it is, starting with the corner the packer's phone started with
   key: Hex | null; // the pattern is the right one
   changed: number; // spots that do not look the way they did, in parts of a hundred
@@ -180,7 +186,7 @@ export type Checked = {
 };
 
 const CLIP = 0.35; // a pair never counts for more than this, however dark the seed is
-const FAINT = 0.45; // a pair has changed when less than this share of the usual difference is left
+const FAINT = 0.55; // a pair has changed when less than this share of the usual difference is left
 const CHANGED = 1.5; // in parts of a hundred. A whole seal stays below it in any light
 const JUMP = 0.1; // in millimetres. The lines of a whole label stay below 0.03
 const ENOUGH = 8; // pictures before the phone says that all is well
@@ -199,14 +205,16 @@ export class Checker {
   private looks = 0; // pictures with the square in them
   private first: Float32Array | null = null;
   private strange = 0; // pictures that look nothing like the first
-  private heights = new Heights();
+  private lens = new Lens();
+  private heights = new Heights(this.lens);
   private lines = new Lines();
   constructor(mark: Hex, right: (key: Hex) => boolean) { this.text = mark; this.mark = read(mark); this.right = right; }
 
   add(img: Gray, found = findFrame(img)): Checked {
-    if (!this.mark || !found) return this.state(null);
+    if (!this.mark || !found || found.blur > BLURRED.checking) return this.state(null);
+    this.lens.add(found, img);
     const tall = this.mark.mm * MM;
-    const flat = flatten(img, found, tall);
+    const flat = flatten({ ...img, lens: this.lens.of(img) }, found, tall);
     const best = this.lineUp(flat);
     this.looks++;
     if (!best) return this.state(found);
@@ -216,9 +224,11 @@ export class Checker {
 
     this.lines.add(found.edges, best.turn);
     const seeds = seedsIn(flat, best.turn);
-    if (!this.first || this.strange > this.heights.count + 2) [this.first, this.heights, this.strange] = [seeds, new Heights(), 0];
+    if (!this.first || this.strange > this.heights.count + 2) [this.first, this.heights, this.strange] = [seeds, new Heights(this.lens), 0];
     const { move, fit } = drift(seeds, this.first);
-    if (fit > 0.45) this.heights.add(turnBack(flat.lean, best.turn), move);
+    // Seeds as high as the mark says do not seem to move, because the picture was flattened at that height.
+    const lean = turnBack(flat.lean, best.turn);
+    if (fit > 0.45) this.heights.add(found, img, best.turn, { x: move.x + tall * lean.x, y: move.y + tall * lean.y });
     else this.strange++;
     return this.state(found, best.turn);
   }
@@ -228,7 +238,7 @@ export class Checker {
     const { bits, mark } = this;
     if (!bits || !mark) return [];
     const map = project(corners);
-    const view = viewOf({ corners }, img);
+    const view = viewOf({ corners }, { ...img, lens: this.lens.of(img) });
     const push = (mark.mm * MM) / (view.far - mark.mm * MM);
     const along = (n: number) => INSET + (n + 0.5) * SCALE * SAMPLE;
     const gone = this.gone;
@@ -253,12 +263,11 @@ export class Checker {
   }
 
   private state(found: Frame | null, turn = 0): Checked {
-    let height = this.heights.value;
+    const height = this.heights.value;
     let changed = 0;
     let jump = 0;
     let verdict: Checked["verdict"] = null;
-    if (height && this.mark) {
-      height = { mm: height.mm + this.mark.mm, off: height.off };
+    if (height) {
       if (height.mm - 3 * height.off > FLAT) verdict = "whole";
       else if (height.mm + 3 * height.off < FLAT) verdict = "flat";
     }

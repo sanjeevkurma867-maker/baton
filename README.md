@@ -130,7 +130,7 @@ Anyone who has seen a seal can make its key again, so the key says *which* box t
 |---|---:|
 | Whole, with careful pictures | 24 |
 | Whole, with poor pictures | 24 |
-| Whole, with bad pictures | 23 |
+| Whole, with bad pictures | 24 |
 | A printed photo of the seal | 0 |
 | One seed in ten moved | 0 |
 | One seed in twenty moved | 0 |
@@ -138,7 +138,13 @@ Anyone who has seen a seal can make its key again, so the key says *which* box t
 | Cut open and joined 0.2 mm off | 0 |
 | Another seal | 0 |
 
-The pictures have tilt, blur, shadows and shine, but a computer drew them. **Real seeds and real phones still have to be tried.** `npm run seal` measures it again.
+**Light is what fools a camera.** So we also made pictures in which a computer follows every ray of light, from the lamp through the tape to the seeds and back, with the shadows and the shine that real light makes. One phone learned each seal in one kind of light. Another phone, with another lens, looked at it in another light, from 15 to 25 cm away.
+
+![One seal in six kinds of light: office lamps, a tube light, a window, the sun, a bulb and the phone's own lamp](docs/images/light.jpg)
+
+All 48 whole seals were accepted. All 48 photos and all 48 that had been cut and joined 0.2 mm off were refused, and so were 46 of the 48 in which one seed in twenty had moved. These pictures also showed us mistakes that simpler ones had hidden, and we fixed them.
+
+A computer made all of these pictures. **Real seeds and real phones still have to be tried.** `npm run seal` and `npm run light` measure it again, and `npm run film` reads films of real seals from a phone, with the same code.
 
 The seal has to sign **before** anyone opens the box, because opening it moves the seeds. So the seal signs the moment of the handover, and the two people then sign what they found. We got this wrong in our first version, and it matters in practice.
 
@@ -189,7 +195,7 @@ It covers routes with one to four carriers, paid in advance and in cash, with th
 
 **Broken on purpose.** `npm run test:mutants` damages the contracts in 464 ways, one at a time. It drops conditions, moves limits by one, skips steps and leaves fields out of what people sign. A test notices every one.
 
-**Whole journeys.** Another 152 contract tests include 39 attacks and random orders, with a check after every step that every rupee belongs to somebody. 82 app tests play up to five separate devices with their own keys and their own internet. 12 tests drive a real browser with a pretend camera and a pretend fingerprint reader. The same 12 also pass in WebKit, the engine that iPhones use (`npm run test:safari`, on a Mac).
+**Whole journeys.** Another 152 contract tests include 39 attacks and random orders, with a check after every step that every rupee belongs to somebody. 85 app tests play up to five separate devices with their own keys and their own internet. 12 tests drive a real browser with a pretend camera and a pretend fingerprint reader. The same 12 also pass in WebKit, the engine that iPhones use (`npm run test:safari`, on a Mac).
 
 **The basics.** Nobody has special rights, because there is no owner and no admin. Every function that moves money is protected against re-entry. A payment that cannot be delivered waits to be collected, so one bad address cannot freeze an order. A signature counts for one order, in one contract, on one chain.
 
@@ -239,7 +245,7 @@ The item is hashed with a random salt, so nobody can find the product by hashing
 - **Wait for ever.** Someone has to show the receipt in time. Any copy works, and the relay's watchtower shows the ones it has. If both are gone, silence counts against the holder.
 - **Make the reviewers right.** They are people. That is why they are asked only when no signature can settle it.
 
-More in [docs/SECURITY.md](docs/SECURITY.md), including nine mistakes we found in our own design.
+More in [docs/SECURITY.md](docs/SECURITY.md), including ten mistakes we found in our own design.
 
 ## Run it yourself
 
@@ -260,6 +266,8 @@ That compiles the contracts, builds the site, starts a private chain and opens e
 | `npm run test:mutants` | Breaks the contracts in 464 ways and checks that a test notices every one |
 | `npm run gas` | Measures the gas table above and writes it into this file |
 | `npm run seal` | Measures how often the seal is recognised, and how often it is fooled |
+| `npm run light` | Measures the same in six kinds of light. Two minutes, and needs a Mac |
+| `npm run film -- a.mov b.mov` | Learns a real seal from the first film and checks it in the others. Needs a Mac |
 | `npm run keys` | Makes a test account in `.env` and shows where to send test ETH |
 | `npm run deploy -- base-sepolia` | Puts the contracts on Base Sepolia and fills in the table in this file |
 | `npm run verify -- base-sepolia` | Publishes the source code for the block explorers |

@@ -7,8 +7,9 @@ export type Pt = { x: number; y: number };
 export type Corners = [Pt, Pt, Pt, Pt];
 type Four<T> = [T, T, T, T];
 /** The outer corners of the square in the picture, how many pixels the middle of each side bends inwards,
- *  and how far each point along a side is from a straight line, in sides of the square. */
-export type Frame = { corners: Corners; bend: Four<number>; edges: Four<Float32Array> };
+ *  how far each point along a side is from a straight line, in sides of the square, and how blurred the
+ *  picture is, in millimetres on the label. */
+export type Frame = { corners: Corners; bend: Four<number>; edges: Four<Float32Array>; blur: number };
 /** Where the camera was. The square is 1 wide, with its first corner at 0, 0. */
 export type View = { x: number; y: number; far: number };
 
@@ -40,7 +41,7 @@ export function sumUp(data: ArrayLike<number>, width: number, height: number): F
 }
 
 /** How a camera maps the square onto the picture. */
-function lens([a, b, c, d]: readonly Pt[]) {
+function solve([a, b, c, d]: readonly Pt[]) {
   const [dx1, dx2, sx] = [b.x - c.x, d.x - c.x, a.x - b.x + c.x - d.x];
   const [dy1, dy2, sy] = [b.y - c.y, d.y - c.y, a.y - b.y + c.y - d.y];
   const det = dx1 * dy2 - dx2 * dy1;
@@ -50,25 +51,57 @@ function lens([a, b, c, d]: readonly Pt[]) {
 }
 
 export function project(corners: readonly Pt[]): (u: number, v: number) => Pt {
-  const m = lens(corners);
+  const m = solve(corners);
   return (u, v) => {
     const w = m.g * u + m.h * v + 1;
     return { x: (m.ux * u + m.vx * v + m.x) / w, y: (m.uy * u + m.vy * v + m.y) / w };
   };
 }
 
-/** Browsers do not say how wide a phone's lens is. Main cameras are all close to this. */
+/** Browsers do not say which lens a picture was taken with. Main cameras are all close to this. */
 export const lensOf = (width: number, height: number) => 0.8 * Math.max(width, height);
 
-export function viewOf({ corners }: Pick<Frame, "corners">, { width, height, lens: f = lensOf(width, height) }: Gray): View {
-  const m = lens(corners.map((p) => ({ x: (p.x - width / 2) / f, y: (p.y - height / 2) / f })));
-  const [u, v] = [[m.ux, m.uy, m.g], [m.vx, m.vy, m.h]];
+type Size = Pick<Gray, "width" | "height" | "lens">;
+/** The two sides of the square as the lens sees them, and where its first corner is. */
+function sidesOf({ corners }: Pick<Frame, "corners">, { width, height, lens = lensOf(width, height) }: Size) {
+  const m = solve(corners.map((p) => ({ x: (p.x - width / 2) / lens, y: (p.y - height / 2) / lens })));
+  return { u: [m.ux, m.uy, m.g], v: [m.vx, m.vy, m.h], m };
+}
+
+/** Some phones film with their wide lens, and then everything would seem flatter than it is. But a square
+ *  seen at an angle gives the lens away: the wider it is, the more the far side shrinks. */
+export class Lens {
+  // Starts as if a picture had shown the usual lens, so a view from right above changes nothing.
+  private top = 2e-5;
+  private bottom = 2e-5;
+
+  add(frame: Pick<Frame, "corners">, img: Size) {
+    const { u, v } = sidesOf(frame, img);
+    const size = Math.sqrt((u[0] ** 2 + u[1] ** 2 + u[2] ** 2) * (v[0] ** 2 + v[1] ** 2 + v[2] ** 2));
+    // In space both sides are equally long and at right angles, and only the right lens makes them so.
+    for (const [flat, deep] of [[u[0] * v[0] + u[1] * v[1], u[2] * v[2]], [(u[0] ** 2 + u[1] ** 2 - v[0] ** 2 - v[1] ** 2) / 2, (u[2] ** 2 - v[2] ** 2) / 2]]) {
+      this.top -= (flat * deep) / size ** 2;
+      this.bottom += (flat / size) ** 2;
+    }
+  }
+
+  /** The best guess so far, in pixels of this picture. */
+  of({ width, height, lens = lensOf(width, height) }: Size): number {
+    return lens / Math.sqrt(clamp(this.top / this.bottom, 0.1, 12));
+  }
+}
+
+export function viewOf(frame: Pick<Frame, "corners">, img: Size): View {
+  const { u, v, m } = sidesOf(frame, img);
   const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const size = Math.sqrt(Math.sqrt(dot(u, u) * dot(v, v)));
   const [r, s, t] = [u, v, [m.x, m.y, 1]].map((a) => a.map((n) => n / size));
   const up = [r[1] * s[2] - r[2] * s[1], r[2] * s[0] - r[0] * s[2], r[0] * s[1] - r[1] * s[0]];
   return { x: -dot(r, t), y: -dot(s, t), far: dot(up, t) };
 }
+
+/** How far the camera leans over the label. */
+export const leanOf = ({ x, y, far }: View): Pt => ({ x: (0.5 - x) / far, y: (0.5 - y) / far });
 
 const area = (q: readonly Pt[]) => q.reduce((sum, p, i) => sum + p.x * q[(i + 1) % 4].y - q[(i + 1) % 4].x * p.y, 0) / 2;
 const convex = (q: readonly Pt[]) => q.every((p, i) => {
@@ -197,7 +230,29 @@ function sharpen(img: Gray, rough: Corners): Frame | null {
     if (!next.every((q) => Number.isFinite(q.x + q.y)) || !convex(next)) return null;
     corners = next;
   }
-  return { corners, bend, edges };
+  return { corners, bend, edges, blur: blurIn(img, corners) };
+}
+
+/** A sharp picture goes from paper to ink at once, and a blurred one goes there slowly. */
+function blurIn(img: Gray, corners: Corners): number {
+  const map = project(corners);
+  const [reach, steps] = [0.045, 24];
+  const slow: number[] = [];
+  for (let side = 0; side < 4; side++) for (let k = 0; k < 12; k++) {
+    const look = (deep: number) => {
+      const p = onSide(map, side, 0.08 + (0.84 * k) / 11, deep);
+      return at(img, p.x, p.y);
+    };
+    const [paper, ink] = [look(-reach), look(reach)];
+    if (ink > paper * 0.6) continue;
+    let sum = 0;
+    for (let s = 0; s < steps; s++) {
+      const share = clamp((look(reach * ((2 * s + 1) / steps - 1)) - ink) / (paper - ink), 0, 1);
+      sum += share * (1 - share);
+    }
+    slow.push((sum / steps) * 2 * reach * Math.sqrt(Math.PI) * LABEL.side);
+  }
+  return slow.sort((a, b) => a - b)[slow.length >> 1] ?? 0;
 }
 
 /** Every side is a dark line of the right width with lighter paper outside, except where a reflection

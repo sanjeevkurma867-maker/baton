@@ -1,14 +1,14 @@
 // One scan of a seal from start to finish: what the phone should tell its owner after each picture.
 import { isAddressEqual, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { findFrame, type Corners, type Gray } from "./find.ts";
-import { Checker, Maker, type Checked, type Dot, type Sealed } from "./seal.ts";
+import { findFrame, type Corners, type Frame, type Gray } from "./find.ts";
+import { BLURRED, Checker, Maker, type Checked, type Dot, type Sealed } from "./seal.ts";
 
 /** A seal somebody made: its mark, and the address its key belongs to. */
 export type Want = { mark: Hex; address: Address };
 export type Why = "few" | "flat" | "moved" | "cut" | "other";
 export type Sight = {
-  step: "look" | "tilt" | "again" | "done" | "stop";
+  step: "look" | "near" | "far" | "tilt" | "again" | "done" | "stop"; // too near or too far to be sharp
   why?: Why;
   done: number; // how far along, from 0 to 1
   corners: Corners | null;
@@ -22,6 +22,8 @@ export class Session {
   private maker: Maker | null;
   private checkers: { mark: Hex; checker: Checker }[];
   private readonly making: boolean;
+  private last: Pick<Sight, "step" | "done"> = { step: "look", done: 0 };
+  private lost = 0;
 
   constructor(want: Want[] | null, random?: () => number) {
     this.making = !want;
@@ -33,6 +35,21 @@ export class Session {
 
   add(img: Gray): Sight {
     const found = findFrame(img);
+    const sight = this.look(img, found);
+    if (sight.step !== "look") {
+      [this.last, this.lost] = [{ step: sight.step, done: sight.done }, 0];
+      return sight;
+    }
+    // One bad picture is nothing to talk about. After a few, the phone says what to do.
+    const now = { ...sight, ...this.last, corners: found?.corners ?? null };
+    if (++this.lost < 5) return now;
+    if (!found || found.blur <= (this.maker ? BLURRED.packing : BLURRED.checking)) return { ...now, step: "look" };
+    const [a, b] = found.corners;
+    const small = Math.hypot(b.x - a.x, b.y - a.y) < 0.3 * Math.min(img.width, img.height);
+    return { ...now, step: small ? "far" : "near" };
+  }
+
+  private look(img: Gray, found: Frame | null): Sight {
     const blank = { corners: found?.corners ?? null, dots: [], mm: null };
     if (this.maker) {
       const made = this.maker.add(img, found);

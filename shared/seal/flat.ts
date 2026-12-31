@@ -1,6 +1,6 @@
 // The window with the seeds in it, laid flat: as if the camera had looked straight down, in light that
 // is the same everywhere. Every number about the seeds comes from here.
-import { at, clamp, project, sumUp, viewOf, type Frame, type Gray, type Pt } from "./find.ts";
+import { at, clamp, leanOf, project, sumUp, viewOf, type Frame, type Gray, type Pt } from "./find.ts";
 
 export const GRID = 32; // spots along each side of the window
 export const CELLS = GRID * GRID;
@@ -57,7 +57,7 @@ export function flatten(img: Gray, frame: Frame, tall: number): Flat {
   if (white > SIDE * SIDE * 0.3) glare.fill(0);
   return {
     dots: light, light: sumUp(light, SIDE, SIDE), glare: sumUp(glare, SIDE, SIDE), paper: paperIn(light),
-    lean: { x: (0.5 - view.x) / view.far, y: (0.5 - view.y) / view.far },
+    lean: leanOf(view),
   };
 }
 

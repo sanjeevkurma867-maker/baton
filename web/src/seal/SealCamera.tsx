@@ -24,7 +24,9 @@ const TAKING: Record<Why, [Sentence, Sentence]> = {
 export const wordsFor = (why: Why, making: boolean) => (making ? PACKING : TAKING)[why];
 
 const SAY: Record<Exclude<Sight["step"], "stop">, Sentence> = {
-  look: "Hold the phone over the black square.",
+  look: "Hold the phone about 20 cm away from the black square.",
+  near: "The picture is not sharp. Hold the phone a little further away.",
+  far: "The picture is not sharp. Come a little closer.",
   tilt: "Now tilt the phone slowly, left and right.",
   again: "Keep tilting. The phone checks that it can read the seal again.",
   done: "Every seed is where it should be.",
@@ -112,7 +114,7 @@ export function SealCamera({ want, done, refuse, cancel }: {
         ended = !more;
         return more;
       });
-      if (!ended) setFailed("The film is too short, or the seal is not all in it. Film it for about five seconds." satisfies Sentence);
+      if (!ended) setFailed("The film is too short or not sharp, or the seal is not all in it. Film it for about five seconds, from about 20 cm away." satisfies Sentence);
     } catch (e) {
       setFailed((e as Error).message);
     }
@@ -132,7 +134,7 @@ export function SealCamera({ want, done, refuse, cancel }: {
       ) : failed ? <p className="oops">{known(failed)}</p> : live || sight ? (
         <p className="say" aria-live="polite">{t(SAY[(sight?.step ?? "look") as keyof typeof SAY])}</p>
       ) : (
-        <p>{t("Film the seal for about five seconds, and tilt the phone slowly from side to side while you do.")}</p>
+        <p>{t("Film the seal for about five seconds, from about 20 cm away, and tilt the phone slowly from side to side while you do.")}</p>
       )}
       {!live && !stop && (
         <label className="pick">

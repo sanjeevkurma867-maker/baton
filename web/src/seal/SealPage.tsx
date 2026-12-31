@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import type { Trick } from "../../../shared/seal/draw.ts";
 import type { Sealed } from "../../../shared/seal/seal.ts";
 import type { Sight } from "../../../shared/seal/session.ts";
+import lights from "../../../docs/images/light.jpg";
+import lit from "../../../docs/light.json";
 import measured from "../../../docs/seal.json";
 import { Tick } from "../marks.tsx";
 import { SealLabel } from "./Label.tsx";
@@ -15,6 +17,14 @@ const TRICKS: [Trick, string, string][] = [
   ["cut", "Cut along the opening", "Then join the two halves again."],
   ["other", "Make a new seal", "With the same kind of seeds and tape."],
 ];
+
+const upper = (text: string) => text[0].toUpperCase() + text.slice(1);
+const passed = (all: { verdicts: { whole?: number } }[]) => all.reduce((n, { verdicts }) => n + (verdicts.whole ?? 0), 0);
+/** The same four seals in every kind of light, added up. */
+const inLight = lit[0].ways.map(({ way }, k) => {
+  const all = lit.map(({ ways }) => ways[k]);
+  return { way, seals: all.reduce((n, { seals }) => n + seals, 0), whole: passed(all) };
+});
 
 export function SealPage() {
   const [own, setOwn] = useState(false);
@@ -55,16 +65,21 @@ export function SealPage() {
         </div>
       </section>
       <section className="wrap facts sealfacts">
+        <img className="lights" src={lights} width={1620} height={1080} loading="lazy" alt="One seal six times: under office lamps, a tube light, a window, the sun, a bulb and the phone's own lamp" />
+        <div>
+          <h2>One seal in six kinds of light</h2>
+          <p>Light is what fools a camera. In these pictures a computer followed every ray, from the lamp through the tape to the seeds and back. One phone learned each seal, and another phone checked it in another light.</p>
+          <Accepted rows={inLight} />
+        </div>
+      </section>
+      <section className="wrap facts sealfacts">
         <div>
           <h2>What it said to {measured.reduce((n, m) => n + m.seals, 0)} drawn seals</h2>
-          <table>
-            <thead><tr><th>What was shown</th><th>Accepted</th></tr></thead>
-            <tbody>{measured.map((m) => <tr key={m.way}><th>{m.way[0].toUpperCase() + m.way.slice(1)}</th><td>{(m.verdicts as { whole?: number }).whole ?? 0} of {m.seals}</td></tr>)}</tbody>
-          </table>
+          <Accepted rows={measured.map(({ way, seals, verdicts }) => ({ way, seals, whole: passed([{ verdicts }]) }))} />
         </div>
         <div>
           <h2>What it cannot do</h2>
-          <p>These pictures were drawn by a computer, with tilt, blur, shadows and shine. Real seeds and real phones still have to be tried.</p>
+          <p>A computer made all of these pictures, with tilt, blur, shadows and shine. Real seeds and real phones still have to be tried.</p>
           <p>Somebody could print the seeds on a sheet and raise it by a millimetre. The camera cannot tell, but a finger can, so the app asks people to feel the seeds before they sign.</p>
           <p>The key is no secret. Anyone who has seen the seal can make it again, so it says which seal this is. The person who takes the box checks that it is whole, because they pay if it is not.</p>
         </div>
@@ -72,6 +87,13 @@ export function SealPage() {
     </>
   );
 }
+
+const Accepted = ({ rows }: { rows: { way: string; seals: number; whole: number }[] }) => (
+  <table>
+    <thead><tr><th>What was shown</th><th>Accepted</th></tr></thead>
+    <tbody>{rows.map(({ way, seals, whole }) => <tr key={way}><th>{upper(way)}</th><td>{whole} of {seals}</td></tr>)}</tbody>
+  </table>
+);
 
 /** A seal drawn by the computer and photographed the way a phone would, with the real code reading it. */
 function Drawn() {

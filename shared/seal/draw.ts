@@ -140,7 +140,8 @@ export const after = (r: Dice, trick: Trick, seeds: Grain[]): Label =>
     : trick === "cut" ? cut(draw(seeds), 0.4, 0.05) : draw(trick === "other" ? scatter(r, "mustard") : seeds);
 
 export type Shot = {
-  width: number; height: number; fill: number; tilt: number; way: number; turn: number; blur: number; shake: number;
+  width: number; height: number; lens: number; // how far away the lens is, in widths of the picture
+  fill: number; tilt: number; way: number; turn: number; blur: number; shake: number;
   noise: number; slope: number; shadow: boolean; glare: number; light: number; barrel: number; crisp: number;
   sun: number; from: number; long: number; // how dark the shadows of the seeds are, where they point and how far they reach
   all?: boolean; // draw the table around the label as well, for people to look at
@@ -149,7 +150,7 @@ export type Shot = {
 /** How somebody holds the phone, from 0 for a careful hand in good light to 1 for a bad picture. */
 export function pose(r: Dice, hard: number, more: Partial<Shot> = {}): Shot {
   return {
-    width: 1280, height: 720, fill: between(r, 0.5 - 0.12 * hard, 0.78), tilt: between(r, 2, 10 + 22 * hard), way: between(r, 0, 360),
+    width: 1280, height: 720, lens: between(r, 0.74, 0.88), fill: between(r, 0.5 - 0.12 * hard, 0.78), tilt: between(r, 2, 10 + 22 * hard), way: between(r, 0, 360),
     turn: ((r() * 4) | 0) * 90 + between(r, -12 - 33 * hard, 12 + 33 * hard), blur: between(r, 0.6, 1 + 1.6 * hard),
     shake: between(r, 0, 1 + 4 * hard), noise: between(r, 1.5, 3 + 6 * hard), slope: between(r, 0, 0.15 + 0.4 * hard),
     shadow: r() < 0.5 * hard, glare: r() < 0.3 + 0.5 * hard ? between(r, 0.03, 0.07 + 0.13 * hard) : 0,
@@ -167,7 +168,7 @@ export const sweep = (r: Dice, hard: number, frames: number, lean = 22): Shot[] 
     const s = Math.sin(start + (k * 2 * Math.PI) / 9);
     return pose(r, hard, {
       fill: base.fill * between(r, 0.95, 1.05), turn: base.turn + between(r, -4, 4), light: base.light, slope: base.slope,
-      sun: base.sun, from: base.from, long: base.long,
+      lens: base.lens, sun: base.sun, from: base.from, long: base.long,
       tilt: Math.abs(s) * lean + between(r, 0, 3), way: way + (s < 0 ? 180 : 0) + between(r, -12, 12),
     });
   });
@@ -184,7 +185,7 @@ function inverse(m: Matrix): Matrix {
 
 export function photograph(label: Label, s: Shot, r: Dice): Gray {
   const { width, height } = s;
-  const f = Math.max(width, height) * between(r, 0.74, 0.88); // no two phones have quite the same lens
+  const f = Math.max(width, height) * s.lens;
   const [spin, lean, way] = [s.turn, s.tilt, s.way].map((d) => (d * Math.PI) / 180);
   const [c, k, x, y] = [Math.cos(lean), Math.sin(lean), Math.cos(way), Math.sin(way)];
   const leaned = [c + x * x * (1 - c), x * y * (1 - c), y * k, x * y * (1 - c), c + y * y * (1 - c), -x * k, -y * k, x * k, c];

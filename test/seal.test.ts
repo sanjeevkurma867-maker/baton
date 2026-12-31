@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { draw, photograph, pose, scatter } from "../shared/seal/draw.ts";
-import { findFrame, project, viewOf } from "../shared/seal/find.ts";
+import { findFrame, leanOf, Lens, project, viewOf, type Corners } from "../shared/seal/find.ts";
 import { Heights, MM } from "../shared/seal/measure.ts";
 import { make, sealed } from "./seals.ts";
 
@@ -29,15 +29,42 @@ test("a whole seal gives the same key, in good light and in bad", () => {
   }
 });
 
+/** Where a camera sees the square when it leans over by `lean`, through a lens this many pixels away. */
+const [width, height] = [1080, 1080];
+const seenFrom = (lens: number, lean: number, way: number): { corners: Corners } => {
+  const [c, k, x, y, far] = [Math.cos(lean), Math.sin(lean), Math.cos(way), Math.sin(way), lens / (0.4 * height)];
+  const corner = (u: number, v: number) => {
+    const [a, b] = [u - 0.5, v - 0.5];
+    const deep = far - y * k * a + x * k * b;
+    return {
+      x: width / 2 + (lens * ((c + x * x * (1 - c)) * a + x * y * (1 - c) * b)) / deep + (r() - 0.5) * 0.3,
+      y: height / 2 + (lens * (x * y * (1 - c) * a + (c + y * y * (1 - c)) * b)) / deep + (r() - 0.5) * 0.3,
+    };
+  };
+  return { corners: [corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1)] };
+};
+
+test("the square tells the phone which lens it films with", () => {
+  for (const real of [500, 1500, 3000]) {
+    const lens = new Lens();
+    const before = lens.of({ width, height, lens: 1536 });
+    for (let k = 0; k < 12; k++) lens.add(seenFrom(real, 0.35 * Math.sin(k), 0.4), { width, height, lens: 1536 });
+    assert.equal(before, 1536, "at first it takes the usual one for granted");
+    assert.ok(Math.abs(lens.of({ width, height, lens: 1536 }) / real - 1) < 0.08, `${real} pixels`);
+  }
+});
+
 test("somebody who films for a minute does not slow the phone down", () => {
-  const heights = new Heights();
-  const lean = (k: number) => ({ x: 0.3 * Math.sin(k / 9), y: 0.05 * Math.cos(k / 5) });
+  const lens = new Lens();
+  const heights = new Heights(lens);
   const slip = () => (r() - 0.5) * 0.04 * MM;
   const began = performance.now();
   for (let k = 0; k < 1000; k++) {
-    const { x, y } = lean(k);
+    const frame = seenFrom(1200, 0.35 * Math.sin(k / 9), 0.4 + 0.2 * Math.cos(k / 5));
+    const lean = leanOf(viewOf(frame, { width, height, lens: 1200 }));
+    lens.add(frame, { width, height });
     // One picture in five is spoiled by a reflection.
-    heights.add({ x, y }, k % 5 ? { x: x * 0.9 * MM + slip(), y: y * 0.9 * MM + slip() } : { x: r() * MM, y: r() * MM });
+    heights.add(frame, { width, height }, 0, k % 5 ? { x: lean.x * 0.9 * MM + slip(), y: lean.y * 0.9 * MM + slip() } : { x: r() * MM, y: r() * MM });
     if (k > 20) assert.ok(Math.abs(heights.value!.mm - 0.9) < 3 * 0.05, "and the height stays right");
   }
   assert.equal(heights.count, 1000);

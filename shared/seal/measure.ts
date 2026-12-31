@@ -1,11 +1,14 @@
 // Two things that a phone can only measure by moving: how high the seeds stand above the paper, and
 // whether a cut runs through the printed lines.
-import { LABEL, POINTS, type Frame, type Pt } from "./find.ts";
+import { LABEL, leanOf, POINTS, viewOf, type Corners, type Frame, type Gray, type Lens, type Pt } from "./find.ts";
+import { turnBack } from "./flat.ts";
 
 /** One millimetre on the label, in sides of the printed square. */
 export const MM = 1 / LABEL.side;
 
 export type Height = { mm: number; off: number };
+/** One picture: where the square is in it, and how far the seeds are from where they started. */
+type Shown = { corners: Corners; width: number; height: number; lens?: number; turn: number; move: Pt };
 type Seen = { lean: Pt; move: Pt };
 
 /** Somebody may film for a long time, and a phone has to keep up. */
@@ -13,21 +16,28 @@ export const ENOUGH_TO_KEEP = 24;
 
 /** Seeds move against the paper as the camera leans over, by their height times the lean. */
 export class Heights {
-  private seen: Seen[] = [];
+  private shown: Shown[] = [];
   count = 0; // all the pictures so far, also the ones it no longer needs
+  private lens: Lens;
+  constructor(lens: Lens) { this.lens = lens; }
 
-  add(lean: Pt, move: Pt) {
+  add({ corners }: Pick<Frame, "corners">, { width, height, lens }: Omit<Gray, "data">, turn: number, move: Pt) {
     this.count++;
-    if (this.seen.length < ENOUGH_TO_KEEP) return void this.seen.push({ lean, move });
+    const one: Shown = { corners, width, height, lens, turn, move };
+    if (this.shown.length < ENOUGH_TO_KEEP) return void this.shown.push(one);
     // The new picture takes the place of the one from the most similar side, so all the others stay.
-    const far = this.seen.map((s) => Math.hypot(s.lean.x - lean.x, s.lean.y - lean.y));
-    this.seen[far.indexOf(Math.min(...far))] = { lean, move };
+    const lean = this.leanIn(one);
+    const far = this.shown.map((s) => this.leanIn(s)).map((l) => Math.hypot(l.x - lean.x, l.y - lean.y));
+    this.shown[far.indexOf(Math.min(...far))] = one;
   }
+
+  /** Worked out again each time, because the phone gets to know its lens better with every picture. */
+  private leanIn = (s: Shown) => turnBack(leanOf(viewOf(s, { ...s, lens: this.lens.of(s) })), s.turn);
 
   /** The height in millimetres and how far off it may be. Null until the phone has moved enough. */
   get value(): Height | null {
-    const all = this.seen;
-    if (all.length < 5) return null;
+    if (this.shown.length < 5) return null;
+    const all = this.shown.map((s): Seen => ({ lean: this.leanIn(s), move: s.move }));
     // A shadow or a reflection can spoil a picture. So first find the height that most pictures agree on.
     const miss = ({ lean, move }: Seen, tall: number, x: number, y: number) => Math.hypot(move.x - tall * lean.x - x, move.y - tall * lean.y - y);
     let [least, good] = [Infinity, all];
