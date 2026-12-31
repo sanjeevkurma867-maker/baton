@@ -25,7 +25,7 @@ const css = `
   .card.on, .code.on { display: grid; }
   .card { gap: 22px; background: radial-gradient(70% 90% at 78% 20%, #1a6650 0, #0a3a2d00 72%), #0a3a2d; }
   .card svg { width: 190px; transform: rotate(-22deg); margin-bottom: 26px; overflow: visible; }
-  .card b { font-size: 66px; font-weight: 700; letter-spacing: -0.028em; line-height: 1; max-width: 8.7em; }
+  .card b { font-size: 66px; font-weight: 700; letter-spacing: -0.028em; line-height: 1; max-width: 8.7em; text-wrap: balance; }
   .card p { position: relative; color: #d5e5dd; }
   .card img { position: absolute; right: -26px; top: 22px; width: 590px; }
   .code { padding: 0 60px; background: #062a20; }
@@ -97,8 +97,8 @@ export const overlay = `(() => {
         if (Math.abs(to - from) > 1) ring.classList.remove("on");
         if (Math.abs(to - from) > 1) await glide(450 + Math.abs(to - from) * 0.45, (t) => scrollTo(0, from + (to - from) * t));
       },
-      ring: (r) => {
-        if (r) Object.assign(ring.style, { left: r.x - 10 + "px", top: r.y - 10 + "px", width: r.width + 20 + "px", height: r.height + 20 + "px" });
+      ring: (r, room) => {
+        if (r) Object.assign(ring.style, { left: r.x - 10 + "px", top: r.y - room + "px", width: r.width + 20 + "px", height: r.height + 2 * room + "px" });
         ring.classList.toggle("on", !!r);
       },
       /** Lines of code, each a list of words and what kind they are. */

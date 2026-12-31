@@ -159,10 +159,10 @@ export class Camera {
     await this.page.run("film.press(false)");
   }
 
-  /** Puts a ring around something, or takes it away. */
-  async ring(what?: string) {
+  /** Puts a ring around something, or takes it away. `room` is how far it stays away above and below, because rows lie close together. */
+  async ring(what?: string, room = 10) {
     const r = what && await this.inView(what);
-    await this.page.run(`film.ring(${js(r || null)})`);
+    await this.page.run(`film.ring(${js(r || null)}, ${room})`);
   }
 
   /** Shows a function from a file, word for word. */

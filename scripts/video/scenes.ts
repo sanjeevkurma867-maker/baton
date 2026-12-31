@@ -59,7 +59,7 @@ const rule: Scene = async (cam, { url }) => {
   await go(cam, "/how");
   await cam.see("Three signatures");
   await pause(500);
-  const signs = (n: number) => () => cam.ring(`.slip li:nth-child(${n})`);
+  const signs = (n: number) => () => cam.ring(`.slip li:nth-child(${n})`, 4);
   await cam.say("3.2", [[0.22, signs(1)], [0.42, signs(2)], [0.72, signs(3)]]);
   await cam.ring();
 };
@@ -144,7 +144,7 @@ const swap: Scene = async (cam, { url, live, skip }) => {
     await cam.see("The contract asks who has it", 90);
     await cam.scroll(".crumb", 0);
   });
-  const receipt = (n: number) => () => cam.ring(`.seen li:nth-child(${n})`);
+  const receipt = (n: number) => () => cam.ring(`.seen li:nth-child(${n})`, 1);
   await cam.say("5.5", [[0.46, receipt(1)], [0.64, receipt(2)], [0.83, receipt(3)]]);
   await cam.ring();
   // High enough for the answers, which appear below the buttons.
@@ -185,7 +185,7 @@ const back: Scene = async (cam, { url, live, skip }) => {
       await cam.see("The contract asks who has it", 150);
       await cam.scroll(".crumb", 0);
     });
-    await cam.ring(".seen li:last-child");
+    await cam.ring(".seen li:last-child", 1);
   }]]);
   await cam.ring();
   await cam.press("Wait for the deadline", live ? 40 : 10);
@@ -204,8 +204,8 @@ const parts: Scene = async (cam, { url }) => {
   await cam.see("How the parts fit together");
   await cam.scroll(".parts", -26);
   await cam.roll();
-  await cam.say("7.1", [[0.2, () => cam.ring(".hands, .free")]]);
-  await cam.say("7.2", [[0, () => cam.ring(".way.relay p")]]);
+  await cam.say("7.1", [[0.2, () => cam.ring(".hands, .free", 5)]]);
+  await cam.say("7.2", [[0, () => cam.ring(".way.relay p", 5)]]);
   await cam.say("7.3", [[0, () => cam.ring(".onchain")]]);
   await cam.ring();
   await cam.code("contracts/src/Baton.sol", "_checkSignatures");
@@ -214,13 +214,13 @@ const parts: Scene = async (cam, { url }) => {
   await cam.say("7.5", [[0, () => cam.press("Our relay")]]);
   await cam.say("7.6", [[0.1, () => cam.press("The contract")]]);
   await cam.scroll(".facts", 0);
-  await cam.say("7.7", [[0, () => cam.ring(".facts .sum")]]);
+  await cam.say("7.7", [[0, () => cam.ring(".facts .sum", 2)]]);
   await cam.ring();
   await cam.scroll(".everybody", -40);
   await cam.say("7.8");
-  await cam.say("7.9", [[0, () => cam.ring(".everybody > div:first-child > p:nth-of-type(1)")]]);
+  await cam.say("7.9", [[0, () => cam.ring(".everybody > div:first-child > p:nth-of-type(1)", 6)]]);
   await cam.scroll(".everybody .numbers", 14);
-  await cam.say("7.10", [[0, () => cam.ring(".everybody > div:first-child > p:nth-of-type(3)")]]);
+  await cam.say("7.10", [[0, () => cam.ring(".everybody > div:first-child > p:nth-of-type(3)", 6)]]);
   await cam.ring();
 };
 

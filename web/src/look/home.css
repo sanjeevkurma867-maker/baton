@@ -48,12 +48,13 @@
 .cheat h3 { padding: 8px 4px 2px; font-size: 21px; }
 .cheat.wide { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding-top: 14px; }
 .cheat a:not([class]) {
-  color: inherit; font-weight: 400; position: relative; display: grid; gap: 3px; align-content: start; min-height: 92px; padding: 15px 44px 17px 18px; background: var(--card); text-decoration: none; border-radius: 15px;
+  color: inherit; font-weight: 400; position: relative; display: grid; gap: 3px; align-content: start; min-height: 80px; padding: 15px 44px 17px 18px; background: var(--card); text-decoration: none; border-radius: 15px;
   box-shadow: var(--shade); transition: translate 0.2s var(--quick), box-shadow 0.2s, background 0.2s;
 }
 .cheat a :is(b, span) { text-wrap: balance; }
 .cheat a b { font-size: 17.5px; line-height: 1.22; }
-.cheat a span { font-size: 15.5px; line-height: 1.35; color: var(--soft); }
+/* Only the first line has to leave room for the arrow. */
+.cheat a span { font-size: 15.5px; line-height: 1.35; color: var(--soft); margin-right: -26px; }
 .cheat a .icon { position: absolute; right: 16px; top: 17px; color: var(--line-strong); transition: color 0.2s, translate 0.2s var(--quick); }
 .cheat a:hover, .cheat a:focus-visible { translate: 0 -3px; box-shadow: var(--shade-up); }
 .cheat a:hover .icon, .cheat a:focus-visible .icon { color: var(--leaf); translate: 4px 0; }
@@ -148,6 +149,7 @@
   .walker { transform: translateX(calc(var(--at) * 25cqw + 7cqw)); bottom: -4px; }
   .cheat.wide { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .cheat a:not([class]) { min-height: 0; padding: 13px 34px 14px 15px; }
+  .cheat a span { margin-right: -19px; }
   .cheat a .icon { right: 11px; top: 15px; width: 17px; }
   .rule .text { padding-bottom: 0; }
   .rule img { width: 100%; max-width: 100%; margin-block: -30px -30px; }
