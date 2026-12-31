@@ -3,13 +3,14 @@ import { createWalletClient, custom, type Address, type EIP1193Provider, type He
 import { toAccount } from "viem/accounts";
 import { chainOf } from "../../../shared/chain.ts";
 import { asOne, type Call, type Net } from "../../../shared/protocol.ts";
+import { oops } from "../words.ts";
 
 const provider = () => (globalThis as { ethereum?: EIP1193Provider }).ethereum;
 export const hasWallet = () => !!provider();
 
 function open(net: Net, account?: Address) {
   const wallet = provider();
-  if (!wallet) throw new Error("No wallet was found in this browser.");
+  if (!wallet) throw oops("No wallet was found in this browser.");
   const rpcUrl = net.rpcUrl.startsWith("/") ? location.origin + net.rpcUrl : net.rpcUrl;
   return createWalletClient({ account, chain: chainOf({ ...net, rpcUrl }), transport: custom(wallet) });
 }
@@ -42,7 +43,7 @@ export function walletAccount(net: Net, address: Address): LocalAccount {
 
 export async function connect(net: Net): Promise<LocalAccount> {
   const [address] = await open(net).requestAddresses();
-  if (!address) throw new Error("The wallet did not share an account.");
+  if (!address) throw oops("The wallet did not share an account.");
   await onNetwork(net);
   return walletAccount(net, address);
 }
@@ -50,7 +51,7 @@ export async function connect(net: Net): Promise<LocalAccount> {
 /** Sends signed calls straight to the contract. That is all the relay does for everyone else. */
 export const fromWallet = (net: Net) => async (list: Call[]): Promise<Hex> => {
   const [account] = await open(net).requestAddresses();
-  if (!account) throw new Error("The wallet did not share an account.");
+  if (!account) throw oops("The wallet did not share an account.");
   await onNetwork(net);
   return open(net, account).sendTransaction(asOne(net, list) as never);
 };

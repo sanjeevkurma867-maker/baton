@@ -1,5 +1,6 @@
 // A private chain, the contracts and the relay, on ports of their own.
 import { spawn } from "node:child_process";
+import type { Server } from "node:http";
 import { serve } from "@hono/node-server";
 import { createPublicClient, http, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
@@ -13,6 +14,10 @@ const KEY: Hex = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2
 
 /** Jumps the test chain forward instead of waiting. The contract only ever sees block time. */
 class FastChain extends Chain {
+  constructor(net: Net) {
+    super(net);
+    Object.assign(this.client, { pollingInterval: 30 }); // blocks come at once here
+  }
   async until(time: number): Promise<void> {
     if ((await this.now()) >= time) return;
     await this.client.request({ method: "evm_setNextBlockTimestamp", params: [time] } as never);
@@ -44,7 +49,7 @@ export async function setup(port: number, { pages = false } = {}) {
     addLocalChain(app, rpc);
     addPages(app, publicNet);
   }
-  const server = serve({ fetch: app.fetch, port: port + 1 });
+  let server = serve({ fetch: app.fetch, port: port + 1 });
   const url = `http://127.0.0.1:${port + 1}`;
   const relay = async (list: Call[]): Promise<Hex> => {
     const res = await fetch(`${url}/api/relay`, { method: "POST", body: JSON.stringify({ calls: list }) });
@@ -54,8 +59,16 @@ export async function setup(port: number, { pages = false } = {}) {
   };
   return {
     net, url, relay, lines, watch: () => watch(true), chain: new FastChain(net),
+    /** Cuts everyone off: no website, no mailbox, no relay and no chain. */
+    dark: async () => {
+      const closed = new Promise((ok) => server.close(ok));
+      (server as Server).closeAllConnections();
+      await closed;
+    },
+    light: () => new Promise<void>((ok) => { server = serve({ fetch: app.fetch, port: port + 1 }, () => ok()); }),
     stop: () => {
       server.close();
+      (server as Server).closeAllConnections(); // phones keep a question open for twenty seconds
       anvil.kill();
     },
   };

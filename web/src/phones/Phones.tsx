@@ -1,52 +1,27 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { explain, type Chain } from "../../../shared/chain.ts";
 import { CONTENTS, NO_HASH } from "../../../shared/protocol.ts";
-import { relay, rooms, where } from "../api.ts";
+import { rooms, where } from "../api.ts";
 import { BatonArt, Tick } from "../marks.tsx";
 import { Moves, NAMES, Scene, Trail } from "../Play.tsx";
 import type { Cover, Money, Place } from "../story/world.ts";
-import { readCase, type Loaded } from "../verdict.ts";
+import { tell } from "../words.ts";
 import { Code } from "./Code.tsx";
 import { linkTo, loadTable, saveTable, type Table } from "./device.ts";
-import { lockFor, newSecret } from "./lock.ts";
+import { Host } from "./host.ts";
+import { newSecret } from "./lock.ts";
+import { Shot } from "./parts.tsx";
 import { Phone } from "./Phone.tsx";
-import { Host, isLate, newSeed, Room, ROLES } from "./room.ts";
+import { isLate } from "./player.ts";
+import { newSeed, ROLES, type Room } from "./room.ts";
+import { openRoom, useRoom, useSeconds, useVerdict } from "./useRoom.ts";
 
 export function Phones({ chain, route }: { chain: Chain; route: string[] }) {
   const [page, id, what, seed] = route;
   if (page === "p" && id) return <Phone key={id} chain={chain} id={id} seed={what === "s" ? seed : undefined} />;
   return <TableTop chain={chain} />;
-}
-
-export const useRoom = (room: Room) => useSyncExternalStore(room.subscribe, room.snapshot);
-
-export function openRoom(chain: Chain, link: string) {
-  const [id, secret = ""] = link.split(".");
-  return new Room(chain, {
-    say: (kind, body) => rooms.say(id, kind, body),
-    listen: (after, signal) => rooms.listen(id, after, signal),
-  }, relay, lockFor(id, secret));
-}
-
-/** Countdowns should move every second, even when nothing else changes. */
-export function useSeconds() {
-  const [, beat] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => beat((n) => n + 1), 1000);
-    return () => clearInterval(timer);
-  }, []);
-}
-
-/** Once an order is closed, what the chain says about it. */
-export function useVerdict({ chain, id, openBlock, order }: Room): Loaded | null {
-  const [end, setEnd] = useState<Loaded | null>(null);
-  const closed = order?.state === "Closed";
-  useEffect(() => {
-    if (closed && id && openBlock) readCase(chain, id, openBlock).then(setEnd, () => {});
-  }, [chain, id, openBlock, closed]);
-  return end;
 }
 
 const key = privateKeyToAccount;
@@ -93,7 +68,7 @@ function TableTop({ chain }: { chain: Chain }) {
         {failed && <p className="oops">{failed}</p>}
       </div>
       <ul className="needs">
-        <li><b>One or more phones</b><span>One phone can play more than one person.</span></li>
+        <li><b>One or more phones</b><span>They speak English, Telugu and Hindi. One phone can play more than one person.</span></li>
         <li><b>A box</b><span>Anything that can be closed with a sticker.</span></li>
         <li><b>A printed label, mustard seeds and clear tape</b><span><a href="#/label">Print the label</a>. Without them, a printed code can stand in for the seal.</span></li>
       </ul>
@@ -126,37 +101,40 @@ function Watching({ chain, table, clear }: { chain: Chain; table: Table; clear: 
       clearInterval(timer);
     };
   }, [room, host]);
-  const beat = `${room.order?.state}${room.order?.stage}${room.log.length}`;
+  const beat = `${room.onchain?.state}${room.onchain?.stage}${room.log.length}`;
   useEffect(() => {
     room.money().then((m) => m && setPurse(m), () => {});
   }, [room, beat]);
 
-  const { order } = room;
+  const { order, terms, due } = room;
+  const cash = !!terms?.cash;
   const missing = ROLES.filter((r) => !room.people[r]);
   const inCase = order?.stage === "Baton";
   const blamed = inCase ? room.roleOf(order.holder) : room.closer;
   const left = order ? Math.max(0, order.respondBy - room.now()) : 0;
 
-  let title = "Scan this with each phone";
-  let body = "Then choose who that phone is. One phone can be more than one person.";
-  if (room.closed) [title, body] = ["This table has been cleared", "Start again to get a new one."];
-  else if (missing.length === 0 && !room.terms) [title, body] = ["The seller is packing the box", "The seller's phone asks for the item, its weight and the seal."];
-  else if (room.terms && !room.booked) [title, body] = ["The carriers are looking at the job", "Each one has to lock ₹20,000 before the buyer can pay."];
-  else if (room.booked && (!order || order.state === "None")) [title, body] = ["The buyer can pay now", "The seller and both carriers have signed."];
-  else if (order?.stage === "Panel") {
-    title = "The panel decides";
-    body = room.asker === "buyer"
-      ? "The buyer opened the box alone, so no receipt can settle it. You are the reviewers."
-      : `The ${room.asker} says this is not their fault, and no receipt can settle it. You are the reviewers.`;
-  }
-  else if (blamed && room.closer) [title, body] = ["The wrong item under a whole seal", `The ${blamed} closed this box, so the ${blamed} has to answer for it${inCase ? ` within ${left} s` : ""}.`];
-  else if (blamed) [title, body] = [`The contract asks the ${blamed} who took the box`, `The ${blamed} has ${left} s to show a receipt. Without one, the ${blamed} is responsible.`];
-  else if (order?.state === "Closed") [title, body] = [end?.verdict ?? "The contract has paid everyone", end?.money ?? "Reading the result from the blockchain."];
-  else if (order?.state === "Delivered") [title, body] = ["The buyer has it", room.wantsReturn ? "The buyer wants to send it back. The courier has to check it and sign." : "The return window is open."];
-  else if (order) {
-    title = room.next ? `The ${room.holder} is responsible` : "The seller has the box back";
-    body = !room.next ? "The seller can refund the buyer now. If not, the contract does it when the time runs out." : isLate(room) ? "The time has run out. Any phone can ask the contract who has the box." : `Until the ${room.next} signs for the box.`;
-  }
+  const [title, body] = ((): [string, string] => {
+    if (room.closed) return ["This table has been cleared", "Start again to get a new one."];
+    if (missing.length) return ["Scan this with each phone", "Then choose who that phone is. One phone can be more than one person."];
+    if (!terms) return ["The seller is packing the box", "The seller's phone asks for the item, its weight and the seal."];
+    if (!room.booked) return ["The carriers are looking at the job", `Each one has to lock ₹20,000 before the buyer can ${cash ? "order it" : "pay"}.`];
+    if (!order || order.state === "None") return [cash ? "The buyer can order it now" : "The buyer can pay now", "The seller and both carriers have signed."];
+    if (order.stage === "Panel") {
+      return ["The panel decides", room.asker === "buyer"
+        ? "The buyer opened the box alone, so no receipt can settle it. You are the reviewers."
+        : `The ${room.asker} says this is not their fault, and no receipt can settle it. You are the reviewers.`];
+    }
+    if (blamed && room.closer) return ["The wrong item under a whole seal", `The ${blamed} closed this box, so the ${blamed} has to answer for it${inCase ? ` within ${left} s` : ""}.`];
+    if (blamed) return [`The contract asks the ${blamed} who took the box`, `The ${blamed} has ${left} s to show a receipt. Without one, the ${blamed} is responsible.`];
+    if (order.state === "Closed" && !due) return end ? [tell("en", end.verdict), end.money.map((l) => tell("en", l)).join(" ")] : ["The contract has paid everyone", "Reading the result from the blockchain."];
+    if (order.state === "Closed") return ["The seller has the box back", "Everyone signed, and the contract is about to know."];
+    if (order.state === "Delivered") {
+      return ["The buyer has it", room.wantsReturn ? "The buyer wants to send it back. The courier has to check it and sign."
+        : due ? "Both of them signed, and the contract is about to know." : "The return window is open."];
+    }
+    if (!room.next) return ["The seller has the box back", cash ? "The seller can end the order now. Nobody has paid anything." : "The seller can refund the buyer now. If not, the contract does it when the time runs out."];
+    return [`The ${room.holder} is responsible`, isLate(room) ? "The time has run out. Any phone can ask the contract who has the box." : `Until the ${room.next} signs for the box.`];
+  })();
 
   const opened = room.receipts.some((x) => x.h.contents !== CONTENTS.notOpened);
   const vote = async (who: Place) => {
@@ -171,7 +149,7 @@ function Watching({ chain, table, clear }: { chain: Chain; table: Table; clear: 
         <p>Real phones, real signatures, play money</p>
       </div>
       <Scene
-        step={room.terms ? {
+        step={terms ? {
           box: { at: room.holder, inside: "closed", seal: room.goingBack ? "new" : opened ? "broken" : "whole" },
           baton: order?.stage === "Panel" ? "panel" : order?.state === "Closed" ? null : blamed ?? room.holder,
         } : undefined}
@@ -202,15 +180,15 @@ function Watching({ chain, table, clear }: { chain: Chain; table: Table; clear: 
               </div>
             </>
           )}
-          {order?.state === "Closed" && room.id && <a className="go" href={`#/case/${room.id}/${room.openBlock}`}>Read this case from the blockchain</a>}
+          {order?.state === "Closed" && !due && room.id && <a className="go" href={`#/case/${room.id}/${room.openBlock}`}>Read this case from the blockchain</a>}
           {failed && !room.closed && <p className="oops">{failed}</p>}
         </div>
         <aside>
-          {room.terms && <Receipts room={room} blamed={blamed} />}
-          <Seals table={table} origin={origin} open={false} />
+          {terms && <Receipts room={room} blamed={blamed} />}
+          <Seals table={table} origin={origin} />
         </aside>
         <aside>
-          {purse && <Moves {...purse} />}
+          {purse && room.before && <Moves {...purse} before={room.before} notes={room.notesHeld} />}
           {!room.ready && (
             <div className="seen">
               <h3>People</h3>
@@ -230,15 +208,13 @@ function Watching({ chain, table, clear }: { chain: Chain; table: Table; clear: 
   );
 }
 
-/** Whom the reviewers may name. A buyer who gave a return back already has a signature for it. */
-function choices({ asker, order }: Room): [Place, string][] {
+/** Whom the reviewers may name. Someone who has paid nothing, or has given a return back, cannot lose anything. */
+function choices({ asker, order, terms }: Room): [Place, string][] {
   if (asker === "buyer") return [["seller", "The seller sent the wrong item"], ["buyer", "The buyer is not telling the truth"]];
   const names: Place[] = [asker!, "seller"];
-  if (order!.state === "Open") names.push("buyer");
+  if (order!.state === "Open" && !terms!.cash) names.push("buyer");
   return [...new Set(names)].map((who) => [who, `The ${who} is responsible`]);
 }
-
-export const Shot = ({ src, alt }: { src: string; alt: string }) => <img className="shot" src={src} alt={alt} />;
 
 function Receipts({ room, blamed }: { room: Room; blamed: Place | null }) {
   return (
@@ -253,7 +229,7 @@ function Receipts({ room, blamed }: { room: Room; blamed: Place | null }) {
           const wrong = x.h.contents === CONTENTS.wrong;
           return (
             <li key={x.h.at} className={wrong ? "gap" : undefined}>
-              <Tick ok={!wrong} /><span>{NAMES[from]} to {to}</span><b>{wrong ? "Wrong item" : time(x.h.at)}</b>
+              <Tick ok={!wrong} /><span>{NAMES[from]} to {to}{x.h.cash > 0n && ", with ₹20,000 in cash"}</span><b>{wrong ? "Wrong item" : time(x.h.at)}</b>
               {x.h.evidence !== NO_HASH && room.photos[x.h.evidence] && <Shot src={room.photos[x.h.evidence]} alt={`Photo the ${to} took`} />}
             </li>
           );
@@ -264,11 +240,11 @@ function Receipts({ room, blamed }: { room: Room; blamed: Place | null }) {
   );
 }
 
-function Seals({ table, origin, open }: { table: Table; origin: string; open: boolean }) {
+function Seals({ table, origin }: { table: Table; origin: string }) {
   const names = ["Code for the box", "Code for a return"];
   const text = (seed: Hex) => `${origin}/#/p/${linkTo(table)}/s/${seed.slice(2)}`;
   return (
-    <details className="seen seals" key={String(open)} open={open}>
+    <details className="seen seals">
       <summary>No seeds or tape?</summary>
       <p className="small">
         The best seal is a pinch of mustard seeds in <a href="#/label">a printed square</a>. These codes can stand in for it.

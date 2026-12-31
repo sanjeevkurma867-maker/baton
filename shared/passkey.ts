@@ -65,6 +65,34 @@ export function checkPasskey(factory: Address, who: Address, digest: Hex, signat
   );
 }
 
+const CHALLENGE = 43; // letters in the name of a digest
+
+/** The same signature without what the other phone can work out. Two phones with no internet show it as a code. */
+export function thin(signature: Hex, digest: Hex): Hex {
+  const end = size(signature);
+  if (end === 65) return signature;
+  const [r, s, at, type, data, client] = decodeAbiParameters(parts, sliceHex(signature, 0, end - 64));
+  const from = Number(at) + challenge(digest).indexOf(base64url(hexToBytes(digest)));
+  return concatHex([
+    r, s, sliceHex(signature, end - 64), toHex(Number(at), { size: 2 }), toHex(Number(type), { size: 2 }), toHex(size(data), { size: 1 }),
+    data, sliceHex(client, 0, from), sliceHex(client, from + CHALLENGE),
+  ]);
+}
+
+export function fat(short: Hex, digest: Hex): Hex {
+  if (size(short) === 65) return short;
+  const b = hexToBytes(short);
+  const word = (i: number) => toHex(b.slice(i, i + 32));
+  const [at, type, data] = [b[128] * 256 + b[129], b[130] * 256 + b[131], b.slice(133, 133 + b[132])];
+  const rest = ascii(b.slice(133 + b[132]));
+  const from = at + '"challenge":"'.length;
+  const client = rest.slice(0, from) + base64url(hexToBytes(digest)) + rest.slice(from);
+  return concatHex([
+    encodeAbiParameters(parts, [word(0), word(32), BigInt(at), BigInt(type), toHex(data), toHex(Uint8Array.from(client, (c) => c.charCodeAt(0)))]),
+    word(64), word(96),
+  ]);
+}
+
 /** Makes an account out of a key and a way to ask for a touch. */
 export function passkeyAccount(factory: Address, point: Point, ask: (digest: Hex) => Promise<Assertion>): Signer {
   const never = async (): Promise<never> => {

@@ -225,6 +225,7 @@ export function createApp({ net, publicNet, relayer, log = console.log }: Option
           done();
         };
         const timer = setTimeout(end, 20_000);
+        timer.unref(); // a server that is stopping need not wait for this
         room.waiting.add(end);
       });
     }

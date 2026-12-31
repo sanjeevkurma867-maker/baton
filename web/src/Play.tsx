@@ -302,18 +302,24 @@ function Seen({ world, step }: { world: World; step: Step }) {
   );
 }
 
-/** Where the money went, compared with the moment before the order. It always adds up to zero. */
-const before: Money = {
+/** What everyone in a story starts with. */
+const START: Money = {
   buyer: rupees(20_500), contract: 0n, seller: rupees(50_000), warehouse: rupees(50_000), courier: rupees(50_000), funder: rupees(20_000),
 };
 const purses: [keyof Money, string][] = [
   ["buyer", "Buyer"], ["contract", "Contract"], ["seller", "Seller"], ["warehouse", "Warehouse"], ["courier", "Courier"], ["funder", "Funder"],
 ];
 
-export function Moves({ money, cover }: { money: Money; cover: Cover }) {
-  const rows = purses.map(([k, name]) => ({
-    name, change: money[k] - before[k], locked: k === "warehouse" || k === "courier" ? cover[k] : 0n,
-  }));
+/** Where the money went, compared with the moment before the order. It always adds up to zero.
+ *  `notes` are banknotes, which only the receipts know about. */
+export function Moves({ money, cover, before = START, notes }: {
+  money: Money; cover: Cover; before?: Money; notes?: { buyer: bigint; courier: bigint };
+}) {
+  const rows = purses.flatMap(([k, name]) => {
+    const row = { name, change: money[k] - before[k], locked: k === "warehouse" || k === "courier" ? cover[k] : 0n };
+    const held = k === "buyer" || k === "courier" ? notes?.[k] : 0n;
+    return held ? [row, { name: `${name}, cash`, change: held, locked: 0n }] : [row];
+  });
   const panel = -rows.reduce((sum, r) => sum + r.change, 0n);
   if (panel) rows.push({ name: "Panel", change: panel, locked: 0n });
   return (

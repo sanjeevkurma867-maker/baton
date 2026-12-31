@@ -1,26 +1,16 @@
 // What the packer's phone says about a poor seal, and how wrong answers are repaired.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { copy, draw, scatter } from "../shared/seal/draw.ts";
 import { BITS, dice, repair, SUMS, sumsOf } from "../shared/seal/repair.ts";
-import { Maker, type Making } from "../shared/seal/seal.ts";
-import { copy, draw, photograph, scatter, sweep, type Label } from "../shared/seal/draw.ts";
+import { make } from "./seals.ts";
 
 const r = dice(2028);
 
-function make(of: Label): Making {
-  const maker = new Maker(r);
-  let made: Making = { step: "look" };
-  for (const s of sweep(r, 0.2, 30)) {
-    made = maker.add(photograph(of, s, r));
-    if (made.step === "done" || made.step === "stop") break;
-  }
-  return made;
-}
-
 test("tells the packer what is wrong with a poor seal", () => {
-  assert.deepEqual(make(draw(scatter(r, "mustard", 0.25))), { step: "stop", why: "few" });
-  assert.deepEqual(make(draw(scatter(r, "powder", 1.6))), { step: "stop", why: "flat" });
-  assert.deepEqual(make(copy(scatter(r, "mustard"))), { step: "stop", why: "flat" }, "nobody can seal a box with a photo");
+  assert.deepEqual(make(draw(scatter(r, "mustard", 0.25)), r), { step: "stop", why: "few" });
+  assert.deepEqual(make(draw(scatter(r, "powder", 1.6)), r), { step: "stop", why: "flat" });
+  assert.deepEqual(make(copy(scatter(r, "mustard")), r), { step: "stop", why: "flat" }, "nobody can seal a box with a photo");
 });
 
 test("repairs a few wrong answers, and never invents a wrong key", () => {

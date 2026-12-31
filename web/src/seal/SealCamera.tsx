@@ -2,17 +2,19 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Gray } from "../../../shared/seal/find.ts";
 import type { Sealed } from "../../../shared/seal/seal.ts";
 import { Session, type Sight, type Want, type Why } from "../../../shared/seal/session.ts";
+import { useWords } from "../useWords.ts";
+import type { Sentence } from "../words.ts";
 import { canWatch, film, watch, type Watching } from "./camera.ts";
 
 /** What went wrong, for the person who packs the box and for the person who takes it. */
-const PACKING: Record<Why, [string, string]> = {
+const PACKING: Record<Why, [Sentence, Sentence]> = {
   few: ["Add more seeds, or find better light", "About a hundred dark seeds is right. The phone could not see enough of them."],
   flat: ["These are too flat", "A photo is flat too, so nobody could tell them apart. Use mustard seeds or small round tea."],
   moved: ["Something moved", "Press the tape down so the seeds cannot roll, and start again."],
   cut: ["The label is not straight", "Press it flat across the opening, and start again."],
   other: ["It could not be read again", "Wipe the tape, find better light and start again."],
 };
-const TAKING: Record<Why, [string, string]> = {
+const TAKING: Record<Why, [Sentence, Sentence]> = {
   few: ["It could not be read", "Find better light and try again."],
   flat: ["This is a photo of the seal", "Real seeds stand up from the paper. These are flat, so somebody copied the seal."],
   moved: ["Some seeds have moved", "They are not where the packer left them. Somebody may have opened this box."],
@@ -21,7 +23,7 @@ const TAKING: Record<Why, [string, string]> = {
 };
 export const wordsFor = (why: Why, making: boolean) => (making ? PACKING : TAKING)[why];
 
-const SAY: Record<Exclude<Sight["step"], "stop">, string> = {
+const SAY: Record<Exclude<Sight["step"], "stop">, Sentence> = {
   look: "Hold the phone over the black square.",
   tilt: "Now tilt the phone slowly, left and right.",
   again: "Keep tilting. The phone checks that it can read the seal again.",
@@ -54,6 +56,7 @@ export const Finder = ({ sight, size, children }: { sight: Sight | null; size: n
 export function SealCamera({ want, done, refuse, cancel }: {
   want: Want[] | null; done: (s: Sealed) => void; refuse?: (why: Why) => void; cancel: () => void;
 }) {
+  const { t, known } = useWords();
   const video = useRef<HTMLVideoElement>(null);
   const [round, setRound] = useState(0);
   const [sight, setSight] = useState<Sight | null>(null);
@@ -89,7 +92,7 @@ export function SealCamera({ want, done, refuse, cancel }: {
       camera = c;
       if (gone) return c.stop();
       setLamp(() => c.light ?? null);
-    }, () => setFailed("The camera is not available. Allow it in your browser settings and try again."));
+    }, () => setFailed("The camera is not available. Allow it in your browser settings and try again." satisfies Sentence));
     return () => {
       gone = true;
       camera?.stop();
@@ -109,7 +112,7 @@ export function SealCamera({ want, done, refuse, cancel }: {
         ended = !more;
         return more;
       });
-      if (!ended) setFailed("The film is too short, or the seal is not all in it. Film it for about five seconds.");
+      if (!ended) setFailed("The film is too short, or the seal is not all in it. Film it for about five seconds." satisfies Sentence);
     } catch (e) {
       setFailed((e as Error).message);
     }
@@ -121,26 +124,26 @@ export function SealCamera({ want, done, refuse, cancel }: {
       <Finder sight={sight} size={size}><video ref={video} playsInline muted /></Finder>
       {stop ? (
         <>
-          <h2 className="oops">{stop[0]}</h2>
-          <p>{stop[1]}</p>
-          <button className="go quiet" onClick={() => setRound(round + 1)}>Look again</button>
-          {refuse && <button className="go" onClick={() => refuse(sight!.why!)}>Do not accept the box</button>}
+          <h2 className="oops">{t(stop[0])}</h2>
+          <p>{t(stop[1])}</p>
+          <button className="go quiet" onClick={() => setRound(round + 1)}>{t("Look again")}</button>
+          {refuse && <button className="go" onClick={() => refuse(sight!.why!)}>{t("Do not accept")}</button>}
         </>
-      ) : failed ? <p className="oops">{failed}</p> : live || sight ? (
-        <p className="say" aria-live="polite">{SAY[(sight?.step ?? "look") as keyof typeof SAY]}</p>
+      ) : failed ? <p className="oops">{known(failed)}</p> : live || sight ? (
+        <p className="say" aria-live="polite">{t(SAY[(sight?.step ?? "look") as keyof typeof SAY])}</p>
       ) : (
-        <p>Film the seal for about five seconds, and tilt the phone slowly from side to side while you do.</p>
+        <p>{t("Film the seal for about five seconds, and tilt the phone slowly from side to side while you do.")}</p>
       )}
       {!live && !stop && (
         <label className="pick">
-          <input type="file" accept="video/*" capture="environment" onChange={(e) => read(e.target.files?.[0])} />Film the seal
+          <input type="file" accept="video/*" capture="environment" onChange={(e) => read(e.target.files?.[0])} />{t("Film the seal")}
         </label>
       )}
       {lamp && !stop && (
-        <button className="linkish" onClick={() => { lamp(!lit); setLit(!lit); }}>{lit ? "Turn the light off" : "Turn the light on"}</button>
+        <button className="linkish" onClick={() => { lamp(!lit); setLit(!lit); }}>{t(lit ? "Turn the light off" : "Turn the light on")}</button>
       )}
-      {failed && live && <button className="go quiet" onClick={() => setRound(round + 1)}>Try again</button>}
-      <button className="linkish" onClick={cancel}>Go back</button>
+      {failed && live && <button className="go quiet" onClick={() => setRound(round + 1)}>{t("Try again")}</button>}
+      <button className="linkish" onClick={cancel}>{t("Go back")}</button>
     </div>
   );
 }

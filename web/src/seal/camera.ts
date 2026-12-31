@@ -1,7 +1,9 @@
 // Pictures of a seal, from the live camera or from a short film.
 import { lensOf, type Gray } from "../../../shared/seal/find.ts";
+import { oops } from "../words.ts";
 
-/** Browsers only lend the camera to pages served over https, and to pages on this very device. */
+/** Browsers only lend the camera to pages served over https, and to pages on this very device. The
+ *  phone's own camera app works everywhere. */
 export const canWatch = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
 
 const board = () => document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
@@ -51,7 +53,7 @@ export async function film(file: Blob, video: HTMLVideoElement, see: (img: Gray)
   const url = URL.createObjectURL(file);
   const once = (what: string) => new Promise<void>((ok, no) => {
     video.addEventListener(what, () => ok(), { once: true });
-    video.addEventListener("error", () => no(new Error("That film could not be read. Try another one.")), { once: true });
+    video.addEventListener("error", () => no(oops("That film could not be read. Try another one.")), { once: true });
   });
   try {
     video.srcObject = null;

@@ -61,21 +61,37 @@ export class Browser {
   }
 
   /** A new device: pages that share nothing with the pages of another one. */
-  async device(url: string): Promise<Page> {
+  async device(url: string, { finger = false, lang = "en-IN", script = "" } = {}): Promise<Page> {
     const { browserContextId } = await this.ask<{ browserContextId: string }>("Target.createBrowserContext");
-    const { targetId } = await this.ask<{ targetId: string }>("Target.createTarget", { url: "about:blank", browserContextId, width: 420, height: 860 });
-    const { sessionId } = await this.ask<{ sessionId: string }>("Target.attachToTarget", { targetId, flatten: true });
-    const page = new Page(this, sessionId);
-    await page.ask("Page.enable");
-    await page.ask("Runtime.enable");
-    await page.ask("Network.enable");
+    const page = await this.tab("about:blank", browserContextId);
+    await page.ask("Emulation.setLocaleOverride", { locale: lang });
+    await page.ask("Emulation.setUserAgentOverride", { userAgent: "Chrome", acceptLanguage: lang });
+    if (finger) {
+      await page.ask("WebAuthn.addVirtualAuthenticator", { options: {
+        protocol: "ctap2", transport: "internal", hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true,
+      } });
+    }
+    if (script) await page.ask("Page.addScriptToEvaluateOnNewDocument", { source: script });
     await page.ask("Page.navigate", { url });
+    return page;
+  }
+
+  /** Another tab on the same device. */
+  async tab(url: string, browserContextId: string): Promise<Page> {
+    const { targetId } = await this.ask<{ targetId: string }>("Target.createTarget", { url: "about:blank", browserContextId });
+    const { sessionId } = await this.ask<{ sessionId: string }>("Target.attachToTarget", { targetId, flatten: true });
+    const page = new Page(this, sessionId, browserContextId);
+    for (const part of ["Page", "Runtime", "Network"]) await page.ask(`${part}.enable`);
+    // The page must never reach a real fingerprint reader on this computer.
+    await page.ask("WebAuthn.enable");
+    await page.ask("Emulation.setDeviceMetricsOverride", { width: 420, height: 860, deviceScaleFactor: 2, mobile: false });
+    if (url !== "about:blank") await page.ask("Page.navigate", { url });
     return page;
   }
 
   stop() {
     this.socket?.close();
-    this.child.kill();
+    this.child.kill("SIGKILL"); // it has nothing worth saving, and a polite goodbye takes seconds
     this.child.once("exit", () => rmSync(this.home, { recursive: true, force: true, maxRetries: 5 }));
   }
 }
@@ -83,7 +99,12 @@ export class Browser {
 export class Page {
   private readonly browser: Browser;
   private readonly session: string;
-  constructor(browser: Browser, session: string) { this.browser = browser; this.session = session; }
+  readonly device: string;
+  constructor(browser: Browser, session: string, device: string) {
+    this.browser = browser;
+    this.session = session;
+    this.device = device;
+  }
   ask = <T = Record<string, unknown>>(method: string, params: object = {}) => this.browser.ask<T>(method, params, this.session);
 
   async run<T>(code: string): Promise<T> {
@@ -95,7 +116,7 @@ export class Page {
   text = () => this.run<string>("document.body.innerText");
 
   /** Waits for some words to show up on the page. */
-  async see(words: string | RegExp, seconds = 20): Promise<string> {
+  async see(words: string | RegExp, seconds = 10): Promise<string> {
     for (const end = Date.now() + seconds * 1000; ; await pause(80)) {
       const text = await this.text().catch(() => "");
       if (typeof words === "string" ? text.toLowerCase().includes(words.toLowerCase()) : words.test(text)) return text;
@@ -104,7 +125,7 @@ export class Page {
   }
 
   /** Presses the first button, link or choice with these words on it. */
-  async press(words: string, seconds = 20) {
+  async press(words: string, seconds = 10) {
     const code = `(() => {
       const all = [...document.querySelectorAll("button, a, label, summary")].filter((e) => e.checkVisibility() && !e.disabled);
       const e = all.find((e) => e.innerText.trim() === ${JSON.stringify(words)}) ?? all.find((e) => e.innerText.trim().startsWith(${JSON.stringify(words)}));
@@ -127,8 +148,13 @@ export class Page {
     if (!ok) throw new Error(`There is no field called "${label}".`);
   }
 
-  async shot(): Promise<Buffer> {
-    const { data } = await this.ask<{ data: string }>("Page.captureScreenshot", { format: "png" });
+  /** A picture of the screen, of the whole page, or of one thing on it. */
+  async shot(what?: string): Promise<Buffer> {
+    const clip = what && await this.run<object>(`(() => {
+      const r = document.querySelector(${JSON.stringify(what)}).getBoundingClientRect();
+      return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height, scale: 1 };
+    })()`);
+    const { data } = await this.ask<{ data: string }>("Page.captureScreenshot", { format: "png", captureBeyondViewport: !!clip, ...(clip && { clip }) });
     return Buffer.from(data, "base64");
   }
   /** Everything the page complained about. */

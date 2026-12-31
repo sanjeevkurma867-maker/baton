@@ -1,77 +1,18 @@
 // Five separate devices, each with its own keys and its own copy of the room, hand over one parcel.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { http, type LocalAccount } from "viem";
-import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { advanceAmount, CONTENTS, NO_HASH, pack, rupees, signPayment, text, unpack } from "../shared/protocol.ts";
-import {
-  fingerprint, Host, newSeed, Player, Room, ROLES, sealFrom, todo, type Mail, type Message, type Saved, type Seal,
-} from "../web/src/phones/room.ts";
+import { http } from "viem";
+import { advanceAmount, CONTENTS, NO_HASH, pack, rupees, signPayment, text } from "../shared/protocol.ts";
 import { lockFor, newSecret } from "../web/src/phones/lock.ts";
+import { Player, todo } from "../web/src/phones/player.ts";
+import { hashOf, newSeed, Room, ROLES, sealFrom, type Mail, type Message } from "../web/src/phones/room.ts";
 import { connect, fromWallet } from "../web/src/phones/wallet.ts";
-import type { Place } from "../web/src/story/world.ts";
 import { readCase } from "../web/src/verdict.ts";
-import { setup } from "./setup.ts";
+import { tell } from "../web/src/words.ts";
+import { alone, begin, env, person, PHOTO, table, thousands } from "./table.ts";
 
-let env: Awaited<ReturnType<typeof setup>>;
-before(async () => { env = await setup(8641); });
+before(() => begin(8641));
 after(() => env.stop());
-
-const person = () => privateKeyToAccount(generatePrivateKey());
-const PHOTO = Buffer.from([0xff, 0xd8, 0xff, ...Array.from({ length: 400 }, (_, i) => i % 251)]).toString("base64");
-
-async function table(own: Partial<Record<Place, LocalAccount>> = {}) {
-  const { id } = (await (await fetch(`${env.url}/api/rooms`, { method: "POST" })).json()) as { id: string };
-  const at = `${env.url}/api/rooms/${id}`;
-  const mail: Mail = {
-    say: (kind, body) => fetch(at, { method: "POST", body: JSON.stringify({ kind, body }) }),
-    listen: async (after) => ((await (await fetch(`${at}?after=${after}`)).json()) as { messages: Message[] }).messages,
-  };
-  const secret = newSecret();
-  const device = () => new Room(env.chain, mail, env.relay, lockFor(id, secret));
-  const rooms: Room[] = [];
-  const host = new Host(device(), person(), [person(), person(), person()]);
-  rooms.push(host.room);
-  const cast = Object.fromEntries(ROLES.map((r) => {
-    const p = new Player(device(), r, own[r] ?? person());
-    rooms.push(p.room);
-    return [r, p];
-  })) as Record<Place, Player>;
-  /** Every device reads its mail and looks at the chain. */
-  const sync = async () => {
-    for (const r of rooms) {
-      await r.catchUp(await mail.listen(0, undefined as never));
-      await r.refresh();
-    }
-  };
-  const seal: Seal = { key: sealFrom(newSeed()) };
-  const backSeal: Seal = { key: sealFrom(newSeed()) };
-  await host.open();
-  for (const r of ROLES) await cast[r].join();
-  await sync();
-
-  const start = async () => {
-    await cast.seller.sell({ product: "Phone, 128 GB, black", serial: "356938035643809", grams: 412, seal, minutes: 5 });
-    await sync();
-    await host.tick();
-    await cast.warehouse.takeJob();
-    await cast.courier.takeJob();
-    await sync();
-    await cast.buyer.pay();
-    await sync();
-  };
-  const hand = async (from: Place, to: Place, by: Seal, contents: number = CONTENTS.notOpened, grams = 412, jpeg?: string) => {
-    const look = await cast[to].look(by);
-    assert.ok(look.whole, "the seal answers with the right key");
-    assert.ok(cast[to].weightFits(grams));
-    await cast[to].receive(look, grams, contents, jpeg);
-    await sync();
-    assert.ok(cast[from].room.offer, `the ${from}'s phone shows what the ${to} found`);
-    await cast[from].give();
-    await sync();
-  };
-  return { ...cast, host, mail, sync, start, hand, seal, backSeal, rooms, device };
-}
 
 test("a box travels out and back between real devices", async () => {
   const t = await table();
@@ -90,11 +31,16 @@ test("a box travels out and back between real devices", async () => {
   await t.hand("buyer", "courier", t.backSeal, CONTENTS.match, 430);
   assert.equal(await env.chain.balance(t.buyer.me.address), rupees(20_500), "refunded at the door");
   assert.equal(t.warehouse.weightFits(412), false, "the return is weighed afresh");
+  assert.equal(todo(t.buyer).kind, "wait", "the buyer is done");
   await t.hand("courier", "warehouse", t.backSeal, CONTENTS.notOpened, 430);
   await t.hand("warehouse", "seller", t.backSeal, CONTENTS.match, 431);
   assert.equal(t.seller.room.order?.state, "Closed");
-  const { cover } = (await t.host.room.money())!;
+  const { money, cover } = await t.purse();
   assert.deepEqual(cover, { warehouse: 0n, courier: 0n });
+  assert.deepEqual(money, t.host.room.before, "everyone has what they had before");
+  for (const r of ROLES) assert.equal(todo(t.cast[r]).kind, "done");
+  await t.courier.takeOut(await t.courier.free());
+  assert.equal(await env.chain.balance(t.courier.me.address), rupees(50_000), "a bond goes back to its owner with one signature");
 });
 
 test("a phone refuses a torn or copied seal, and the courier ends up paying", async () => {
@@ -109,7 +55,7 @@ test("a phone refuses a torn or copied seal, and the courier ends up paying", as
   await t.buyer.receive(fake, 412, CONTENTS.notOpened);
   await t.sync();
   assert.equal(t.courier.room.offer, undefined);
-  await t.buyer.refuse("the seal did not answer");
+  await t.buyer.refuse("it was not the right seal");
   await t.sync();
 
   await env.chain.until(t.buyer.room.terms!.deliverBy + 1);
@@ -117,13 +63,10 @@ test("a phone refuses a torn or copied seal, and the courier ends up paying", as
   await env.watch(); // the watchtower shows the two receipts that exist
   await t.sync();
   assert.equal(t.host.room.roleOf(t.host.room.order!.holder), "courier");
-  await env.chain.until(t.host.room.order!.respondBy + 2);
-  await t.sync();
-  await t.host.tick();
-  await t.sync();
+  await t.wait();
   assert.equal(t.host.room.order?.state, "Closed");
-  const { money } = (await t.host.room.money())!;
-  assert.deepEqual([money.buyer, money.seller, money.courier, money.warehouse].map((n) => Number(n / 1_000_000n)), [20_500, 70_000, 30_000, 50_000]);
+  const { money } = await t.purse();
+  assert.deepEqual(thousands([money.buyer, money.seller, money.courier, money.warehouse]), [20_500, 70_000, 30_000, 50_000]);
 });
 
 test("a brick found at the door goes back to the seller", async () => {
@@ -138,8 +81,8 @@ test("a brick found at the door goes back to the seller", async () => {
   for (const p of [t.buyer, t.courier, t.warehouse]) assert.equal(todo(p).kind, "wait", `the ${p.role} has nothing more to do`);
   await t.seller.cancel(); // the seller does not argue
   await t.sync();
-  const { money } = (await t.host.room.money())!;
-  assert.deepEqual([money.buyer, money.seller, money.courier].map((n) => Number(n / 1_000_000n)), [20_500, 50_000, 50_000]);
+  const { money } = await t.purse();
+  assert.deepEqual(thousands([money.buyer, money.seller, money.courier]), [20_500, 50_000, 50_000]);
 });
 
 test("a brick in a return falls on the courier who closed the box without looking", async () => {
@@ -155,13 +98,10 @@ test("a brick in a return falls on the courier who closed the box without lookin
   await t.hand("warehouse", "seller", t.backSeal, CONTENTS.wrong);
   assert.equal(todo(t.courier).kind, "prove");
   for (const p of [t.buyer, t.seller, t.warehouse]) assert.equal(todo(p).kind, "wait", `the ${p.role} has nothing more to do`);
-  await env.chain.until(t.host.room.order!.respondBy + 2);
-  await t.sync();
-  await t.host.tick();
-  await t.sync();
+  await t.wait();
   assert.equal(t.host.room.order?.state, "Closed");
-  const { money } = (await t.host.room.money())!;
-  assert.deepEqual([money.buyer, money.seller, money.courier, money.funder].map((n) => Number(n / 1_000_000n)), [20_500, 70_000, 30_000, 20_000]);
+  const { money } = await t.purse();
+  assert.deepEqual(thousands([money.buyer, money.seller, money.courier, money.funder]), [20_500, 70_000, 30_000, 20_000]);
 });
 
 test("a box nobody takes goes back to the seller, who refunds the buyer", async () => {
@@ -184,11 +124,11 @@ test("a box nobody takes goes back to the seller, who refunds the buyer", async 
   await t.seller.cancel();
   await t.sync();
   assert.equal(t.host.room.order?.state, "Closed");
-  const { money, cover } = (await t.host.room.money())!;
-  assert.deepEqual([money.buyer, money.seller, money.warehouse, money.courier].map((n) => Number(n / 1_000_000n)), [20_500, 50_000, 50_000, 50_000]);
+  const { money, cover } = await t.purse();
+  assert.deepEqual(thousands([money.buyer, money.seller, money.warehouse, money.courier]), [20_500, 50_000, 50_000, 50_000]);
   assert.deepEqual(cover, { warehouse: 0n, courier: 0n });
   const end = await readCase(env.chain, t.host.room.id!, t.host.room.openBlock);
-  assert.equal(end.verdict, "The seller refunded the buyer");
+  assert.equal(tell("en", end.verdict), "The seller refunded the buyer");
 });
 
 test("a seller who keeps the box and the money loses the money", async () => {
@@ -207,12 +147,9 @@ test("a seller who keeps the box and the money loses the money", async () => {
   await env.watch();
   await t.sync();
   assert.equal(t.host.room.roleOf(t.host.room.order!.holder), "seller");
-  await env.chain.until(t.host.room.order!.respondBy + 2);
-  await t.sync();
-  await t.host.tick();
-  await t.sync();
-  const { money } = (await t.host.room.money())!;
-  assert.deepEqual([money.buyer, money.seller, money.courier].map((n) => Number(n / 1_000_000n)), [20_500, 50_000, 50_000]);
+  await t.wait();
+  const { money } = await t.purse();
+  assert.deepEqual(thousands([money.buyer, money.seller, money.courier]), [20_500, 50_000, 50_000]);
 });
 
 test("a courier whose good box is refused can ask the panel", async () => {
@@ -220,7 +157,7 @@ test("a courier whose good box is refused can ask the panel", async () => {
   await t.start();
   await t.hand("seller", "warehouse", t.seal);
   await t.hand("warehouse", "courier", t.seal);
-  await t.buyer.refuse("changed their mind");
+  await t.buyer.refuse("they changed their mind");
   await env.chain.until(t.buyer.room.terms!.deliverBy + 1);
   await t.buyer.openCase();
   await env.watch();
@@ -237,11 +174,11 @@ test("a courier whose good box is refused can ask the panel", async () => {
   await t.host.tick();
   await t.sync();
   assert.equal(t.host.room.order?.state, "Closed");
-  const { money } = (await t.host.room.money())!;
-  assert.deepEqual([money.buyer, money.seller, money.courier].map((n) => Number(n / 1_000_000n)), [500, 70_000, 49_500]);
+  const { money } = await t.purse();
+  assert.deepEqual(thousands([money.buyer, money.seller, money.courier]), [500, 70_000, 49_500]);
   const end = await readCase(env.chain, t.host.room.id!, t.host.room.openBlock);
-  assert.equal(end.verdict, "The buyer was responsible");
-  assert.match(end.money, /paid ₹20,000 to the seller/);
+  assert.equal(tell("en", end.verdict), "The buyer was responsible");
+  assert.match(end.money.map((l) => tell("en", l)).join(" "), /paid ₹20,000 to the seller/);
 });
 
 test("every phone can check a seal made of seeds, and a false mark does no harm", async () => {
@@ -251,7 +188,7 @@ test("every phone can check a seal made of seeds, and a false mark does no harm"
   Object.assign(t.backSeal, { mark: back });
   await t.device().say("seal", { address: t.seal.key.address, mark: "0x00" }); // a stranger was faster
   await t.start();
-  for (const r of t.rooms) assert.deepEqual(r.want.map((s) => s.mark), ["0x00", mark], "both are tried");
+  for (const r of t.rooms) assert.deepEqual(r.want.map((s) => s.mark).sort(), ["0x00", mark], "both are tried");
   await t.hand("seller", "warehouse", t.seal);
   await t.hand("warehouse", "courier", t.seal);
   await t.hand("courier", "buyer", t.seal, CONTENTS.match);
@@ -259,7 +196,7 @@ test("every phone can check a seal made of seeds, and a false mark does no harm"
   await t.sync();
   await t.hand("buyer", "courier", t.backSeal, CONTENTS.match);
   for (const r of t.rooms) assert.deepEqual(r.want.map((s) => s.mark), [back], "the return has a seal of its own");
-  assert.deepEqual(unpack<Saved>(pack(t.warehouse.room.saved())).seals, t.warehouse.room.seals, "a phone keeps them");
+  assert.deepEqual((await alone(t, t.warehouse.room.saved()!)).seals, t.warehouse.room.seals, "a phone keeps them");
 });
 
 test("strangers in the room cannot take over or forge anything", async () => {
@@ -308,18 +245,18 @@ test("a photo is fixed by the receipt, and nobody signs one they have not seen",
 
   // An offer that names a photo nobody received is not shown to the giver.
   const look = await t.buyer.look(t.seal);
-  const say = t.buyer.room.say;
-  t.buyer.room.say = (kind, v) => (kind === "photo" ? Promise.resolve() : say(kind, v));
-  await t.buyer.receive(look, 412, CONTENTS.match, PHOTO);
-  t.buyer.room.say = say;
+  const { post } = t.buyer.room;
+  t.buyer.room.post = () => Promise.resolve(); // the photo gets lost
+  await t.buyer.receive(look, 412, CONTENTS.match, { jpeg: PHOTO });
+  t.buyer.room.post = post;
   await t.sync();
   assert.equal(t.courier.room.offer, undefined);
 
-  await t.hand("courier", "buyer", t.seal, CONTENTS.match, 412, PHOTO);
+  await t.hand("courier", "buyer", t.seal, CONTENTS.match, 412, { jpeg: PHOTO });
   const { openBlock, id, photos } = t.host.room;
-  assert.ok(photos[fingerprint(PHOTO)], "every phone in the room has the photo");
+  assert.ok(photos[hashOf(PHOTO)], "every phone in the room has the photo");
   const delivered = (await env.chain.history(id!, openBlock)).find((e) => e.eventName === "Delivered");
-  assert.equal(delivered?.eventName === "Delivered" && delivered.args.evidence, fingerprint(PHOTO), "the chain has its fingerprint");
+  assert.equal(delivered?.eventName === "Delivered" && delivered.args.evidence, hashOf(PHOTO), "the chain has its hash");
 });
 
 test("a phone can defend its owner when the relay has forgotten everything", async () => {
@@ -327,25 +264,18 @@ test("a phone can defend its owner when the relay has forgotten everything", asy
   await t.start();
   await t.hand("seller", "warehouse", t.seal);
   await t.hand("warehouse", "courier", t.seal);
-  const saved = unpack<Saved>(pack(t.warehouse.room.saved())); // the way a phone stores it
-
-  const dead: Mail = { say: () => Promise.reject(new Error("That room has closed.")), listen: () => Promise.reject(new Error("That room has closed.")) };
-  const phone = (saved: Saved) => {
-    const room = new Room(env.chain, dead, env.relay, lockFor("gone", ""));
-    room.restore(saved);
-    return room;
-  };
-  const alone = phone(saved);
-  const warehouse = new Player(alone, "warehouse", t.warehouse.me);
+  const mine = await alone(t, t.warehouse.room.saved()!);
+  const warehouse = new Player(mine, "warehouse", t.warehouse.me);
   assert.ok(warehouse.mine);
-  await env.chain.until(saved.terms.deliverBy + 1);
+  assert.equal(mine.holder, "courier", "it checked both receipts again");
+  await env.chain.until(mine.terms!.deliverBy + 1);
   await warehouse.openCase();
-  assert.equal(alone.roleOf(alone.order!.holder), "seller", "the contract starts with the seller");
+  assert.equal(mine.roleOf(mine.order!.holder), "seller", "the contract starts with the seller");
   await warehouse.show();
-  assert.equal(alone.roleOf(alone.order!.holder), "courier");
-  assert.equal(alone.answer, null, "there is nothing left to show, so the courier has to answer");
+  assert.equal(mine.roleOf(mine.order!.holder), "courier");
+  assert.equal(mine.answer, null, "there is nothing left to show, so the courier has to answer");
 
-  const other = phone(unpack<Saved>(pack(t.courier.room.saved())));
+  const other = await alone(t, t.courier.room.saved()!);
   await other.refresh();
   await new Player(other, "courier", t.courier.me).escalate(PHOTO);
   assert.equal(other.asker, "courier", "the panel can be asked without the mailbox too");
@@ -425,15 +355,10 @@ test("with the relay gone, any wallet can send the receipts", async () => {
     await t.sync();
 
     // The relay disappears after the buyer signs and before the courier does.
-    const gone = () => Promise.reject(new Error("The relay did not answer."));
-    const alone = new Room(env.chain, { say: gone, listen: gone }, fromWallet(env.net), lockFor("gone", ""));
-    const { offer } = t.courier.room;
-    alone.restore(unpack<Saved>(pack(t.courier.room.saved())));
-    alone.offer = offer;
-    const courier = new Player(alone, "courier", t.courier.me);
-    await courier.give();
-    assert.equal(alone.order?.state, "Delivered", "the delivery is on the chain without the relay");
-    assert.equal(alone.receipts.length, 3, "and the courier keeps the receipt");
+    const mine = await alone(t, t.courier.room.saved()!, fromWallet(env.net));
+    await new Player(mine, "courier", t.courier.me).give();
+    assert.equal(mine.onchain?.state, "Delivered", "the delivery is on the chain without the relay");
+    assert.equal(mine.receipts.length, 3, "and the courier keeps the receipt");
     assert.deepEqual(sent, [passer.toLowerCase()]);
   } finally {
     delete (globalThis as { ethereum?: unknown }).ethereum;
@@ -465,7 +390,7 @@ test("a dishonest relay cannot read, change or add a message", async () => {
   assert.equal(seller.room.panel, undefined, "a relabelled message does not open");
   assert.deepEqual(seller.room.log, [], "a broken line is not shown");
   assert.deepEqual(other.people, {}, "a message does not open in another room");
-  assert.ok(seller.room.photos[fingerprint(PHOTO)]);
+  assert.ok(seller.room.photos[hashOf(PHOTO)]);
   const wire = JSON.stringify(seen.slice(2));
   assert.ok(!wire.includes(seller.me.address) && !wire.includes(PHOTO.slice(0, 40)), "the relay sees neither the address nor the photo");
 });

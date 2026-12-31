@@ -61,6 +61,6 @@ test("a case is read to its end, however long the order takes", async () => {
   assert.ok(asked.some((n) => n > 200) && asked.filter((n) => n <= 200).length > 10, "it had to take smaller steps");
 
   const { verdict, rows } = await readCase(env.chain, w.id, w.openBlock);
-  assert.equal(verdict, "The order finished and the seller side was paid");
+  assert.equal(verdict, "The order finished and the seller was paid");
   assert.equal(rows.length, 3);
 });

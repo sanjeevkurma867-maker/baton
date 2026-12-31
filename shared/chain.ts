@@ -102,17 +102,19 @@ export class Chain {
         page = 200;
         continue;
       }
-      if (readEvents(found).some(closes)) break;
+      if (ended(readEvents(found))) break;
       from += starts.length * page;
     }
     return readEvents(found);
   }
 }
 
-/** The last thing that can happen to an order. If the buyer is found responsible, a payout still follows. */
-const closes = (e: BatonEvent) =>
-  ["Cancelled", "Finalized", "ReturnReceived"].includes(e.eventName) ||
-  (e.eventName === "Resolved" && (e.args.toBuyer > 0n || e.args.fromBond > 0n));
+/** Whether nothing more can happen to an order. If the buyer is found responsible, a payout still follows. */
+const ended = (events: BatonEvent[]): boolean => {
+  const buyer = events.find((e) => e.eventName === "Opened")?.args.buyer;
+  return events.some((e) => ["Cancelled", "Finalized", "ReturnReceived"].includes(e.eventName)
+    || (e.eventName === "Resolved" && e.args.responsible !== buyer));
+};
 
 const said: Record<string, (a: readonly unknown[]) => string> = {
   BadSignature: ([who]) =>

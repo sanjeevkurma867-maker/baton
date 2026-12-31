@@ -21,6 +21,11 @@ export function addPages(app: Hono, { rpcUrl, backup }: Net) {
     await next();
     c.header("Cache-Control", "public, max-age=31536000, immutable");
   });
+  // A browser that keeps an old copy of the worker would keep the old app with it.
+  app.use("/sw.js", async (c, next) => {
+    await next();
+    c.header("Cache-Control", "no-cache");
+  });
   app.use("*", serveStatic({ root: "./web/dist" }));
   app.get("*", serveStatic({ path: "./web/dist/index.html" }));
 }

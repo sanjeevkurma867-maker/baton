@@ -41,8 +41,8 @@ export function How({ net }: { net: Net }) {
         </div>
         <dl className="lies">
           <Lie who="What if the seal lies?">
-            The real seal is a tag with a key inside its chip. Tearing the sticker kills the chip, and a copy signs with
-            the wrong key. It has to sign before the box is opened, because afterwards it cannot.
+            The seal is a pinch of mustard seeds under clear tape. The way they fell is the key, and nobody can lay them
+            that way twice. It has to sign before the box is opened, because opening it moves the seeds.
           </Lie>
           <Lie who="What if the receiver lies?">
             Signing for a bad box makes it their problem, so they have every reason to look first.
@@ -134,8 +134,8 @@ export function How({ net }: { net: Net }) {
           <li><b>Stop a seller from packing a fake.</b> Open the box at the door, where two people see it. If you open it alone, only the panel can help you.</li>
           <li><b>Stop a buyer and a courier from lying together.</b> They could both sign that a good item was wrong. The seller can then call the panel.</li>
           <li><b>Work without money behind it.</b> A carrier with 1,000 parcels a day at ₹800, three days on the road, has about ₹24 lakh locked. If that money costs 12% a year, it adds about 80 paise to each parcel.</li>
-          <li><b>Take cash.</b> The buyer's money has to be in the contract before the box leaves, so cash on delivery does not work.</li>
-          <li><b>Make a printed seal safe.</b> A printed code can be copied. A chip cannot. This demo prints them so that anyone can try it.</li>
+          <li><b>Know that the cash is real.</b> The courier counts the notes before signing. The contract then takes the same amount from the courier's bond.</li>
+          <li><b>Feel the seal for you.</b> A copy printed as high as real seeds can fool a camera. A finger notices, so the phone asks you to run one over it.</li>
           <li><b>Force a carrier to collect a return.</b> If nobody comes, the contract has nothing to judge.</li>
           <li><b>Wait for ever.</b> Someone has to show the receipt in time. Any copy will do, and the relay shows the ones it has.</li>
         </ul>
