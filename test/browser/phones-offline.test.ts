@@ -3,14 +3,13 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type { Place } from "../../web/src/story/world.ts";
 import { setup } from "../setup.ts";
-import { Browser, chromePath } from "./chrome.ts";
+import { launch, skip, type Browser } from "./browser.ts";
 import { order, point, scan, sit } from "./hands.ts";
 
-const skip = !chromePath && "Chrome is not installed";
 let env: Awaited<ReturnType<typeof setup>>;
 let chrome: Browser;
 before(async () => {
-  if (!skip) [env, chrome] = await Promise.all([setup(8674, { pages: true }), new Browser().start()]);
+  if (!skip) [env, chrome] = await Promise.all([setup(8674, { pages: true }), launch()]);
 });
 after(() => {
   chrome?.stop();

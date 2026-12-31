@@ -2,16 +2,15 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { setup } from "../setup.ts";
-import { Browser, chromePath } from "./chrome.ts";
+import { launch, skip, type Browser } from "./browser.ts";
 import { order, pass, point, sit } from "./hands.ts";
 
-const skip = !chromePath && "Chrome is not installed";
 let env: Awaited<ReturnType<typeof setup>>;
 let chrome: Browser;
 let url: string;
 before(async () => {
   if (skip) return;
-  [env, chrome] = await Promise.all([setup(8671, { pages: true }), new Browser().start()]);
+  [env, chrome] = await Promise.all([setup(8671, { pages: true }), launch()]);
   url = env.url.replace("127.0.0.1", "localhost"); // a fingerprint needs a name, not a number
 });
 after(() => {

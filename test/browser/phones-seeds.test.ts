@@ -7,11 +7,10 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { copy, dice, draw, scatter } from "../../shared/seal/draw.ts";
 import { setup } from "../setup.ts";
-import { Browser, chromePath } from "./chrome.ts";
+import { launch, skip, type Browser } from "./browser.ts";
 import { filmOf } from "./film.ts";
 import { sit } from "./hands.ts";
 
-const skip = !chromePath && "Chrome is not installed";
 const home = mkdtempSync(join(tmpdir(), "baton-film-"));
 let env: Awaited<ReturnType<typeof setup>>;
 let [chrome, other]: Browser[] = [];
@@ -22,7 +21,7 @@ before(async () => {
   filmOf(draw(seeds), join(home, "seal.y4m"), r, { pictures: 28 });
   filmOf(copy(seeds), join(home, "photo.y4m"), r, { pictures: 28 });
   [env, chrome, other] = await Promise.all([
-    setup(8677, { pages: true }), new Browser(join(home, "seal.y4m")).start(), new Browser(join(home, "photo.y4m")).start(),
+    setup(8677, { pages: true }), launch(join(home, "seal.y4m")), launch(join(home, "photo.y4m")),
   ]);
 });
 after(() => {

@@ -10,10 +10,23 @@ const PLACES = [
 ];
 export const chromePath = PLACES.find((p) => p && existsSync(p));
 
-type Reply = { id?: number; result?: Record<string, unknown>; error?: { message: string }; method?: string; params?: Record<string, unknown>; sessionId?: string };
+export type Reply = { id?: number; result?: Record<string, unknown>; error?: { message: string }; method?: string; params?: Record<string, unknown>; sessionId?: string };
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export class Browser {
+/** What the tests need from a browser. Chrome does it here, and Safari's engine does it in safari.ts. */
+export interface Browser {
+  /** Everything it said without being asked, such as a page's errors. */
+  readonly heard: Reply[];
+  start(): Promise<Browser>;
+  ask<T = Record<string, unknown>>(method: string, params?: object, session?: string): Promise<T>;
+  /** A new device: pages that share nothing with the pages of another one. */
+  device(url: string, how?: { finger?: boolean; lang?: string; script?: string }): Promise<Page>;
+  /** Another tab on the same device. */
+  tab(url: string, device: string): Promise<Page>;
+  stop(): void;
+}
+
+export class Chrome implements Browser {
   private readonly child: ChildProcess;
   private readonly home: string;
   private socket!: WebSocket;
@@ -21,7 +34,6 @@ export class Browser {
   private readonly waiting = new Map<number, (r: Reply) => void>();
   readonly heard: Reply[] = [];
 
-  /** `film` is a Y4M file that the pretend camera plays again and again. */
   constructor(film?: string) {
     this.home = mkdtempSync(join(tmpdir(), "baton-chrome-"));
     this.child = spawn(chromePath!, [
@@ -61,7 +73,6 @@ export class Browser {
     return r.result as T;
   }
 
-  /** A new device: pages that share nothing with the pages of another one. */
   async device(url: string, { finger = false, lang = "en-IN", script = "" } = {}): Promise<Page> {
     const { browserContextId } = await this.ask<{ browserContextId: string }>("Target.createBrowserContext");
     const page = await this.tab("about:blank", browserContextId);
@@ -77,7 +88,6 @@ export class Browser {
     return page;
   }
 
-  /** Another tab on the same device. */
   async tab(url: string, browserContextId: string): Promise<Page> {
     const { targetId } = await this.ask<{ targetId: string }>("Target.createTarget", { url: "about:blank", browserContextId });
     const { sessionId } = await this.ask<{ sessionId: string }>("Target.attachToTarget", { targetId, flatten: true });

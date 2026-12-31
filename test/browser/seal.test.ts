@@ -6,10 +6,9 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { dice, draw, scatter } from "../../shared/seal/draw.ts";
 import { setup } from "../setup.ts";
-import { Browser, chromePath } from "./chrome.ts";
+import { launch, skip, type Browser } from "./browser.ts";
 import { filmOf } from "./film.ts";
 
-const skip = !chromePath && "Chrome is not installed";
 const home = mkdtempSync(join(tmpdir(), "baton-film-"));
 let env: Awaited<ReturnType<typeof setup>>;
 let chrome: Browser;
@@ -17,7 +16,7 @@ before(async () => {
   if (skip) return;
   const r = dice(3);
   filmOf(draw(scatter(r, "mustard")), join(home, "seal.y4m"), r);
-  [env, chrome] = await Promise.all([setup(8661, { pages: true }), new Browser(join(home, "seal.y4m")).start()]);
+  [env, chrome] = await Promise.all([setup(8661, { pages: true }), launch(join(home, "seal.y4m"))]);
 });
 after(() => {
   chrome?.stop();

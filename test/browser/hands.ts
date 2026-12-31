@@ -2,7 +2,7 @@
 // helpers press the same buttons in any of them.
 import type { Place } from "../../web/src/story/world.ts";
 import { tell, type Lang, type Sentence, type Values } from "../../web/src/words.ts";
-import type { Browser, Page } from "./chrome.ts";
+import type { Browser, Page } from "./browser.ts";
 
 const ROLE: Record<Place, Sentence> = { seller: "Seller", warehouse: "Warehouse", courier: "Courier", buyer: "Buyer" };
 export const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
