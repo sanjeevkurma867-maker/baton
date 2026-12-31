@@ -1,15 +1,18 @@
 // One story, step by step. The phones really read the seal, and every signature and rupee is real too.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, CircleAlert, FileText, RotateCw, Timer } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Hex } from "viem";
 import type { Chain } from "../../shared/chain.ts";
 import { relay } from "./api.ts";
-import { Tick } from "./marks.tsx";
-import { Moves, NAMES, Scene, Trail } from "./scene.tsx";
+import "./look/stage.css";
+import { Mark, Tick } from "./marks.tsx";
+import { Moves, NAMES, PhoneArt, Scene, Trail } from "./scene.tsx";
 import { Lens, LensView, type Drawn } from "./seal/lens.tsx";
 import type { Step, Story } from "./story/stories.ts";
 import { DEMO_PACE, SLOW_PACE, World, type Cover, type Escape, type Eyes, type Money, type Place } from "./story/world.ts";
+import { Bones, Icon } from "./ui.tsx";
 
-type Shown = { step: Step; money: Money; cover: Cover; notes: World["notes"] };
+type Shown = { n: number; step: Step; money: Money; cover: Cover; notes: World["notes"] };
 const PACKING = { box: { at: "seller", inside: "closed", seal: "whole" }, baton: null } as const;
 /** Whose phone looks at a seal, and whether it learns a new one or checks one it knows. */
 type Look = { who: Place; making: boolean; live: boolean };
@@ -54,7 +57,7 @@ export function Stage({ chain, story, again, leave }: { chain: Chain; story: Sto
       const w = world.current!;
       if (value) {
         const [money, cover] = await Promise.all([w.money(), w.cover()]);
-        setShown({ step: value, money, cover, notes: w.notes });
+        setShown((s) => ({ n: (s?.n ?? 0) + 1, step: value, money, cover, notes: w.notes }));
         setLook((l) => (l && looks.current > before ? { ...l, live: false } : null));
         requestAnimationFrame(() => label.current?.focus({ preventScroll: true }));
       }
@@ -67,19 +70,25 @@ export function Stage({ chain, story, again, leave }: { chain: Chain; story: Sto
   }, []);
 
   useEffect(() => {
-    if (play.current) return;
-    const slow = chain.net.chainId === 11155111;
-    const w = new World(chain.net, chain, relay, { ...(slow ? SLOW_PACE : DEMO_PACE), ...(slow ? {} : story.pace) }, story.how);
-    w.status = setStatus;
-    w.eyes = eyesOf(lens, (l) => {
-      looks.current++;
-      setLook(l);
-    });
-    world.current = w;
-    play.current = story.play(w);
-    void next();
+    const start = () => {
+      const slow = chain.net.chainId === 11155111;
+      const w = new World(chain.net, chain, relay, { ...(slow ? SLOW_PACE : DEMO_PACE), ...(slow ? {} : story.pace) }, story.how);
+      w.status = setStatus;
+      w.eyes = eyesOf(lens, (l) => {
+        looks.current++;
+        setLook(l);
+      });
+      world.current = w;
+      play.current = story.play(w);
+      void next();
+    };
+    // A page that is taken down at once never starts, so nothing is played twice.
+    const timer = play.current ? 0 : setTimeout(start);
+    return () => {
+      clearTimeout(timer);
+      lens.stop();
+    };
   }, [chain, story, next, lens]);
-  useEffect(() => () => lens.stop(), [lens]);
 
   // Presenters can use the arrow key or a clicker.
   useEffect(() => {
@@ -94,46 +103,55 @@ export function Stage({ chain, story, again, leave }: { chain: Chain; story: Sto
   const w = world.current;
   const looking = look?.live ? look : null;
   const { end } = step ?? {};
+  const n = shown?.n ?? 0;
   return (
-    <section className="wrap stage" aria-busy={busy}>
-      <div className="crumb">
-        <button className="back" onClick={leave}>Choose another</button>
-        <p>{story.wide || story.who === "nobody" ? story.trick : <><b>{NAMES[story.who]}</b> {story.trick[0].toLowerCase() + story.trick.slice(1)}</>}</p>
+    <section className="stage" aria-busy={busy}>
+      <div className="field glow theatre">
+        <div className="wrap">
+          <div className="crumb">
+            <button className="back" onClick={leave}><Icon of={ArrowLeft} />Choose another</button>
+            <p>{story.wide || story.who === "nobody" ? story.trick : <><b>{NAMES[story.who]}</b> {story.trick[0].toLowerCase() + story.trick.slice(1)}</>}</p>
+            <p className="steps"><span>{n ? `Step ${n} of ${story.steps}` : "Getting ready"}</span>{Array.from({ length: story.steps }, (_, k) => <i key={k} className={k < n ? "past" : undefined} />)}</p>
+          </div>
+          <Scene step={!step ? PACKING : looking && !looking.making ? { ...step, box: { ...step.box, at: looking.who } } : step} />
+        </div>
       </div>
-      <Scene step={!step ? PACKING : looking && !looking.making ? { ...step, box: { ...step.box, at: looking.who } } : step} />
-      <div className="desk">
+      <div className="wrap desk">
         <div className="label" aria-live="polite">
           {failed ? (
             <>
+              <span className="sad"><Icon of={CircleAlert} size={26} /></span>
               <h2>That step did not go through</h2>
               <p>{failed}</p>
-              <button className="go" onClick={again}>Start this story again</button>
+              <button className="go" onClick={again}><Icon of={RotateCw} />Start this story again</button>
             </>
           ) : !step ? (
             <>
               <h2>Everyone signs before any money moves</h2>
               <p>The seller, the warehouse, the courier and the buyer each get a new key. The seller packs the box and closes it with a pinch of mustard seeds.</p>
-              <button className="go" disabled>{status}</button>
+              <button className="go" disabled aria-busy="true">{status}</button>
             </>
           ) : (
             <>
               <h2 ref={label} tabIndex={-1}>{step.title}</h2>
               <p>{step.body}</p>
               {step.deadline && w && <Escapes key={step.title} world={w} holder={step.baton as Place} deadline={step.deadline} />}
-              {step.next && <button className="go" disabled={busy} onClick={next}>{busy ? status : step.next}</button>}
+              {step.next && (
+                <div className="onward">
+                  <button className="go" disabled={busy} aria-busy={busy} onClick={next}>{busy ? status : <>{step.next}<Icon of={ArrowRight} /></>}</button>
+                  <span className="key" aria-hidden="true">or press <kbd>→</kbd></span>
+                </div>
+              )}
               {end && (
                 <div className="end">
-                  <p className="verdict">{end.summary}</p>
-                  <p className="today"><b>On a marketplace today:</b> {end.today}</p>
-                  {end.real && (
-                    <p className="today">
-                      <b>In real life:</b> {end.real.text}{" "}
-                      <a href={end.real.url} target="_blank" rel="noreferrer">{end.real.source}</a>
-                    </p>
-                  )}
+                  <div className="verdict">{end.responsible && <Mark place={end.responsible} />}<p>{end.summary}</p></div>
+                  <dl className="truths">
+                    <div><dt>On a marketplace today</dt><dd>{end.today}</dd></div>
+                    {end.real && <div><dt>In real life</dt><dd>{end.real.text}{" "}<a href={end.real.url} target="_blank" rel="noreferrer">{end.real.source}</a></dd></div>}
+                  </dl>
                   <div className="row">
                     <button className="go" onClick={leave}>Try another cheat</button>
-                    {w && <a className="go quiet" href={`#/case/${w.id}/${w.openBlock}`}>Read this case from the blockchain</a>}
+                    {w && <a className="go quiet" href={`#/case/${w.id}/${w.openBlock}`}><Icon of={FileText} />Read this case from the blockchain</a>}
                   </div>
                   {w && end.responsible && end.responsible !== "buyer" && (
                     <p><a href={`#/carriers/${w.people[end.responsible].address}`}>It is on the {end.responsible}'s public record now</a></p>
@@ -145,38 +163,36 @@ export function Stage({ chain, story, again, leave }: { chain: Chain; story: Sto
         </div>
         <aside>
           {looking ? (
-            <div className="phone">
-              <h3>{NAMES[looking.who]}'s phone</h3>
+            <PhoneArt who={NAMES[looking.who]}>
               <LensView lens={lens} />
               <p className="small">{looking.making ? "It learns where every seed fell. That makes the key of this seal." : "It looks for every seed that was there when the box was closed."}</p>
-            </div>
+            </PhoneArt>
           ) : step && w && (step.screen
             ? <Phone screen={step.screen}>{look?.who === step.screen.who && <LensView lens={lens} />}</Phone>
             : <Seen world={w} step={step} />)}
         </aside>
-        {shown && w && (
-          <aside>
-            <Moves money={shown.money} cover={shown.cover} before={w.before} notes={shown.notes} />
-            <Trail explorer={w.net.explorer} txs={w.txs} receipts={w.slips.length} />
-          </aside>
-        )}
+        <aside>
+          {shown && w ? (
+            <>
+              <Moves money={shown.money} cover={shown.cover} before={w.before} notes={shown.notes} />
+              <Trail explorer={w.net.explorer} txs={w.txs} receipts={w.slips.length} />
+            </>
+          ) : <div className="moves"><h3>Money since the order began</h3><Bones of={5} /></div>}
+        </aside>
       </div>
     </section>
   );
 }
 
-function Phone({ screen, children }: { screen: NonNullable<Step["screen"]>; children?: React.ReactNode }) {
-  return (
-    <div className="phone">
-      <h3>{NAMES[screen.who]}'s phone</h3>
-      {children}
-      <ul className="checks">
-        {screen.checks.map((c) => <li key={c.label}><Tick ok={c.ok} /><span>{c.label}</span><b>{c.value}</b></li>)}
-      </ul>
-      <p className={screen.signed ? "sig yes" : "sig no"}><b>{screen.signed ? "Signed" : "Not accepted"}</b>{screen.note}</p>
-    </div>
-  );
-}
+const Phone = ({ screen, children }: { screen: NonNullable<Step["screen"]>; children?: ReactNode }) => (
+  <PhoneArt who={NAMES[screen.who]}>
+    {children}
+    <ul className="checks">
+      {screen.checks.map((c) => <li key={c.label}><Tick ok={c.ok} /><span>{c.label}</span><b>{c.value}</b></li>)}
+    </ul>
+    <p className={screen.signed ? "sig yes" : "sig no"}><b>{screen.signed ? "Signed" : "Not accepted"}</b>{screen.note}</p>
+  </PhoneArt>
+);
 
 type Line = { ok: boolean | null; label: string; value: string };
 
@@ -289,6 +305,7 @@ function Seen({ world, step }: { world: World; step: Step }) {
 function Escapes({ world, holder, deadline }: { world: World; holder: Place; deadline: number }) {
   const [list, setList] = useState<Escape[]>([]);
   const [left, setLeft] = useState<number | null>(null);
+  const [whole, setWhole] = useState(1);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [asking, setAsking] = useState<string | null>(null);
 
@@ -296,7 +313,10 @@ function Escapes({ world, holder, deadline }: { world: World; holder: Place; dea
     let live = true;
     world.escapes(holder).then((l) => live && setList(l), () => {});
     let ends = 0;
-    world.chain.now().then((now) => { ends = Date.now() + (deadline - now) * 1000; }, () => {});
+    world.chain.now().then((now) => {
+      ends = Date.now() + (deadline - now) * 1000;
+      if (live) setWhole(Math.max(1, deadline - now));
+    }, () => {});
     const timer = setInterval(() => ends && live && setLeft(Math.max(0, Math.ceil((ends - Date.now()) / 1000))), 250);
     return () => {
       live = false;
@@ -315,8 +335,9 @@ function Escapes({ world, holder, deadline }: { world: World; holder: Place; dea
   return (
     <div className="escapes">
       <p className="clock">
-        <b>{left === null ? "…" : over ? "Time is up" : `${left} s`}</b>
-        {over ? ` The ${name} has no receipt to show.` : ` left. Can the ${name} get out of it?`}
+        <Icon of={Timer} size={24} />
+        <span><b>{left === null ? "…" : over ? "Time is up." : `${left} s`}</b>{over ? ` The ${name} has no receipt to show.` : ` left. Can the ${name} get out of it?`}</span>
+        <i aria-hidden="true"><em style={{ width: `${((left ?? whole) / whole) * 100}%` }} /></i>
       </p>
       <ul>
         {list.map((e) => (

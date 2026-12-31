@@ -1,12 +1,18 @@
-import type { ReactNode } from "react";
+import {
+  ArrowRight, Banknote, Eye, EyeOff, FileSignature, Gavel, Globe, HandCoins, Hourglass, PackageCheck, PackageOpen, Scale, Sprout, Timer, Users, Vault,
+  type LucideIcon,
+} from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import every from "../../docs/every.json";
 import gas from "../../docs/gas.json";
 import type { Net } from "../../shared/protocol.ts";
+import "./look/how.css";
 import { Tick } from "./marks.tsx";
 import { Parts } from "./Parts.tsx";
+import { AddressTag, Icon } from "./ui.tsx";
 
 const count = (n: number) => n.toLocaleString("en-GB");
-const total = (...names: (keyof typeof gas)[]) => count(names.reduce((sum, n) => sum + gas[n], 0));
+const sum = (...names: (keyof typeof gas)[]) => names.reduce((all, n) => all + gas[n], 0);
 const BUYS = "Buyer pays into the contract", GETS = "Buyer's signature is recorded", PAYS = "Final payout after the return window";
 
 const cases: [string, string, string][] = [
@@ -31,49 +37,102 @@ const tried: [string, string][] = [
   ["Hide the receipts", "The honest person's phone has a copy of each one it signed"],
 ];
 
+const HONEST = sum(BUYS, GETS, PAYS);
+/** Each step, its gas, and whether that comes on top of an order. */
+const costs: [string, number, "part" | "sum" | "whole" | "more"][] = [
+  ["The buyer pays", sum(BUYS), "part"],
+  ["The delivery is recorded", sum(GETS), "part"],
+  ["The contract pays out", sum(PAYS), "part"],
+  ["An honest order", HONEST, "sum"],
+  ["The same order, paid in cash", sum(`${BUYS} (cash)`, `${GETS} (cash)`, `${PAYS} (cash)`), "whole"],
+  ["Paying the seller early", sum("Seller is paid early"), "more"],
+  ["A return, there and back", sum("Return is collected and refunded", "Seller signs for the return"), "more"],
+  ["A whole dispute", sum("A case is opened", "Two receipts are shown", "The case is settled"), "more"],
+  ["Each signature made with a fingerprint", sum("Each fingerprint in place of a key"), "more"],
+  ["Putting money behind a carrier", sum("Somebody backs the carrier"), "whole"],
+];
+const dearest = Math.max(...costs.map(([, gas]) => gas));
+
+const PAGE: [string, string][] = [
+  ["lies", "Who could lie"], ["parts", "The parts"], ["pays", "Who pays"], ["court", "Why a blockchain"], ["everybody", "Attacks"], ["facts", "Cost and privacy"],
+  ["limits", "Limits"], ["contracts", "Contracts"],
+];
+
+/** The parts of this long page, and where you are in it. */
+function Jump() {
+  const [at, setAt] = useState("");
+  useEffect(() => {
+    // Whatever crosses a line in the upper part of the screen is what people are reading.
+    const eye = new IntersectionObserver((seen) => {
+      for (const { isIntersecting, target } of seen) if (isIntersecting) setAt(target.id);
+    }, { rootMargin: "-30% 0px -68% 0px" });
+    for (const [id] of PAGE) eye.observe(document.getElementById(id)!);
+    return () => eye.disconnect();
+  }, []);
+  useEffect(() => {
+    const chip = document.querySelector<HTMLElement>(".jump [aria-current]");
+    // It moves sideways on a small screen, and only sideways.
+    if (chip) chip.parentElement!.scrollTo({ left: chip.offsetLeft - 24, behavior: "smooth" });
+  }, [at]);
+  return (
+    <nav className="jump" aria-label="On this page">
+      <div className="wrap">
+        {PAGE.map(([id, name]) => <button key={id} aria-current={at === id || undefined} onClick={() => document.getElementById(id)!.scrollIntoView()}>{name}</button>)}
+      </div>
+    </nav>
+  );
+}
+
 export function How({ net }: { net: Net }) {
   return (
-    <>
-      <section className="wrap anatomy">
-        <div className="intro-text">
-          <h1>Three signatures each time a box changes hands</h1>
-          <p>A receipt counts only if all three signed it. So the last person on a receipt is the last person who had the box.</p>
+    <div className="how">
+      <section className="banner field glow">
+        <div className="wrap">
+          <div className="text">
+            <h1>Three signatures each time a box changes hands</h1>
+            <p className="lead">A receipt counts only if all three signed it. So the last person on a receipt is the last person who had the box.</p>
+          </div>
+          <div className="slip" role="img" aria-label="A receipt with the signatures of the seal, the courier and the warehouse">
+            <p className="slip-head">Receipt</p>
+            <dl>
+              <div><dt>From</dt><dd>Warehouse</dd></div>
+              <div><dt>To</dt><dd>Courier</dd></div>
+              <div><dt>Weight</dt><dd>412 g</dd></div>
+              <div><dt>Inside</dt><dd>Not opened</dd></div>
+              <div><dt>Photo</dt><dd>0x7be1…c40a</dd></div>
+            </dl>
+            <ul>
+              <li><Tick ok /><div><b>The seal signs first</b><span>I belong to this order, and I was here.</span></div></li>
+              <li><Tick ok /><div><b>Then the courier</b><span>I have it, in good condition.</span></div></li>
+              <li><Tick ok /><div><b>Then the warehouse</b><span>I gave it to the courier.</span></div></li>
+            </ul>
+          </div>
         </div>
-        <div className="slip" role="img" aria-label="A receipt with the signatures of the seal, the courier and the warehouse">
-          <p className="slip-head">Receipt</p>
-          <dl>
-            <div><dt>From</dt><dd>Warehouse</dd></div>
-            <div><dt>To</dt><dd>Courier</dd></div>
-            <div><dt>Weight</dt><dd>412 g</dd></div>
-            <div><dt>Inside</dt><dd>Not opened</dd></div>
-            <div><dt>Photo</dt><dd>0x7be1…c40a</dd></div>
-          </dl>
-          <ul>
-            <li><Tick ok /><div><b>The seal signs first</b><span>I belong to this order, and I was here.</span></div></li>
-            <li><Tick ok /><div><b>Then the courier</b><span>I have it, in good condition.</span></div></li>
-            <li><Tick ok /><div><b>Then the warehouse</b><span>I gave it to the courier.</span></div></li>
-          </ul>
-        </div>
+      </section>
+      <Jump />
+
+      <section className="wrap" id="lies">
+        <h2>What if one of them lies?</h2>
         <dl className="lies">
-          <Lie who="What if the seal lies?">
+          <Lie icon={Sprout} who="What if the seal lies?">
             It is a pinch of mustard seeds under clear tape. The way they fell is the key. Opening the box moves them, so
             the seal has to sign before that. A photo gives the same key, but it is flat, and the phone looks for that.
           </Lie>
-          <Lie who="What if the receiver lies?">
+          <Lie icon={PackageCheck} who="What if the receiver lies?">
             Signing for a bad box, or for a photo of a seal, makes it their problem. So they have every reason to look first.
           </Lie>
-          <Lie who="What if the giver lies?">
+          <Lie icon={PackageOpen} who="What if the giver lies?">
             They cannot hand anything over alone. Without the receiver's signature they are still responsible.
           </Lie>
-          <Lie who="What if two of them lie together?">
+          <Lie icon={Users} who="What if two of them lie together?">
             Two carriers can only pass the blame to each other, and both have locked the full price. If a courier and a buyer
             swear that a good phone was a brick, the reviewers can name the courier.
           </Lie>
-          <Lie who="What if the reviewers lie?">
+          <Lie icon={Gavel} who="What if the reviewers lie?">
             Everyone accepted the same three before any money moved, and two of them have to agree. They are people, so they
             can be wrong. That is why they are only asked when no signature can settle it.
           </Lie>
-          <Lie who="What if this website lies?">
+          <Lie icon={Globe} who="What if this website lies?">
             It only pays the gas and carries locked messages. Each phone checks every signature, reads the blockchain
             itself and keeps its own receipts. Two phones can even sign with no internet, and any wallet can send the
             receipts later.
@@ -83,25 +142,20 @@ export function How({ net }: { net: Net }) {
 
       <Parts net={net} />
 
-      <section className="wrap compare">
+      <section className="wrap" id="pays">
         <h2>Who pays when something goes wrong</h2>
-        <div className="scroll">
-          <table className="who">
-            <thead><tr><th scope="col">What happened</th><th scope="col">What the receipts show</th><th scope="col">Who pays</th></tr></thead>
-            <tbody>{cases.map(([what, shows, who]) => <tr key={what}><th scope="row">{what}</th><td>{shows}</td><td>{who}</td></tr>)}</tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="wrap compare">
-        <h2>Two trade-offs, and what we chose</h2>
-        <dl className="lies">
-          <Lie who="Fast money for the seller, and time for the buyer to return it">
+        <table className="card who">
+          <thead><tr><th scope="col">What happened</th><th scope="col">What the receipts show</th><th scope="col">Who pays</th></tr></thead>
+          <tbody>{cases.map(([what, shows, who]) => <tr key={what}><th scope="row">{what}</th><td data-name="What the receipts show">{shows}</td><td data-name="Who pays">{who}</td></tr>)}</tbody>
+        </table>
+        <h2 className="next">Two trade-offs, and what we chose</h2>
+        <dl className="lies two">
+          <Lie icon={Hourglass} who="Fast money for the seller, and time for the buyer to return it">
             The same money cannot do both. So the buyer's payment waits in the contract until the time to return is over,
             and somebody else pays the seller at delivery, for a discount of 2%. If the item comes back, the contract
             refunds the buyer, and the seller's bond repays whoever paid early.
           </Lie>
-          <Lie who="No company as the judge, and still an end to every case">
+          <Lie icon={Scale} who="No company as the judge, and still an end to every case">
             Somebody has to decide the cases that no signature can settle, for example when a buyer opened the box alone.
             Here that is three reviewers. Everyone accepts the same three before any money moves, and two have to agree.
             They are asked for nothing else.
@@ -109,8 +163,8 @@ export function How({ net }: { net: Net }) {
         </dl>
       </section>
 
-      <section className="ink">
-        <div className="wrap why">
+      <section className="field glow court" id="court">
+        <div className="wrap">
           <div>
             <h2>The company in the dispute should not run the court</h2>
             <p>
@@ -124,22 +178,26 @@ export function How({ net }: { net: Net }) {
             </p>
           </div>
           <dl>
-            <div><dt>It holds the money</dt><dd>The contract has no owner, no pause button and no way to change its rules.</dd></div>
-            <div><dt>It keeps the time</dt><dd>"Nobody showed a receipt" proves something only if everyone looks in the same place at the same clock.</dd></div>
-            <div><dt>It makes the carrier pay</dt><dd>The full price is locked before the box moves. Nobody can quietly unlock it for a friend.</dd></div>
-            <div><dt>It fixes the deal</dt><dd>The seller, every carrier and the buyer sign the same terms. Change one letter and it is a different order.</dd></div>
+            <div><Icon of={Vault} size={26} /><dt>It holds the money</dt><dd>The contract has no owner, no pause button and no way to change its rules.</dd></div>
+            <div><Icon of={Timer} size={26} /><dt>It keeps the time</dt><dd>"Nobody showed a receipt" proves something only if everyone looks in the same place at the same clock.</dd></div>
+            <div><Icon of={HandCoins} size={26} /><dt>It makes the carrier pay</dt><dd>The full price is locked before the box moves. Nobody can quietly unlock it for a friend.</dd></div>
+            <div><Icon of={FileSignature} size={26} /><dt>It fixes the deal</dt><dd>The seller, every carrier and the buyer sign the same terms. Change one letter and it is a different order.</dd></div>
           </dl>
         </div>
       </section>
 
-      <section className="wrap everybody">
+      <section className="wrap everybody" id="everybody">
         <div className="text">
           <h2>One honest person against everybody else</h2>
+          <dl className="numbers">
+            <div><dt>{count(every.moves)}</dt><dd>moves tried</dd></div>
+            <div><dt>{count(every.endings)}</dt><dd>endings reached</dd></div>
+            <div><dt>₹500</dt><dd>the most it ever cost</dd></div>
+          </dl>
           <p>
             A computer played out every dispute it could find on the real contract. One person is honest, and all the others
             work together against them. They know the key of the seal, sign anything for each other with any date, and get
             their transactions in first. In every situation it tried everything they could do.
-            That is {count(every.moves)} moves and {count(every.endings)} endings.
           </p>
           <p>
             The honest person never lost the phone or its price. The most it cost them was ₹500, when they had to call the
@@ -151,10 +209,10 @@ export function How({ net }: { net: Net }) {
           </p>
         </div>
         <div>
-          <table>
-            <thead><tr><th scope="col">What the others tried</th><th scope="col">Why it does not work</th></tr></thead>
-            <tbody>{tried.map(([what, why]) => <tr key={what}><th scope="row">{what}</th><td>{why}</td></tr>)}</tbody>
-          </table>
+          <h3>What the others tried, and why it does not work</h3>
+          <ul className="tried">
+            {tried.map(([what, why]) => <li key={what}><Tick ok={false} /><b>{what}</b><p>{why}</p></li>)}
+          </ul>
           <p className="small">
             It takes some things for granted. The honest person's phone notices a broken seal, their transactions arrive in
             time, and they have the ₹500. Two of the three reviewers answer in time and never blame an honest person. It
@@ -163,43 +221,48 @@ export function How({ net }: { net: Net }) {
         </div>
       </section>
 
-      <section className="wrap facts">
+      <section className="wrap facts" id="facts">
         <div>
           <h2>What it costs</h2>
           <p>An honest order takes three transactions. Every handover in between is free, because the receipts stay on people's phones.</p>
+          <p className="price"><Icon of={Banknote} size={30} /><span><b>About 30 paise</b> for an honest order on Base, at the prices of 30 December 2026. The relay pays it.</span></p>
           <table>
             <thead><tr><th scope="col">Step</th><th scope="col">Gas</th></tr></thead>
             <tbody>
-              <tr><th scope="row">The buyer pays</th><td>{total(BUYS)}</td></tr>
-              <tr><th scope="row">The delivery is recorded</th><td>{total(GETS)}</td></tr>
-              <tr><th scope="row">The contract pays out</th><td>{total(PAYS)}</td></tr>
-              <tr className="sum"><th scope="row">An honest order</th><td>{total(BUYS, GETS, PAYS)}</td></tr>
-              <tr><th scope="row">The same order, paid in cash</th><td>{total(`${BUYS} (cash)`, `${GETS} (cash)`, `${PAYS} (cash)`)}</td></tr>
-              <tr><th scope="row">Paying the seller early</th><td>+ {total("Seller is paid early")}</td></tr>
-              <tr><th scope="row">A return, there and back</th><td>+ {total("Return is collected and refunded", "Seller signs for the return")}</td></tr>
-              <tr><th scope="row">A whole dispute</th><td>+ {total("A case is opened", "Two receipts are shown", "The case is settled")}</td></tr>
-              <tr><th scope="row">Each signature made with a fingerprint</th><td>+ {total("Each fingerprint in place of a key")}</td></tr>
-              <tr><th scope="row">Putting money behind a carrier</th><td>{total("Somebody backs the carrier")}</td></tr>
+              {costs.map(([step, gas, kind]) => (
+                <tr key={step} className={kind}>
+                  <th scope="row">{step}<i aria-hidden="true"><em style={{ width: `${(100 * gas) / dearest}%` }} /></i></th>
+                  <td>{kind === "more" && "+ "}{count(gas)}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
-          <p className="small">Measured by running the contract, not estimated. At the prices of 30 December 2026, an honest order on Base comes to about 30 paise, or 45 if everyone signs with a fingerprint. The relay pays it, so nobody needs gas to buy, sell or carry.</p>
+          <p className="small">Measured by running the contract, not estimated. If everyone signs with a fingerprint, an honest order comes to about 45 paise. Nobody needs gas to buy, sell or carry.</p>
         </div>
         <div>
           <h2>What is public</h2>
-          <ul className="checks public">
-            <li><Tick ok /><span>Price, weight, deadlines and who paid</span></li>
-            <li><Tick ok /><span>What each seller and carrier has carried, and how often it was their fault</span></li>
-            <li><Tick ok /><span>The buyer's address, which is a new one for every order</span></li>
-            <li><Tick ok /><span>Hashes of the item, the photos and the terms, which nobody can turn back</span></li>
-            <li><Tick ok={false} /><span>Never names, phone numbers or home addresses</span></li>
-            <li><Tick ok={false} /><span>Never a fingerprint, because it stays inside the phone</span></li>
-            <li><Tick ok={false} /><span>Never the product, its serial number or the photos</span></li>
-            <li><Tick ok={false} /><span>Never the receipts in between, unless there is a dispute</span></li>
-          </ul>
+          <div className="card seenby">
+            <h3><Icon of={Eye} size={22} />Anyone can see</h3>
+            <ul>
+              <li>Price, weight, deadlines and who paid</li>
+              <li>What each seller and carrier has carried, and how often it was their fault</li>
+              <li>The buyer's address, which is a new one for every order</li>
+              <li>Hashes of the item, the photos and the terms, which nobody can turn back</li>
+            </ul>
+          </div>
+          <div className="card seenby never">
+            <h3><Icon of={EyeOff} size={22} />Not on the blockchain</h3>
+            <ul>
+              <li>Names, phone numbers or home addresses</li>
+              <li>A fingerprint, because it stays inside the phone</li>
+              <li>The product, its serial number or the photos</li>
+              <li>The receipts in between, unless there is a dispute</li>
+            </ul>
+          </div>
         </div>
       </section>
 
-      <section className="wrap limits">
+      <section className="wrap limits" id="limits">
         <h2>What Baton cannot do</h2>
         <ul>
           <li><b>Stop a seller from packing a fake.</b> Open the box at the door, where two people see it. If you open it alone, only the panel can help you.</li>
@@ -212,9 +275,9 @@ export function How({ net }: { net: Net }) {
         </ul>
       </section>
 
-      <section className="wrap contracts">
+      <section className="wrap contracts" id="contracts">
         <h2>The contracts on {net.name}</h2>
-        <dl>
+        <dl className="card">
           <Address net={net} name="Baton" at={net.baton}>Holds the money and decides who pays</Address>
           <Address net={net} name="Pools" at={net.pools}>Lets people put money behind a carrier</Address>
           <Address net={net} name="Passkeys" at={net.passkeys}>Makes wallets that open with a fingerprint</Address>
@@ -222,15 +285,18 @@ export function How({ net }: { net: Net }) {
           <Address net={net} name="Batch" at={net.batch}>Sends several signed actions as one transaction</Address>
         </dl>
       </section>
-    </>
+
+      <section className="field glow last">
+        <div className="wrap"><h2>The quickest way to understand it is to break it</h2><a className="go" href="#/">Choose who cheats<Icon of={ArrowRight} /></a></div>
+      </section>
+    </div>
   );
 }
 
-const Lie = ({ who, children }: { who: string; children: ReactNode }) => <div><dt>{who}</dt><dd>{children}</dd></div>;
+const Lie = ({ icon, who, children }: { icon: LucideIcon; who: string; children: ReactNode }) => (
+  <div><Icon of={icon} size={26} /><dt>{who}</dt><dd>{children}</dd></div>
+);
 
 const Address = ({ net, name, at, children }: { net: Net; name: string; at: string; children: ReactNode }) => (
-  <div>
-    <dt>{name}<span>{children}</span></dt>
-    <dd>{net.explorer ? <a href={`${net.explorer}/address/${at}`} target="_blank" rel="noreferrer"><code>{at}</code></a> : <code>{at}</code>}</dd>
-  </div>
+  <div><dt>{name}<span>{children}</span></dt><dd><AddressTag at={at} explorer={net.explorer} what={name} full /></dd></div>
 );

@@ -11,6 +11,18 @@ import { PRICE } from "../story/world.ts";
 import { useWords } from "../useWords.tsx";
 import { invitation, useOrigin } from "./use.ts";
 
+/** A little picture that is always the same for one address, because nobody can compare two addresses. */
+export function Face({ of }: { of: string }) {
+  const bits = BigInt(of.toLowerCase());
+  const on = (k: number) => ((bits >> BigInt(k * 3)) & 1n) === 1n;
+  const two = (bits >> 70n) % 3n;
+  let d = "";
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) if (on(y * 3 + (x < 3 ? x : 4 - x))) d += `M${x} ${y}h1v1h-1z`;
+  return (
+    <svg className={`face tone${two}`} viewBox="-1.5 -1.5 8 8" aria-hidden="true" shapeRendering="crispEdges"><path d={d} /></svg>
+  );
+}
+
 /** Whose money is behind a carrier, and how much of it one lost parcel would take. The loss eats from the
  *  left, because the carrier's own part goes first. */
 export function Pile({ account, pool }: { account: Account; pool: Pool | null }) {

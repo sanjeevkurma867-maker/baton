@@ -1,152 +1,34 @@
-// Black pictograms in the spirit of the handling marks printed on cartons.
+// The four places, the parcel and the baton. The pictures come from scripts/studio.
 import type { Box as BoxState } from "./story/stories.ts";
 import type { Place } from "./story/world.ts";
 
-const hole = "var(--kraft)";
+const PICTURE: Record<Place, string> = { seller: "shop", warehouse: "warehouse", courier: "van", buyer: "house" };
 
-export function Mark({ place }: { place: Place }) {
-  return (
-    <svg viewBox="0 0 200 150" aria-hidden="true" className="mark">
-      {place === "seller" && (
-        <>
-          <path d="M34 16h132l20 44H14z" />
-          <path d="M14 60a14.3 14.3 0 0 0 28.6 0 14.3 14.3 0 0 0 28.6 0 14.3 14.3 0 0 0 28.6 0 14.3 14.3 0 0 0 28.6 0 14.3 14.3 0 0 0 28.6 0 14.3 14.3 0 0 0 28.6 0z" />
-          <path d="M64 18 54 58M100 18v40M136 18l10 40" stroke={hole} strokeWidth="5" />
-          <path d="M26 80h148v70H26z" />
-          <path d="M42 94h36v56H42zM94 94h64v34H94z" fill={hole} />
-          <path d="M104 128v-18h16v18zM128 128v-12h20v12z" />
-        </>
-      )}
-      {place === "warehouse" && (
-        <>
-          <path d="M100 6 196 50v100H4V50z" />
-          <path d="M28 68h144v82H28z" fill={hole} />
-          <path d="M28 68h144v7H28zM28 104h144v6H28zM36 82h20v22H36zM62 88h26v16H62zM96 80h16v24H96zM120 86h22v18h-22zM36 122h30v28H36zM74 128h22v22H74zM104 118h26v32h-26zM138 126h26v24h-26z" />
-          <path d="M148 88h16v16h-16z" />
-          <path d="M80 34h40v8H80z" fill={hole} />
-        </>
-      )}
-      {place === "courier" && (
-        <>
-          <path d="M8 38h112v88H8zM126 58h34l30 32v36h-64z" />
-          <path d="M136 68h20l18 20h-38z" fill={hole} />
-          <path d="M34 62h38V50l26 24-26 24V86H34z" fill={hole} />
-          <circle cx="48" cy="128" r="22" fill={hole} /><circle cx="48" cy="128" r="16" /><circle cx="48" cy="128" r="6" fill={hole} />
-          <circle cx="156" cy="128" r="22" fill={hole} /><circle cx="156" cy="128" r="16" /><circle cx="156" cy="128" r="6" fill={hole} />
-        </>
-      )}
-      {place === "buyer" && (
-        <>
-          <path d="M100 8 192 78h-22v72H30V78H8z" />
-          <path d="M138 14h18v34l-18-14z" />
-          <path d="M78 92h44v58H78z" fill={hole} />
-          <circle cx="112" cy="122" r="4" />
-          <path d="M42 92h22v22H42zM136 92h22v22h-22z" fill={hole} />
-          <circle cx="100" cy="58" r="10" fill={hole} />
-        </>
-      )}
-    </svg>
-  );
-}
+export const Mark = ({ place }: { place: Place }) => (
+  <img className={`mark ${place}`} src={`/art/${PICTURE[place]}.webp`} width={960} height={860} alt="" decoding="async" />
+);
 
-const SEEDS = [[70, 10], [79, 8], [89, 12], [74, 18], [84, 19], [92, 22], [68, 24]];
-const OTHER = [[68, 9], [74, 12], [92, 9], [83, 14], [71, 22], [80, 24], [90, 19]];
 const insideName = { phone: "The phone", brick: "A brick", fake: "A fake", nothing: "Nothing", closed: "" } as const;
+/** What is wrong with the seal, when something is. */
+const sealName: Partial<Record<BoxState["seal"], string>> = { broken: "Seal opened", photo: "Photo of a seal", wrong: "Another seal" };
+export type Seen = Pick<BoxState, "seal"> & { inside: BoxState["inside"] | "closed" };
 
-/** The box, with a window that only the audience can look through. A real one has no window. */
-export function BoxArt({ box }: { box: Pick<BoxState, "seal"> & { inside: BoxState["inside"] | "closed" } }) {
-  const torn = box.seal === "broken";
+/** The parcel, with a window that only the audience can look through. A real one has no window. */
+export function BoxArt({ box: { inside, seal } }: { box: Seen }) {
+  const bad = inside !== "phone" && inside !== "closed";
   return (
     <figure className="boxart">
-      <svg viewBox="0 0 160 128" role="img" aria-label={box.inside === "closed" ? "A closed box" : `Inside the box: ${insideName[box.inside].toLowerCase()}`}>
-        <path d="M4 26 18 6h124l14 20z" fill="#8f5f33" />
-        <path d="M4 26h152v98H4z" fill="#b27d49" />
-        <path d="M118 26h38v98h-38z" fill="#a06d3b" />
-        <path d="M4 26 18 6h124l14 20v98H4z" fill="none" stroke="var(--ink)" strokeWidth="4" strokeLinejoin="round" />
-        <path d="M4 26h152" stroke="var(--ink)" strokeWidth="4" />
-        {box.inside === "closed"
-          ? <path d="M22 96V74m-7 9 7-9 7 9M40 96V74m-7 9 7-9 7 9M14 102h34" fill="none" stroke="var(--ink)" strokeWidth="4" strokeLinejoin="round" />
-          : <rect x="26" y="42" width="108" height="70" rx="4" fill="#fff" stroke="var(--ink)" strokeWidth="4" />}
-        {(box.inside === "phone" || box.inside === "fake") && (
-          <g transform={box.inside === "fake" ? "rotate(9 80 77)" : undefined}>
-            <rect x="62" y="48" width="36" height="58" rx="6" fill="var(--ink)" />
-            <rect x="66" y="54" width="28" height="44" fill={box.inside === "phone" ? "#fff" : "#d8d2ca"} />
-            {box.inside === "phone"
-              ? <path d="m72 76 6 6 11-13" fill="none" stroke="var(--ink)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-              : <path d="M73 84c0-8 14-7 14-15 0-9-14-9-14-1m7 24v1" fill="none" stroke="var(--stop)" strokeWidth="4" strokeLinecap="round" transform="translate(0 -4)" />}
-          </g>
-        )}
-        {box.inside === "brick" && (
-          <g>
-            <path d="M46 62h68v34H46z" fill="var(--stop)" stroke="var(--ink)" strokeWidth="4" strokeLinejoin="round" />
-            <circle cx="64" cy="79" r="5" fill="var(--ink)" /><circle cx="80" cy="79" r="5" fill="var(--ink)" /><circle cx="96" cy="79" r="5" fill="var(--ink)" />
-          </g>
-        )}
-        {box.inside === "nothing" && <path d="M52 77h56" stroke="#b9b1a6" strokeWidth="4" strokeDasharray="8 7" />}
-        <g>
-          {/* A pinch of seeds under tape. A photo of it is only grey, and another one has its seeds elsewhere. */}
-          <path d="M62 3h36v26H62z" fill={box.seal === "photo" ? "#e9e4dc" : "#fff"} stroke={box.seal === "photo" || box.seal === "wrong" ? "var(--stop)" : "var(--ink)"} strokeWidth="3.5" />
-          {(box.seal === "wrong" ? OTHER : SEEDS).map(([x, y]) => (
-            <circle key={`${x} ${y}`} cx={x} cy={y} r="2.6" fill={box.seal === "photo" ? "#8d8579" : "var(--ink)"} />
-          ))}
-          {torn && <path d="m58 18 8-7 7 9 7-10 7 10 7-9 8 7" fill="none" stroke="var(--stop)" strokeWidth="4.5" strokeLinejoin="round" />}
-        </g>
-      </svg>
-      {box.inside !== "closed" && <figcaption>{insideName[box.inside]}</figcaption>}
+      <img
+        src={`/art/parcel-${inside}${seal === "broken" ? "-torn" : ""}.webp`} width={560} height={520} decoding="async"
+        alt={inside === "closed" ? "A closed box" : `Inside the box: ${insideName[inside].toLowerCase()}`}
+      />
+      {(inside !== "closed" || sealName[seal]) && (
+        <figcaption>
+          {inside !== "closed" && <span className={bad ? "bad" : undefined}>{insideName[inside]}</span>}
+          {sealName[seal] && <span className={seal === "broken" ? "torn" : "bad"}>{sealName[seal]}</span>}
+        </figcaption>
+      )}
     </figure>
-  );
-}
-
-export type SignOf = "seeds" | "cash" | "people" | "codes" | "finger" | "words";
-const person = (x: number, y: number) => <><circle cx={x} cy={y} r="13" /><path d={`M${x - 23} ${y + 48}c0-40 46-40 46 0z`} /></>;
-
-const FRAME: Record<SignOf, string> = {
-  seeds: "18 2 92 92", cash: "4 2 120 92", people: "3 2 122 92", codes: "6 2 116 92", finger: "21 7 86 90", words: "4 2 120 92",
-};
-
-/** Small signs for the questions on the front page. */
-export function Sign({ of }: { of: SignOf }) {
-  const line = { fill: "none", stroke: "var(--ink)", strokeWidth: 6, strokeLinecap: "round" } as const;
-  return (
-    <svg viewBox={FRAME[of]} aria-hidden="true" className="sign">
-      {of === "seeds" && (
-        <>
-          <path d="M18 2h92v92H18z" /><path d="M31 15h66v66H31z" fill="#fff" />
-          {[[44, 30], [58, 24], [73, 36], [86, 26], [50, 45], [66, 52], [84, 50], [42, 62], [57, 69], [74, 68], [88, 72], [90, 38]].map(([x, y]) => (
-            <circle key={`${x} ${y}`} cx={x} cy={y} r="4.6" />
-          ))}
-        </>
-      )}
-      {of === "cash" && (
-        <>
-          <path d="M4 18h120v62H4z" /><circle cx="64" cy="49" r="22" fill={hole} />
-          <path d="M53 37h22M53 45h22M56 37c15 0 15 16 0 16h-2l15 13" {...line} strokeWidth="4.5" />
-          <circle cx="18" cy="49" r="5" fill={hole} /><circle cx="110" cy="49" r="5" fill={hole} />
-        </>
-      )}
-      {of === "people" && (
-        <>
-          {person(26, 34)}{person(102, 34)}
-          <g stroke={hole} strokeWidth="6">{person(64, 46)}</g>
-        </>
-      )}
-      {of === "codes" && (
-        <>
-          <path d="M6 6h46v84H6zM76 6h46v84H76z" />
-          <path d="M13 16h32v58H13zM83 16h32v58H83z" fill="#fff" />
-          <path d="M18 26h10v10H18zM32 26h8v6h-8zM18 42h6v8h-6zM29 40h11v10H29zM18 56h12v10H18zM34 56h6v10h-6zM88 26h8v8h-8zM100 26h10v12h-10zM88 40h8v10h-8zM101 44h9v8h-9zM88 56h6v10h-6zM98 58h12v8H98z" />
-        </>
-      )}
-      {of === "finger" && (
-        <path d="M30 88c-4-14-6-24-6-38a40 40 0 0 1 80 0c0 14 0 24-3 36M44 92c-4-14-6-26-6-42a26 26 0 0 1 52 0c0 16-1 28-4 42M58 94c-4-16-6-28-6-44a12 12 0 0 1 24 0c0 16-1 30-5 44" {...line} />
-      )}
-      {of === "words" && (
-        <>
-          <path d="M4 6h120v66H62L38 94V72H4z" />
-          <text x="64" y="52" textAnchor="middle" fontSize="35" fontWeight="700" fill={hole}>అ अ A</text>
-        </>
-      )}
-    </svg>
   );
 }
 
@@ -157,8 +39,7 @@ export const Tick = ({ ok }: { ok: boolean }) => (
 );
 
 export const BatonArt = () => (
-  <svg viewBox="0 0 120 30" className="batonart" aria-hidden="true">
-    <rect x="1.5" y="1.5" width="117" height="27" rx="13.5" fill="var(--baton)" stroke="var(--ink)" strokeWidth="3" />
-    <path d="M44 1.5h32v27H44z" fill="#fff" stroke="var(--ink)" strokeWidth="3" />
+  <svg viewBox="0 0 120 34" className="batonart" aria-hidden="true">
+    <rect width="120" height="34" rx="17" fill="#f6c217" /><path d="M44 0h32v34H44z" fill="#fff" />
   </svg>
 );

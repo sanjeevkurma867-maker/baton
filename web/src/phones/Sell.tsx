@@ -1,9 +1,11 @@
+import { QrCode, ScanLine } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import type { Want, Why } from "../../../shared/seal/session.ts";
 import { Tick } from "../marks.tsx";
 import { SealCamera } from "../seal/SealCamera.tsx";
+import { Icon } from "../ui.tsx";
 import { useWords } from "../useWords.tsx";
 import { oops, type Sentence } from "../words.ts";
 import { Scanner, sealIn } from "./Code.tsx";
@@ -65,9 +67,9 @@ export function SealInput({ want, got, torn }: { want: Want[] | null; got: (seal
   const seeds = !want || want.length > 0;
   return (
     <>
-      {seeds && <button className="go" onClick={() => setUsing("seeds")}>{t(want ? "Check the seal" : "Make a seal with mustard seeds")}</button>}
+      {seeds && <button className="go" onClick={() => setUsing("seeds")}><Icon of={ScanLine} />{t(want ? "Check the seal" : "Make a seal with mustard seeds")}</button>}
       {(!want || !seeds) && (canWatch()
-        ? <button className={seeds ? "go quiet" : "go"} onClick={() => setUsing("code")}>{t(want ? "Scan the seal" : "Use a printed code instead")}</button>
+        ? <button className={seeds ? "go quiet" : "go"} onClick={() => setUsing("code")}><Icon of={QrCode} />{t(want ? "Scan the seal" : "Use a printed code instead")}</button>
         : <p>{t(want
           ? "Scan the seal: open your camera app and point it at the code. It brings you back here."
           : "To use a printed code instead, open your camera app and point it at the code. It brings you back here.")}</p>)}

@@ -32,7 +32,7 @@ test("a Telugu ending stands apart from the name before it", () => {
 });
 
 test("nothing is translated that nobody says", () => {
-  const all = ["web/src", "shared", "server"].map(code).join("\n");
+  const all = ["web/src", "shared", "server", "scripts"].map(code).join("\n");
   const lost = Object.keys(BOOKS.te).filter((s) => !all.includes(JSON.stringify(s)));
   assert.deepEqual(lost, []);
 });

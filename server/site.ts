@@ -19,7 +19,12 @@ export function addPages(app: Hono, { rpcUrl, backup }: Net) {
   }));
   app.use("/assets/*", async (c, next) => {
     await next();
-    c.header("Cache-Control", "public, max-age=31536000, immutable");
+    if (c.res.ok) c.header("Cache-Control", "public, max-age=31536000, immutable");
+  });
+  // Pictures keep their names, so a browser may keep them for a day and no longer.
+  app.use("/art/*", async (c, next) => {
+    await next();
+    if (c.res.ok) c.header("Cache-Control", "public, max-age=86400");
   });
   // A browser that keeps an old copy of the worker would keep the old app with it.
   app.use("/sw.js", async (c, next) => {
@@ -27,6 +32,8 @@ export function addPages(app: Hono, { rpcUrl, backup }: Net) {
     c.header("Cache-Control", "no-cache");
   });
   app.use("*", serveStatic({ root: "./web/dist" }));
+  // A page from before an update may ask for a file that is gone. The front page is not an answer to that.
+  for (const files of ["/assets/*", "/art/*"]) app.get(files, (c) => c.notFound());
   app.get("*", serveStatic({ path: "./web/dist/index.html" }));
 }
 

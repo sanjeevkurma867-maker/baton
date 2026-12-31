@@ -1,0 +1,91 @@
+/* What stands around every page: the bar on top, the state of the network, and the end of the page. */
+.top { position: sticky; top: 0; z-index: 40; background: var(--field); color: #fff; border-bottom: 1px solid rgb(255 255 255 / 0.1); }
+.top > div { display: flex; align-items: center; gap: 28px; width: min(1280px, 100%); min-height: var(--top); margin-inline: auto; padding-inline: 24px; }
+.top :focus-visible { outline-color: var(--mustard); }
+main:focus { outline: none; }
+.skip { position: absolute; z-index: 2; left: 12px; top: 10px; min-height: 48px; padding: 8px 20px; border: 0; border-radius: 12px; background: var(--mustard); color: var(--ink); font-weight: 650; }
+.skip:not(:focus) { opacity: 0; pointer-events: none; translate: 0 -70px; }
+.brand { display: inline-flex; align-items: center; gap: 11px; font-size: 26px; font-weight: 720; letter-spacing: -0.03em; text-decoration: none; }
+.brand .batonart { width: 38px; }
+.batonart { display: block; overflow: visible; rotate: -24deg; }
+.top nav { display: flex; gap: 4px; margin-inline: auto; }
+.top nav a { padding: 9px 14px; border-radius: 10px; font-size: 16.5px; font-weight: 550; text-decoration: none; color: #dbe9e2; transition: background 0.15s, color 0.15s; }
+.top nav a:hover { background: rgb(255 255 255 / 0.09); color: #fff; }
+.top nav a[aria-current] { background: rgb(255 255 255 / 0.13); color: #fff; }
+.burger { display: none; width: 46px; height: 46px; margin-right: -10px; place-items: center; background: none; border: 0; border-radius: 12px; color: #fff; }
+
+/* Is the network there? */
+.net { position: relative; }
+.net summary { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 5px 14px; border-radius: 99px; background: rgb(255 255 255 / 0.1); font-size: 15px; font-weight: 550; cursor: pointer; list-style: none; white-space: nowrap; }
+.net summary::-webkit-details-marker { display: none; }
+.net summary:hover { background: rgb(255 255 255 / 0.17); }
+.net summary b { font-weight: 550; font-variant-numeric: tabular-nums; color: #b9d0c5; }
+.light { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #45d692; box-shadow: 0 0 0 0 rgb(69 214 146 / 0.6); animation: beat 2.4s infinite; }
+.light.slow { background: var(--mustard); animation: none; }
+.light.lost { background: #ff7a6e; animation: none; }
+@keyframes beat { 70%, 100% { box-shadow: 0 0 0 8px rgb(69 214 146 / 0); } }
+.net > div { position: absolute; right: 0; top: calc(100% + 10px); width: min(370px, calc(100vw - 32px)); padding: 20px 22px; background: var(--card); color: var(--ink); --soft: #4d5f57; --line: #dce4de; border-radius: 18px; box-shadow: 0 24px 60px -12px rgb(3 24 17 / 0.45), 0 0 0 1px rgb(8 34 26 / 0.08); display: grid; gap: 4px; animation: rise 0.2s var(--quick); }
+.net dl > div { display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 44px; border-top: 1px solid var(--line); font-size: 16px; }
+.net dt { color: var(--soft); }
+.net dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+.net p { padding-top: 10px; border-top: 1px solid var(--line); }
+
+/* It says so when the connection is gone, and when it is back. */
+.lostline { position: fixed; z-index: 60; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 28px); padding: 12px 18px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 550; line-height: 1.35; box-shadow: 0 18px 44px -10px rgb(3 24 17 / 0.5); animation: rise 0.25s var(--quick); }
+.lostline .icon { width: 20px; height: 20px; color: #ff9b91; }
+.lostline.fine .icon { color: #45d692; }
+.lostline button { min-height: 38px; padding: 4px 14px; border: 0; border-radius: 10px; background: rgb(255 255 255 / 0.16); font-weight: 600; white-space: nowrap; }
+.lostline button:hover { background: rgb(255 255 255 / 0.26); }
+
+/* The green band every page begins with. */
+.banner { position: relative; overflow: clip; }
+.banner > .wrap { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px 56px; align-items: center; padding-block: clamp(36px, 4.6vw, 68px); }
+.banner > .wrap:not(:has(> .art)) { grid-template-columns: minmax(0, 1fr); }
+.banner .text { display: grid; gap: 18px; justify-items: start; }
+.banner .text > p { max-width: 36em; color: #d5e5dd; }
+.banner h1 { font-size: clamp(38px, 5vw, 70px); }
+.banner .art { justify-self: center; margin-block: -30px; }
+.banner .back { color: #d5e5dd; margin-block: -10px; }
+.glow { position: relative; isolation: isolate; }
+.glow::before { content: ""; position: absolute; inset: 0; background: radial-gradient(56% 78% at 78% 52%, #1a6650 0, #0a3a2d00 72%); pointer-events: none; }
+.glow > * { position: relative; }
+
+/* When a page cannot be shown */
+.notice { width: min(620px, calc(100% - 36px)); margin: clamp(36px, 8vw, 96px) auto; padding: 34px 36px 36px; display: grid; gap: 14px; justify-items: start; }
+.notice h1 { font-size: clamp(30px, 4vw, 42px); }
+.notice .sad { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: var(--stop-wash); color: var(--stop); }
+.waiting { display: grid; place-items: center; align-content: center; gap: 22px; min-height: calc(100dvh - 160px); padding: 30px; text-align: center; font-size: 20px; font-weight: 550; }
+.waiting .batonart { width: 116px; animation: pass 1.6s var(--slow) infinite alternate; }
+@keyframes pass { from { transform: translateX(-26px) rotate(-10deg); } to { transform: translateX(26px) rotate(10deg); } }
+
+/* The end of the page */
+.foot { background: var(--field-deep); color: #fff; --soft: #a9c4b8; --line: #1c4a3b; font-size: 16px; }
+.foot :focus-visible { outline-color: var(--mustard); }
+.foot > .wrap { padding-block: 52px 34px; display: grid; gap: 40px; }
+.foot .cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.7fr) minmax(0, 1.7fr); gap: 34px 64px; }
+.foot .cols > div { display: grid; gap: 12px; align-content: start; justify-items: start; }
+.foot h2 { font-size: 16px; font-weight: 600; letter-spacing: 0; color: var(--soft); }
+.foot p { color: #cfe0d8; max-width: 27em; }
+.foot li a:not([class]) { display: inline-block; padding-block: 6px; color: #fff; text-decoration: none; }
+.foot li a:not([class]):hover { text-decoration: underline; }
+.foot dl { width: 100%; }
+.foot dl > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); min-height: 46px; }
+.foot dl > div:first-child { border-top: 0; }
+.foot dt { font-weight: 600; }
+.foot .last { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 30px; border-top: 1px solid var(--line); padding-top: 22px; color: var(--soft); font-size: 15px; }
+
+@media (max-width: 1020px) {
+  .top nav { position: fixed; inset: var(--top) 0 0; z-index: 39; flex-direction: column; gap: 6px; padding: 18px; background: var(--field); visibility: hidden; opacity: 0; translate: 0 -10px; transition: opacity 0.2s, translate 0.2s var(--quick), visibility 0.2s; }
+  .top nav a { padding: 15px 18px; font-size: 21px; border-radius: 14px; }
+  .open nav { visibility: visible; opacity: 1; translate: 0; }
+  .net { margin-left: auto; }
+  .burger { display: grid; }
+}
+@media (max-width: 760px) {
+  .top > div { padding-inline: 18px; gap: 12px; }
+  .brand { font-size: 23px; }
+  .net summary .name { display: none; }
+  .banner > .wrap { grid-template-columns: minmax(0, 1fr); }
+  .banner .art { max-width: 78%; margin-block: -10px -20px; }
+  .foot .cols { grid-template-columns: minmax(0, 1fr); }
+}

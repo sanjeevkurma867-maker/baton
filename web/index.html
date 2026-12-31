@@ -5,14 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Baton: who swapped the phone?</title>
     <meta name="description" content="A smart contract that works out who swapped or lost a parcel, and makes them pay. No platform decides." />
-    <meta name="theme-color" content="#d3a878" />
+    <meta name="theme-color" content="#0a3a2d" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
   </head>
   <body>
-    <div id="root"></div>
-    <noscript>Baton needs JavaScript to sign receipts and read the blockchain.</noscript>
+    <div id="root">
+      <div class="waiting" role="status" aria-label="Baton is opening">
+        <svg viewBox="0 0 120 34" class="batonart" aria-hidden="true"><rect width="120" height="34" rx="17" fill="#f6c217" /><path d="M44 0h32v34H44z" fill="#fff" /></svg>
+      </div>
+    </div>
+    <noscript><p class="notice">Baton needs JavaScript to sign receipts and read the blockchain.</p></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -43,6 +43,9 @@ export class Chain {
     }) as PublicClient;
   }
 
+  /** The newest block. */
+  head = async (): Promise<number> => Number(await this.client.getBlockNumber({ cacheTime: 0 }));
+
   async now(): Promise<number> {
     return Number((await this.client.getBlock({ blockTag: "latest" })).timestamp);
   }

@@ -32,6 +32,8 @@ type Real = { text: string; source: string; url: string };
 
 export type Story = {
   id: string;
+  /** How often it stops to show something. */
+  steps: number;
   who: Place | "nobody";
   /** The trick is a whole sentence, so it stands below the four columns. */
   wide?: true;
@@ -133,7 +135,7 @@ async function* holderPays(w: World, holder: Place, box: Box, end: Step["end"], 
 }
 
 const honest: Story = {
-  id: "honest", who: "nobody", wide: true, trick: "Everyone is honest", blurb: "See how fast the seller gets paid.",
+  id: "honest", steps: 5, who: "nobody", wide: true, trick: "Everyone is honest", blurb: "See how fast the seller gets paid.",
   peek: { at: "buyer", inside: "phone", seal: "broken" },
   pace: { returnWindow: 20 },
   async *play(w) {
@@ -155,7 +157,7 @@ const honest: Story = {
 };
 
 const sellerBrick: Story = {
-  id: "seller-brick", who: "seller", trick: "Ships a brick", blurb: "The buyer opens the box at the door.",
+  id: "seller-brick", steps: 5, who: "seller", trick: "Ships a brick", blurb: "The buyer opens the box at the door.",
   peek: { at: "seller", inside: "brick", seal: "whole" },
   async *play(w) {
     yield* paid(w, "brick");
@@ -185,7 +187,7 @@ const sellerBrick: Story = {
 };
 
 const sellerAlone: Story = {
-  id: "seller-alone", who: "seller", trick: "Ships a brick, and nobody sees it opened",
+  id: "seller-alone", steps: 6, who: "seller", trick: "Ships a brick, and nobody sees it opened",
   blurb: "No receipt can settle this one.",
   peek: { at: "buyer", inside: "brick", seal: "whole" },
   async *play(w) {
@@ -224,7 +226,7 @@ const sellerAlone: Story = {
 };
 
 const warehouseFake: Story = {
-  id: "warehouse-fake", who: "warehouse", trick: "Sends a look-alike from another shelf",
+  id: "warehouse-fake", steps: 5, who: "warehouse", trick: "Sends a look-alike from another shelf",
   blurb: "Fakes get mixed into good stock.",
   peek: { at: "warehouse", inside: "fake", seal: "wrong" },
   async *play(w) {
@@ -261,7 +263,7 @@ const warehouseFake: Story = {
 };
 
 const warehouseCopy: Story = {
-  id: "warehouse-copy", who: "warehouse", trick: "Prints a copy of the seal", blurb: "The photo shows every seed in its place.",
+  id: "warehouse-copy", steps: 6, who: "warehouse", trick: "Prints a copy of the seal", blurb: "The photo shows every seed in its place.",
   peek: { at: "warehouse", inside: "brick", seal: "photo" },
   async *play(w) {
     yield* paid(w);
@@ -297,7 +299,7 @@ const warehouseCopy: Story = {
 };
 
 const warehouseReturn: Story = {
-  id: "warehouse-return", who: "warehouse", trick: "Loses a return", blurb: "The buyer sends the phone back.",
+  id: "warehouse-return", steps: 8, who: "warehouse", trick: "Loses a return", blurb: "The buyer sends the phone back.",
   peek: { at: "warehouse", inside: "nothing", seal: "broken" },
   async *play(w) {
     yield* paid(w);
@@ -337,7 +339,7 @@ const warehouseReturn: Story = {
 };
 
 const courierSteals: Story = {
-  id: "courier-steals", who: "courier", trick: "Swaps the phone on the way", blurb: "The box has been opened.",
+  id: "courier-steals", steps: 6, who: "courier", trick: "Swaps the phone on the way", blurb: "The box has been opened.",
   peek: { at: "courier", inside: "brick", seal: "broken" },
   async *play(w) {
     yield* paid(w);
@@ -373,7 +375,7 @@ const courierSteals: Story = {
 };
 
 const courierCash: Story = {
-  id: "courier-cash", who: "courier", trick: "Keeps the buyer's cash", blurb: "The buyer pays at the door.",
+  id: "courier-cash", steps: 5, who: "courier", trick: "Keeps the buyer's cash", blurb: "The buyer pays at the door.",
   peek: { at: "courier", inside: "phone", seal: "whole" }, pace: { returnWindow: 30 }, how: { cash: true },
   async *play(w) {
     yield* paid(w);
@@ -408,7 +410,7 @@ const courierCash: Story = {
 };
 
 const newcomer: Story = {
-  id: "courier-new", who: "courier", wide: true, trick: "Nobody knows the courier", blurb: "People who trust them put up the money. Then the parcel is gone.",
+  id: "courier-new", steps: 7, who: "courier", wide: true, trick: "Nobody knows the courier", blurb: "People who trust them put up the money. Then the parcel is gone.",
   peek: { at: "courier", inside: "nothing", seal: "broken" }, how: { backed: true },
   async *play(w) {
     await w.vouch();
@@ -439,7 +441,7 @@ const newcomer: Story = {
 };
 
 const liars: Story = {
-  id: "two-liars", who: "courier", wide: true, trick: "The courier and the buyer lie together", blurb: "They keep the phone, and both sign that it was never in the box.",
+  id: "two-liars", steps: 6, who: "courier", wide: true, trick: "The courier and the buyer lie together", blurb: "They keep the phone, and both sign that it was never in the box.",
   peek: { at: "buyer", inside: "phone", seal: "broken" }, how: { cash: true },
   async *play(w) {
     yield* paid(w);
@@ -473,7 +475,7 @@ const liars: Story = {
 };
 
 const courierCareless: Story = {
-  id: "courier-careless", who: "courier", trick: "Signs for a return without looking", blurb: "The buyer hands back a brick.",
+  id: "courier-careless", steps: 7, who: "courier", trick: "Signs for a return without looking", blurb: "The buyer hands back a brick.",
   peek: { at: "courier", inside: "brick", seal: "new" },
   async *play(w) {
     yield* paid(w);
@@ -509,7 +511,7 @@ const courierCareless: Story = {
 };
 
 const buyerBrick: Story = {
-  id: "buyer-brick", who: "buyer", trick: "Returns a brick", blurb: "The courier opens the box and checks.",
+  id: "buyer-brick", steps: 6, who: "buyer", trick: "Returns a brick", blurb: "The courier opens the box and checks.",
   peek: { at: "buyer", inside: "brick", seal: "broken" },
   pace: { returnWindow: 60 },
   async *play(w) {
@@ -543,7 +545,7 @@ const buyerBrick: Story = {
 };
 
 const buyerDenies: Story = {
-  id: "buyer-denies", who: "buyer", trick: "Says it never came", blurb: "The buyer signed for it, then denies it.",
+  id: "buyer-denies", steps: 7, who: "buyer", trick: "Says it never came", blurb: "The buyer signed for it, then denies it.",
   peek: { at: "buyer", inside: "phone", seal: "whole" },
   pace: { returnWindow: 15, response: 300 },
   async *play(w) {

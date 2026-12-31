@@ -1,0 +1,159 @@
+/* The colours of a mustard field, the type, and the small parts that every page uses. */
+:root {
+  --field: #0a3a2d;
+  --field-deep: #062a20;
+  --field-up: #124a3a;
+  --field-line: #24604d;
+  --mustard: #f6c217;
+  --mustard-up: #ffd44d;
+  --mustard-wash: #fef4d2;
+  --ink: #0f1f19;
+  --soft: #4d5f57;
+  --line: #dce4de;
+  --line-strong: #b9c7bf;
+  --ground: #f3f6f2;
+  --wash: #e6efe8;
+  --card: #fff;
+  --leaf: #0d7a55;
+  --leaf-wash: #dff3e9;
+  --stop: #c2322c;
+  --stop-wash: #fdebe8;
+  --round: 18px;
+  --shade: 0 1px 2px rgb(8 34 26 / 0.05), 0 10px 30px -12px rgb(8 34 26 / 0.14);
+  --shade-up: 0 2px 4px rgb(8 34 26 / 0.06), 0 22px 44px -16px rgb(8 34 26 / 0.24);
+  --slow: cubic-bezier(0.6, 0, 0.2, 1);
+  --quick: cubic-bezier(0.2, 0.8, 0.3, 1);
+  --top: 68px;
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html { background: var(--ground); scroll-behavior: smooth; scroll-padding-top: calc(var(--top) + 16px); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; color: var(--ink); background: var(--ground); overflow-x: clip;
+  font: 400 17px/1.5 "Anek Latin Variable", "Anek Telugu Variable", "Anek Devanagari Variable", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+h1, h2, h3, p, ul, ol, dl, dd, figure, table { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { text-wrap: balance; }
+h1 { font-size: clamp(42px, 5.6vw, 80px); line-height: 0.98; font-weight: 700; letter-spacing: -0.028em; }
+h2 { font-size: clamp(29px, 3.4vw, 46px); line-height: 1.04; font-weight: 680; letter-spacing: -0.022em; }
+h3 { font-size: 19px; font-weight: 650; line-height: 1.25; letter-spacing: -0.006em; }
+p { text-wrap: pretty; }
+b { font-weight: 650; }
+img { display: block; max-width: 100%; height: auto; }
+button, a, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:not([class]) { color: var(--leaf); font-weight: 550; }
+a:not([class]):hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--leaf); outline-offset: 3px; border-radius: 6px; }
+h1:focus, h2:focus { outline: none; }
+code { font: 500 14px/1.4 ui-monospace, "SF Mono", Menlo, monospace; overflow-wrap: anywhere; letter-spacing: -0.02em; }
+.wrap { width: min(1280px, 100%); margin-inline: auto; padding-inline: max(24px, env(safe-area-inset-left)); }
+.small { font-size: 15px; line-height: 1.45; color: var(--soft); }
+.lead { font-size: 19px; line-height: 1.5; max-width: 40em; }
+.scroll { overflow-x: auto; }
+.icon { flex: none; stroke-width: 2; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* A page or a part of it that stands on the dark green. */
+.field { background: var(--field); color: #fff; --soft: #b9d0c5; --line: var(--field-line); }
+.field :focus-visible { outline-color: var(--mustard); }
+.field a:not([class]) { color: var(--mustard); }
+
+/* Buttons */
+.go {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 12px 24px; justify-self: start;
+  background: var(--mustard); color: var(--ink); border: 0; border-radius: 13px; box-shadow: inset 0 -2px 0 rgb(80 50 0 / 0.16);
+  font-size: 17.5px; font-weight: 650; line-height: 1.2; text-align: center; text-decoration: none; font-variant-numeric: tabular-nums;
+  transition: background 0.15s, transform 0.15s var(--quick), box-shadow 0.15s;
+}
+.go:hover:not(:disabled) { background: var(--mustard-up); }
+.go:active:not(:disabled) { transform: scale(0.98); }
+.go:disabled { background: #e3eae5; color: var(--soft); box-shadow: none; cursor: default; }
+.go.quiet { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.go.quiet:hover:not(:disabled) { background: var(--wash); box-shadow: inset 0 0 0 1.5px #93a69c; }
+.go.quiet:disabled { background: transparent; color: var(--soft); }
+.go .icon { width: 20px; height: 20px; }
+.field .go:disabled { background: var(--field-up); }
+.field > * .go.quiet, .field .go.quiet { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.38); }
+.field .go.quiet:hover:not(:disabled) { background: rgb(255 255 255 / 0.09); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.7); }
+[aria-busy="true"].go::before {
+  content: ""; width: 18px; height: 18px; border: 2.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { rotate: 1turn; } }
+.linkish { background: none; border: 0; padding: 4px 0; min-height: 32px; color: var(--leaf); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.linkish:hover { text-decoration-thickness: 2px; }
+.linkish:disabled { color: var(--soft); text-decoration: none; cursor: default; }
+.field .linkish { color: var(--mustard); }
+.back { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 6px 2px; background: none; border: 0; font-weight: 600; font-size: 16px; text-decoration: none; }
+.back:hover { text-decoration: underline; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* Cards */
+.card, .label, .seen, .moves, .trail, .phone, .paper, .notice { background: var(--card); color: var(--ink); border-radius: var(--round); box-shadow: var(--shade); --soft: #4d5f57; --line: #dce4de; }
+.label { padding: 26px 28px 28px; display: grid; gap: 14px; align-content: start; }
+.label > p { max-width: 40em; }
+.label h2 { font-size: clamp(25px, 2.5vw, 33px); line-height: 1.08; }
+.seen { padding: 20px 22px 20px; display: grid; gap: 12px; align-content: start; }
+.seen > h3, .moves > h3 { font-size: 17px; }
+
+/* Ticks and lists of checks */
+.tick { flex: none; width: 24px; height: 24px; padding: 5px; border-radius: 50%; fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; background: var(--leaf); }
+.tick.no { background: var(--stop); }
+.tick.wait { display: block; padding: 0; background: none; border: 2.5px dashed var(--line-strong); }
+.checks li { display: grid; grid-template-columns: 24px auto minmax(0, 1fr); gap: 11px; align-items: center; padding-block: 11px; border-top: 1px solid var(--line); line-height: 1.25; }
+.checks li:first-child { border-top: 0; }
+.checks li b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.checks .gap { color: var(--stop); font-weight: 600; }
+
+.oops {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; padding: 12px 14px; background: var(--stop-wash); color: #8f211c; border-radius: 12px; font-weight: 550; line-height: 1.4;
+}
+.oops::before { content: "!"; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--stop); color: #fff; font-weight: 750; font-size: 15px; line-height: 1; }
+:is(h1, h2).oops { display: block; padding: 0; background: none; color: var(--stop); font-weight: 680; line-height: 1.08; }
+:is(h1, h2).oops::before { content: none; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 14px 18px; text-align: left; vertical-align: top; border-top: 1px solid var(--line); line-height: 1.4; }
+thead th { border-top: 0; font-size: 15px; font-weight: 600; color: var(--soft); }
+tbody th { font-weight: 600; }
+
+/* A little name tag */
+.pill { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 3px 12px; border-radius: 99px; background: var(--wash); font-size: 15px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.pill .icon { width: 16px; height: 16px; }
+.pill.good { background: var(--leaf-wash); color: #0a5f42; }
+.pill.bad { background: var(--stop-wash); color: #a12620; }
+.field .pill { background: rgb(255 255 255 / 0.12); }
+
+/* An address that can be copied */
+.address { display: inline-flex; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; }
+.address code { color: inherit; }
+.address button, .address a { display: grid; place-items: center; width: 36px; height: 36px; background: none; border: 0; border-radius: 9px; color: var(--soft); }
+.address button:hover, .address a:hover { background: rgb(120 150 135 / 0.18); color: inherit; }
+.address .icon { width: 17px; height: 17px; }
+
+/* Something is still on its way */
+.bones { display: grid; gap: 14px; }
+.bone { height: 18px; border-radius: 9px; background: linear-gradient(100deg, #dfe8e2 30%, #eef4f0 50%, #dfe8e2 70%) 0 0 / 220% 100%; animation: glide 1.4s linear infinite; }
+.field .bone { background-image: linear-gradient(100deg, #16503f 30%, #1f6350 50%, #16503f 70%); }
+@keyframes glide { from { background-position: 120% 0; } to { background-position: -100% 0; } }
+
+@keyframes rise { from { opacity: 0; translate: 0 14px; } }
+@keyframes appear { from { opacity: 0; } }
+
+/* Telugu and Hindi letters reach further up and down, and joining them needs their own spacing. */
+:is(:lang(te), :lang(hi)) :is(h1, h2, h3) { letter-spacing: 0; line-height: 1.32; }
+:is(:lang(te), :lang(hi)) { line-height: 1.6; }
+
+@media (max-width: 760px) {
+  :root { --round: 16px; --top: 60px; }
+  .wrap { padding-inline: 18px; }
+  .label { padding: 22px 20px 24px; }
+  th, td { padding: 12px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

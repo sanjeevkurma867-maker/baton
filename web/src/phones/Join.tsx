@@ -22,7 +22,7 @@ export function Join({ room, join, back }: { room: Room; join: (role: Place, own
       <div className="roles">
         {ROLES.map((r) => (
           <Act key={r} className="role" disabled={!!room.people[r]} run={() => pick(r)}>
-            <Mark place={r} /><b>{t(ROLE[r])}</b>{room.people[r] && <span>{t("Taken")}</span>}
+            <Mark place={r} /><b>{t(ROLE[r])}</b>{room.people[r] && <span className="pill">{t("Taken")}</span>}
           </Act>
         ))}
       </div>

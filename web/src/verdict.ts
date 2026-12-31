@@ -7,7 +7,7 @@ import { oops, type Line, type Sentence, type Values } from "./words.ts";
 export type Row = { n: number; time: string; hash: Hex; text: Line[]; strong?: boolean; evidence?: Hex };
 /** A name for something, what it is, and the address behind it if that has a public record. */
 export type Fact = [Sentence, string | readonly [Sentence, Values], Address?];
-export type Loaded = { rows: Row[]; verdict: Line; detail: Line; money: Line[]; facts: Fact[] };
+export type Loaded = { rows: Row[]; verdict: Line; detail: Line; money: Line[]; facts: Fact[]; state: string; status: Sentence };
 
 const SEATS = ["warehouse", "courier", "third carrier", "fourth carrier"] as const;
 const REVIEWERS = ["first reviewer", "second reviewer", "third reviewer"] as const;
@@ -102,7 +102,7 @@ export async function readCase(chain: Chain, id: Hex, block: number): Promise<Lo
     detail = "Nobody could show that anyone else was at fault.";
   }
   return {
-    rows, verdict, detail, money,
+    rows, verdict, detail, money, state, status: STATUS[state],
     facts: [
       ["Order", short(id)], ["Price", price], ["How it was paid", (t.cash ? "In cash, at the door" : "Into the contract, before it left") satisfies Sentence],
       ["Sealed weight", ["{g} g, give or take {off} g", { g: t.weight, off: t.tolerance }]],

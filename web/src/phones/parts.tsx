@@ -1,7 +1,9 @@
 // Small pieces that the phone's screens share.
+import { Camera } from "lucide-react";
 import { createContext, use, useState, type ReactNode } from "react";
 import { explain } from "../../../shared/chain.ts";
 import { NoRelay } from "../api.ts";
+import { Icon } from "../ui.tsx";
 import { useWords } from "../useWords.tsx";
 import type { Sentence } from "../words.ts";
 import { shrink } from "./photo.ts";
@@ -47,7 +49,7 @@ export function Act({ run, children, className = "go", disabled }: {
       <button className={className} disabled={disabled || busy} aria-busy={busy} onClick={press}>
         {busy && className.startsWith("go") ? t("One moment") : children}
       </button>
-      {failed && <p className="oops">{known(failed)}</p>}
+      {failed && <p className="oops" role="alert">{known(failed)}</p>}
       {stuck && goAlone && (
         <button className="go quiet" onClick={() => { goAlone(); void press(); }}>{t("Send it from my own wallet")}</button>
       )}
@@ -72,7 +74,7 @@ export function PhotoInput({ label, photo, set, alone = false }: {
       {photo && <Shot src={`data:image/jpeg;base64,${photo}`} alt={t("The photo you took")} />}
       <label className="pick">
         <input type="file" accept="image/*" capture="environment" onChange={(e) => take(e.target.files?.[0])} />
-        {t(photo ? "Take it again" : label)}
+        <Icon of={Camera} />{t(photo ? "Take it again" : label)}
       </label>
       {photo && <p className="small">{t(alone ? "You sign this photo too, so nobody can swap it later." : "Both of you sign this photo too, so nobody can swap it later.")}</p>}
       {failed && <p className="oops">{known(failed)}</p>}

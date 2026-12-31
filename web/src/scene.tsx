@@ -1,9 +1,11 @@
 // The street with the four places, the money and the trail of transactions. Stories and real phones share them.
-import type { CSSProperties } from "react";
+import { ExternalLink } from "lucide-react";
+import type { CSSProperties, ReactNode } from "react";
 import { rupees, showRupees } from "../../shared/protocol.ts";
 import { BatonArt, BoxArt, Mark } from "./marks.tsx";
 import type { Step } from "./story/stories.ts";
 import type { Cover, Money, Place } from "./story/world.ts";
+import { Icon } from "./ui.tsx";
 
 export const PLACES: Place[] = ["seller", "warehouse", "courier", "buyer"];
 export const NAMES: Record<Place, string> = { seller: "Seller", warehouse: "Warehouse", courier: "Courier", buyer: "Buyer" };
@@ -15,7 +17,8 @@ export function Scene({ step }: { step?: View }) {
   const at = step ? PLACES.indexOf(step.box.at) : 0;
   const holder = step?.baton && step.baton !== "panel" ? PLACES.indexOf(step.baton) : -1;
   return (
-    <div className="scene">
+    <div className="scene" style={spot(at)}>
+      <div className="road" />
       <div className="places">
         {PLACES.map((p, i) => (
           <div key={p} className={i === holder ? "place holds" : "place"}><Mark place={p} /><span>{NAMES[p]}</span></div>
@@ -23,11 +26,15 @@ export function Scene({ step }: { step?: View }) {
       </div>
       {step && holder >= 0 && <div className="tag" style={spot(holder)}><BatonArt /><span>Responsible</span></div>}
       {step?.baton === "panel" && <div className="tag" style={spot(1.5)}><BatonArt /><span>Panel decides</span></div>}
-      <div className="road" />
-      {step && <div className="mover" style={spot(at)}><BoxArt box={step.box} /></div>}
+      {step && <div className="mover"><BoxArt box={step.box} /></div>}
     </div>
   );
 }
+
+/** A phone lies on the desk, and this is what it shows. */
+export const PhoneArt = ({ who, children }: { who: string; children: ReactNode }) => (
+  <div className="phone"><div className="glass"><h3>{who}'s phone</h3>{children}</div></div>
+);
 
 const purses: [keyof Money, string][] = [
   ["buyer", "Buyer"], ["contract", "Contract"], ["seller", "Seller"], ["warehouse", "Warehouse"], ["courier", "Courier"],
@@ -75,7 +82,7 @@ export function Trail({ explorer, txs, receipts }: { explorer: string | null; tx
         {txs.map((t) => (
           <li key={t.hash}>
             {explorer
-              ? <a href={`${explorer}/tx/${t.hash}`} target="_blank" rel="noreferrer">{t.label}</a>
+              ? <a href={`${explorer}/tx/${t.hash}`} target="_blank" rel="noreferrer">{t.label}<Icon of={ExternalLink} /></a>
               : <span>{t.label}</span>}
             <code>{t.hash.slice(0, 10)}</code>
           </li>

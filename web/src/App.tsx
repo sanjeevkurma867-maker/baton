@@ -1,23 +1,44 @@
-import { useEffect, useMemo, useState } from "react";
+import { CloudOff } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Chain } from "../../shared/chain.ts";
 import type { Net } from "../../shared/protocol.ts";
 import { getNet } from "./api.ts";
-import { Carriers } from "./carriers/Carriers.tsx";
-import { CasePage } from "./Case.tsx";
-import { How } from "./How.tsx";
+import { Foot, LostLine, TopBar } from "./Frame.tsx";
+import { LiveChain } from "./live.tsx";
 import { BatonArt } from "./marks.tsx";
-import { Phones } from "./phones/Phones.tsx";
 import { Play } from "./Play.tsx";
-import { LabelSheet } from "./seal/Label.tsx";
-import { SealPage } from "./seal/SealPage.tsx";
+import { Icon, Safety } from "./ui.tsx";
+import { Language, loadLang, saveLang, usePageLang, useWords } from "./useWords.tsx";
+import { tell, type Lang, type Sentence } from "./words.ts";
+
+// The home page comes first, and every other page when somebody opens it.
+const Carriers = lazy(() => import("./carriers/Carriers.tsx").then((m) => ({ default: m.Carriers })));
+const CasePage = lazy(() => import("./Case.tsx").then((m) => ({ default: m.CasePage })));
+const How = lazy(() => import("./How.tsx").then((m) => ({ default: m.How })));
+const Phones = lazy(() => import("./phones/Phones.tsx").then((m) => ({ default: m.Phones })));
+const LabelSheet = lazy(() => import("./seal/Label.tsx").then((m) => ({ default: m.LabelSheet })));
+const SealPage = lazy(() => import("./seal/SealPage.tsx").then((m) => ({ default: m.SealPage })));
 
 const readRoute = () => location.hash.replace(/^#\/?/, "").split("/");
+const TITLES: Record<string, Sentence> = {
+  phones: "Use real phones", p: "Your phone", carriers: "Carriers", back: "Stand behind a carrier", seal: "The seal", label: "Print the seal", how: "How it works", case: "A case",
+};
+/** People use these on their own phone, so they speak its language. The other pages explain Baton in English. */
+const SPOKEN = ["p", "back", "carriers", "case"];
 
 export function App() {
   const [route, setRoute] = useState(readRoute);
   const [net, setNet] = useState<Net | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
+  const [own, setOwn] = useState(loadLang);
+  const page = route[0];
+  const lang: Lang = SPOKEN.includes(page) ? own : "en";
+  const pick = (l: Lang) => {
+    saveLang(l);
+    setOwn(l);
+  };
+  usePageLang(lang);
 
   useEffect(() => {
     const on = () => {
@@ -27,64 +48,67 @@ export function App() {
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);
+  useEffect(() => { document.title = TITLES[page] ? `${tell(lang, TITLES[page])} · Baton` : "Baton: who swapped the phone?"; }, [page, lang]);
 
   useEffect(() => {
-    setFailed(null);
-    getNet().then(setNet, (e: Error) => setFailed(e.message));
+    let timer = 0;
+    getNet().then((n) => {
+      setNet(n);
+      setFailed(null);
+    }, (e: Error) => {
+      setFailed(e.message);
+      // A server that just woke up needs a moment. Nobody has to press a button for that.
+      timer = setTimeout(() => setTries((n) => n + 1), Math.min(12_000, 1_500 * 2 ** tries)) as unknown as number;
+    });
+    return () => clearTimeout(timer);
   }, [tries]);
 
   const chain = useMemo(() => (net ? new Chain(net, location.origin) : null), [net]);
-  const page = route[0];
   // A phone in the middle of a handover needs the whole screen.
   const bare = page === "p" || page === "back";
 
   return (
-    <>
-      {!bare && (
-        <header>
-          <a className="brand" href="#/"><BatonArt />Baton</a>
-          <nav>
-            <a href="#/" aria-current={page === "" || page === "play" ? "page" : undefined}>Play</a>
-            <a href="#/phones" aria-current={page === "phones" ? "page" : undefined}>Use real phones</a>
-            <a href="#/carriers" aria-current={page === "carriers" ? "page" : undefined}>Carriers</a>
-            <a href="#/seal" aria-current={page === "seal" || page === "label" ? "page" : undefined}>The seal</a>
-            <a href="#/how" aria-current={page === "how" ? "page" : undefined}>How it works</a>
-          </nav>
-          {net && <Where net={net} />}
-        </header>
-      )}
-      <main>
-        {page === "seal" ? <SealPage /> : page === "label" ? <LabelSheet /> : failed ? (
-          <section className="wrap notice">
-            <h1>Baton is not reachable</h1>
-            <p>{failed}</p>
-            <button className="go" onClick={() => setTries(tries + 1)}>Try again</button>
-          </section>
-        ) : !net || !chain ? (
-          <p className="wrap loading">Connecting to the blockchain</p>
-        ) : page === "case" ? (
-          <CasePage key={route[1]} chain={chain} id={route[1]} block={Number(route[2]) || net.deployBlock} />
-        ) : page === "phones" || page === "p" ? (
-          <Phones chain={chain} route={route} />
-        ) : page === "carriers" || page === "back" ? (
-          <Carriers chain={chain} route={route} />
-        ) : page === "how" ? (
-          <How net={net} />
-        ) : (
-          <Play chain={chain} id={page === "play" ? route[1] : undefined} />
-        )}
+    <Language value={lang}><LiveChain chain={chain}>
+      {!bare && <TopBar page={page} net={net} />}
+      <main tabIndex={-1}>
+        <Safety page={route.join("/")}>
+          <Suspense fallback={<Waiting />}>
+            {page === "seal" ? <SealPage /> : page === "label" ? <LabelSheet /> : !net || !chain ? (
+              failed ? <Unreachable why={failed} again={() => setTries(tries + 1)} /> : <Waiting say="Connecting to the blockchain" />
+            ) : page === "case" ? (
+              <CasePage key={route[1]} chain={chain} id={route[1]} block={Number(route[2]) || net.deployBlock} />
+            ) : page === "phones" || page === "p" ? (
+              <Phones chain={chain} route={route} pick={pick} />
+            ) : page === "carriers" || page === "back" ? (
+              <Carriers chain={chain} route={route} pick={pick} />
+            ) : page === "how" ? (
+              <How net={net} />
+            ) : (
+              <Play chain={chain} id={page === "play" ? route[1] : undefined} />
+            )}
+          </Suspense>
+        </Safety>
       </main>
-    </>
+      {!bare && page !== "label" && <Foot net={net} />}
+      {!bare && <LostLine />}
+    </LiveChain></Language>
   );
 }
 
-const Where = ({ net }: { net: Net }) => {
-  const short = `${net.baton.slice(0, 6)}…${net.baton.slice(-4)}`;
-  return net.explorer ? (
-    <a className="where" href={`${net.explorer}/address/${net.baton}`} target="_blank" rel="noreferrer">
-      {net.name} <span>{short}</span>
-    </a>
-  ) : (
-    <span className="where">{net.name} <span>{short}</span></span>
+function Waiting({ say }: { say?: Sentence }) {
+  const { t } = useWords();
+  return <div className="waiting" role="status"><BatonArt />{say && t(say)}</div>;
+}
+
+function Unreachable({ why, again }: { why: string; again: () => void }) {
+  const { t, known } = useWords();
+  return (
+    <section className="notice">
+      <span className="sad"><Icon of={CloudOff} size={28} /></span>
+      <h1>{t("Baton is not reachable")}</h1>
+      <p>{known(why)}</p>
+      <p className="small" role="status">{t("It tries again by itself. Your receipts are safe on your own phone.")}</p>
+      <button className="go" onClick={again}>{t("Try again")}</button>
+    </section>
   );
-};
+}

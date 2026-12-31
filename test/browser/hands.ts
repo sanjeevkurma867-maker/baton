@@ -16,11 +16,11 @@ export class Hand {
   see = (s: Sentence, values?: Values, seconds = 10) => this.page.see(this.say(s, values), seconds);
   press = (s: Sentence, values?: Values) => this.page.press(this.say(s, values));
 
-  /** English that nobody translated. The top of the website speaks only English. Names, units, addresses and what the seller typed stay as they are. */
+  /** English that nobody translated. Names, units, addresses and what the seller typed stay as they are. */
   async english(): Promise<string[]> {
     if (this.lang === "en") return [];
     const text = await this.page.run<string>(`(() => {
-      const skip = "header, input, select, dd, .item b, .bar [role=group], svg";
+      const skip = "input, select, dd, .item b, .bar [role=group], svg";
       const all = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       const out = [];
       while (all.nextNode()) if (all.currentNode.parentElement.checkVisibility() && !all.currentNode.parentElement.closest(skip)) out.push(all.currentNode.data);

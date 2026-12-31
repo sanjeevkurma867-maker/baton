@@ -2,7 +2,6 @@
 import type { Address, Hex } from "viem";
 import { pack, unpack } from "../../../shared/protocol.ts";
 import type { Place } from "../story/world.ts";
-import { LANGS, type Lang } from "../words.ts";
 import type { Finger } from "./finger.ts";
 import { hashOf, type Saved } from "./room.ts";
 
@@ -103,8 +102,3 @@ export function loadPhoto(hash: Hex): string | null {
   return url && jpeg && hashOf(jpeg) === hash ? url : null;
 }
 
-export const loadLang = (): Lang => {
-  const known = (l?: string | null) => LANGS.find(([code]) => code === l?.slice(0, 2))?.[0];
-  return known(read<string>("baton:lang")) ?? known(navigator.languages.find((l) => known(l))) ?? "en";
-};
-export const saveLang = (lang: Lang) => write("baton:lang", lang);

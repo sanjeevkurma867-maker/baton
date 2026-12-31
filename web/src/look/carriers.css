@@ -1,0 +1,119 @@
+/* Carriers and the people behind them */
+.carriers .banner .bar { grid-column: 1 / -1; margin-block: calc(-1 * clamp(18px, 2.8vw, 44px)) 0; justify-content: flex-end; }
+.carriers .bar .back { margin-right: auto; }
+.carriers .banner h1 { font-size: clamp(36px, 4.7vw, 66px); }
+.carriers .banner .art .mark { width: min(430px, 100%); }
+.banner h1:has(.face) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; overflow-wrap: anywhere; }
+.banner .face { width: 72px; border-radius: 18px; }
+.banner .address { padding: 2px 4px 2px 14px; border-radius: 12px; background: rgb(255 255 255 / 0.1); max-width: 100%; }
+.banner h1.reading { font-size: clamp(26px, 3vw, 38px); }
+.face { flex: none; width: 38px; border-radius: 10px; background: #dcece3; }
+.face path { fill: var(--leaf); }
+.face.tone1 { background: #fdeebb; } .face.tone1 path { fill: #b27e00; }
+.face.tone2 { background: #d8e6ea; } .face.tone2 path { fill: #1f5f73; }
+
+/* Finding somebody */
+.lookup { display: flex; gap: 10px; width: min(620px, 100%); padding: 7px; border-radius: 17px; background: #fff; color: var(--ink); --soft: #4d5f57; margin-top: 6px; }
+.lookup label { position: relative; flex: 1; display: flex; align-items: center; gap: 10px; padding-left: 14px; color: var(--soft); }
+.lookup input { width: 100%; min-height: 48px; border: 0; background: none; color: var(--ink); font-size: 17px; outline: 0; }
+.lookup input::placeholder { color: #6b7c74; opacity: 1; }
+.lookup:focus-within { box-shadow: 0 0 0 4px rgb(246 194 23 / 0.5); }
+.lookup .go { min-height: 48px; border-radius: 11px; }
+.field .lookup .go:disabled { background: #e3eae5; color: var(--soft); }
+
+/* Everybody the contract knows */
+.record { padding-block: clamp(26px, 3.4vw, 44px) clamp(52px, 6vw, 84px); display: grid; gap: 22px; }
+.totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 34px; }
+.totals dt { color: var(--soft); font-size: 16px; line-height: 1.3; }
+.totals dd { font-size: clamp(25px, 2.5vw, 34px); font-weight: 680; letter-spacing: -0.022em; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.record table { overflow: hidden; }
+.record thead th { padding-block: 12px; background: #f8faf8; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.record thead button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 2px 0; background: none; border: 0; font-size: 15px; font-weight: 600; color: var(--soft); text-align: left; line-height: 1.25; }
+.record thead .icon { opacity: 0; transition: opacity 0.15s; }
+.record thead button:hover .icon { opacity: 0.5; }
+.record thead [aria-sort] button { color: var(--ink); } .record thead [aria-sort] .icon { opacity: 1; }
+.record td, .record tbody th { vertical-align: middle; font-variant-numeric: tabular-nums; font-size: 17px; }
+.record tbody tr { transition: background 0.15s; position: relative; }
+.record tbody tr:hover { background: #f5f9f6; }
+.record tbody tr:first-child > * { border-top: 0; }
+.record tbody th a { display: flex; align-items: center; gap: 13px; color: var(--ink); text-decoration: none; }
+.record tbody th a::after { content: ""; position: absolute; inset: 0; }
+.record td b { display: block; }
+.share { display: block; height: 7px; width: min(190px, 100%); margin-top: 6px; border-radius: 4px; background: var(--wash); overflow: hidden; }
+.share em { display: block; height: 100%; border-radius: 4px; background: var(--leaf); overflow: hidden; }
+.share u { display: block; height: 100%; background: var(--mustard); }
+.reading, .nobody { padding: 28px 30px 32px; display: grid; gap: 22px; }
+.nobody { justify-items: center; text-align: center; padding-block: 40px 48px; }
+.nobody .mark { width: 210px; }
+.after { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 40px; }
+.after p { max-width: 40em; }
+
+/* One of them */
+.overlap { position: relative; z-index: 2; margin-top: -34px; padding-bottom: clamp(52px, 6vw, 84px); }
+.cards { display: grid; gap: 18px; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; }
+.stack { display: grid; gap: 18px; }
+.handset .cards, .handset .stack { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.handset .title { display: grid; gap: 10px; }
+.handset .title .lead { font-size: 17px; color: var(--soft); }
+.cards h2 { font-size: 24px; }
+.label.narrow { max-width: 600px; }
+.sum { font-size: clamp(36px, 9vw, 50px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.sum.fine { font-size: clamp(30px, 8.4vw, 42px); color: var(--leaf); }
+.behind { display: grid; gap: 12px; }
+.pile { display: flex; gap: 3px; height: 44px; border-radius: 13px; overflow: hidden; background: var(--wash); }
+.pile i { transition: width 0.8s var(--slow); }
+i.own { background: var(--mustard); }
+i.theirs { background: var(--leaf); }
+.loss { height: 10px; margin-top: -5px; border: 2.5px solid var(--stop); border-top: 0; border-radius: 0 0 5px 5px; transition: width 0.8s var(--slow); }
+.losing { color: #a12620; font-weight: 600; line-height: 1.38; }
+.behind dl > div, .handset .behind dl > div, .marks dl > div, .handset .marks dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding-block: 11px; border-top: 1px solid var(--line); font-size: 16.5px; align-items: center; }
+.behind dl > div:first-child, .marks dl > div:first-child { border-top: 0; }
+.behind dt { display: flex; align-items: center; gap: 10px; color: inherit; }
+.behind dt i { flex: none; width: 15px; height: 15px; border-radius: 5px; }
+.behind dd, .marks dd { font-weight: 650; font-variant-numeric: tabular-nums; }
+.marks { padding: 26px 26px 24px; }
+.marks dt { color: inherit; }
+.marks dd { font-size: 30px; line-height: 1.1; letter-spacing: -0.02em; }
+.marks .fine dd { color: var(--leaf); }
+.marks .gap { color: var(--stop); font-weight: 650; }
+.caselink { display: flex; align-items: center; gap: 11px; padding: 13px 16px; border-radius: 13px; background: var(--stop-wash); color: #8f211c; font-weight: 600; text-decoration: none; }
+.caselink .icon:last-child { margin-left: auto; transition: translate 0.2s var(--quick); }
+.caselink:hover .icon:last-child { translate: 4px 0; }
+.label details > summary { cursor: pointer; font-weight: 650; min-height: 40px; padding-block: 8px; }
+.pick:has(:disabled) { cursor: default; color: var(--soft); background: transparent; border-style: dashed; }
+.pick:has(:disabled) b { color: var(--soft); }
+.carriers .label label:not(.pick) { display: grid; gap: 6px; font-weight: 600; }
+.carriers .label input:not([type="radio"]) { width: 100%; min-height: 54px; padding: 8px 15px; border: 1.5px solid var(--line-strong); border-radius: 13px; background: #fff; color: inherit; font-size: 17.5px; font-weight: 450; }
+.carriers .label input:not([type="radio"]):focus-visible { outline: 0; border-color: var(--leaf); box-shadow: 0 0 0 4px rgb(13 122 85 / 0.16); }
+.towards { display: grid; gap: 10px; }
+.towards .sum { font-size: 27px; }
+.towards progress { appearance: none; width: 100%; height: 14px; border: 0; border-radius: 7px; background: var(--wash); overflow: hidden; }
+.towards progress::-webkit-progress-bar { background: var(--wash); }
+.towards progress::-webkit-progress-value { background: var(--leaf); border-radius: 7px; transition: width 0.8s var(--slow); }
+.towards progress::-moz-progress-bar { background: var(--leaf); }
+.handset .joincode, .stack .joincode { width: min(260px, 100%); justify-self: center; }
+
+@media (max-width: 860px) {
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  .totals { grid-template-columns: 1fr 1fr; }
+  /* Every row becomes a card of its own. */
+  .record table { display: grid; gap: 12px; background: none; box-shadow: none; border-radius: 0; overflow: visible; }
+  .record thead { display: none; }
+  .record tbody { display: contents; }
+  .record tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; padding: 18px 20px; background: var(--card); border-radius: 18px; box-shadow: var(--shade); }
+  .record tbody :is(th, td) { padding: 0; border: 0; }
+  .record tbody th { grid-column: 1 / -1; font-size: 19px; }
+  .record td::before { content: attr(data-name); display: block; font-size: 14.5px; line-height: 1.3; color: var(--soft); }
+  .record td .pill { margin-top: 3px; }
+}
+@media (max-width: 760px) {
+  .carriers .banner .bar { margin-block: -16px 4px; }
+  .carriers .banner .art { display: none; }
+  .banner .face { width: 54px; border-radius: 14px; }
+  .lookup { flex-direction: column; background: none; padding: 0; gap: 10px; }
+  .lookup label { background: #fff; border-radius: 14px; }
+  .lookup:focus-within { box-shadow: none; } .lookup label:focus-within { box-shadow: 0 0 0 4px rgb(246 194 23 / 0.5); }
+  .lookup .go { justify-self: stretch; }
+  .field .lookup .go:disabled { background: var(--field-up); color: #a9c4b8; }
+  .after .go { width: 100%; }
+}

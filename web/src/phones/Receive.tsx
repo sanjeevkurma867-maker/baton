@@ -1,8 +1,10 @@
+import { Signature } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Hex } from "viem";
 import { explain } from "../../../shared/chain.ts";
 import { CONTENTS } from "../../../shared/protocol.ts";
 import { Tick } from "../marks.tsx";
+import { Icon } from "../ui.tsx";
 import { useWords } from "../useWords.tsx";
 import type { Sentence } from "../words.ts";
 import { Act, PhotoInput } from "./parts.tsx";
@@ -123,7 +125,7 @@ export function Receive({ me, room, scanned, used, collect = false }: {
       {look.whole && !grams ? null : good
         ? (
           <Act disabled={contents === null || (pays && !gave)} run={() => me.receive(look, n, contents!, { jpeg: photo ?? undefined, notes })}>
-            {t(wrong ? "Sign: this is the wrong item" : "Sign: I have it, in good condition")}
+            <Icon of={Signature} />{t(wrong ? "Sign: this is the wrong item" : "Sign: I have it, in good condition")}
           </Act>
         )
         : <p>{t("If you do not sign, the {holder} is still responsible.", { holder })}</p>}

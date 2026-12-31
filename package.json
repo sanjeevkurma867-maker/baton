@@ -17,12 +17,15 @@
     "typescript": "^7.1.2"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^6.0.1",
+    "@fontsource-variable/anek-devanagari": "^6.0.0",
+    "@fontsource-variable/anek-latin": "^6.0.2",
+    "@fontsource-variable/anek-telugu": "^6.0.0",
     "@hono/node-server": "^2.2.0",
     "@noble/ciphers": "^2.5.0",
     "@noble/curves": "1.9.1",
     "@vitejs/plugin-react": "^6.4.0",
     "hono": "^4.13.28",
+    "lucide-react": "^1.98.0",
     "qr": "^0.7.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -49,6 +52,7 @@
     "every": "node scripts/every.ts",
     "seal": "node scripts/seal.ts",
     "light": "mkdir -p node_modules/.cache && swiftc -O scripts/light/rays.swift -o node_modules/.cache/rays && node scripts/light/light.ts",
+    "studio": "node scripts/studio/studio.ts",
     "film": "mkdir -p node_modules/.cache && swiftc -O scripts/film/film.swift -o node_modules/.cache/film && node scripts/film/film.ts",
     "video": "node scripts/video/video.ts",
     "voice": "node scripts/video/record.ts"

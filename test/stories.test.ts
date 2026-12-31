@@ -43,8 +43,10 @@ describe("stories", () => {
       const w = new World(env.net, env.chain, env.relay, story.pace, story.how);
       let last: Step | undefined;
       let sent = 0;
+      let steps = 0;
       for await (const step of story.play(w)) {
         last = step;
+        steps++;
         assert.equal(w.txs.length > sent, step.onChain, `"${step.title}" says onChain=${step.onChain}`);
         sent = w.txs.length;
         assert.ok(step.end || step.next, "every step but the last leads somewhere");
@@ -58,6 +60,7 @@ describe("stories", () => {
         }
       }
       assert.ok(last?.end, "the story ends");
+      assert.equal(steps, story.steps, "the screen counts the steps right");
       const want = Object.fromEntries(Object.entries({ ...start, ...ends[story.id] }).map(([k, v]) => [k, rupees(v)]));
       const money = await w.money();
       assert.deepEqual(money, want);

@@ -1,5 +1,7 @@
+import { ScanQrCode, WifiOff } from "lucide-react";
 import { useRef, useState } from "react";
 import { Tick } from "../marks.tsx";
+import { Icon } from "../ui.tsx";
 import { useWords } from "../useWords.tsx";
 import { oops, type Line, type Sentence } from "../words.ts";
 import { MovingCode, Scanner } from "./Code.tsx";
@@ -48,11 +50,11 @@ export function Codes({ me, room }: { me: Player; room: Room }) {
   };
   return (
     <details className="seen codes" key={String(away)} open={away}>
-      <summary>{t("No internet? Use codes")}</summary>
+      <summary><Icon of={WifiOff} />{t("No internet? Use codes")}</summary>
       {scanning ? (
         <div>
           <Scanner hint={got ? "Keep it there. The code has more than one picture." : "Point the camera at the code on the other phone."} read={scan} cancel={() => setScanning(false)} />
-          {reel.current.of > 1 && <p className="clock"><b>{got} / {reel.current.of}</b></p>}
+          {reel.current.of > 1 && <p className="reel"><b>{got} / {reel.current.of}</b></p>}
         </div>
       ) : (
         <div>
@@ -64,7 +66,7 @@ export function Codes({ me, room }: { me: Player; room: Room }) {
               className={signed || (!codes && !news) ? "go" : "go quiet"}
               onClick={() => { reel.current = new Reel(); setGot(0); setRead(null); setScanning(true); }}
             >
-              {t("Scan the other phone")}
+              <Icon of={ScanQrCode} />{t("Scan the other phone")}
             </button>
           ) : <p className="small">{t("This page can only use the camera over https.")}</p>}
         </div>

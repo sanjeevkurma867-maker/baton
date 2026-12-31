@@ -1,14 +1,19 @@
+import { Volume2, VolumeX, WifiOff } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { Hex } from "viem";
 import type { Chain } from "../../../shared/chain.ts";
 import { sendWith } from "../api.ts";
+import "../look/stage.css";
+import "../look/phones.css";
 import { BatonArt, Mark } from "../marks.tsx";
+import { PLACES } from "../scene.tsx";
 import type { Place } from "../story/world.ts";
-import { Language, Tongues, usePageLang, useWords } from "../useWords.tsx";
+import { Icon } from "../ui.tsx";
+import { Tongues, useWords } from "../useWords.tsx";
 import { LANGS, type Lang } from "../words.ts";
 import { Codes } from "./Codes.tsx";
 import {
-  keepKey, loadKeys, loadLang, loadPhotos, loadSaved, save, saveKeys, saveLang, savePhotos, type Keys, type Own,
+  keepKey, loadKeys, loadPhotos, loadSaved, save, saveKeys, savePhotos, type Keys, type Own,
 } from "./device.ts";
 import { Join, ROLE } from "./Join.tsx";
 import { Act, GoAlone } from "./parts.tsx";
@@ -25,16 +30,8 @@ function playerOf(room: Room, role: Place, own: Own): Player | null {
   return me && self && new Player(room, role, me, own.way !== "key", own.rent === undefined ? undefined : { self, rent: own.rent });
 }
 
-export function Phone({ chain, id, seed }: { chain: Chain; id: string; seed?: string }) {
-  const [lang, setLang] = useState(loadLang);
-  return (
-    <Language value={lang}>
-      <Handset chain={chain} id={id} seed={seed} pick={(l) => { saveLang(l); setLang(l); }} />
-    </Language>
-  );
-}
-
-function Handset({ chain, id, seed, pick }: { chain: Chain; id: string; seed?: string; pick: (l: Lang) => void }) {
+/** The whole app on one phone, for one or more of the four people. */
+export function Phone({ chain, id, seed, pick }: { chain: Chain; id: string; seed?: string; pick: (l: Lang) => void }) {
   const { t, known } = useWords();
   const room = useMemo(() => openRoom(chain, id), [chain, id]);
   const version = useRoom(room);
@@ -128,11 +125,11 @@ function Handset({ chain, id, seed, pick }: { chain: Chain; id: string; seed?: s
     room.auto = false;
     sendWith(fromWallet(chain.net));
   } : null;
-  const screen = (children: ReactNode, reading = "") => (
+  const screen = (children: ReactNode, reading = "", state?: ReactNode) => (
     <GoAlone value={goAlone}>
       <section className="handset">
-        <Bar pick={pick} card={card} reading={reading} />
-        {children}
+        <div className="field"><Bar pick={pick} card={card} reading={reading} />{state}</div>
+        <div className={state ? "inner" : "inner alone"}>{children}</div>
       </section>
     </GoAlone>
   );
@@ -155,27 +152,16 @@ function Handset({ chain, id, seed, pick }: { chain: Chain; id: string; seed?: s
   const kind = `${me.role} ${todo(me).kind}`;
   return screen(
     <>
-      <div className="tabs">
-        {players.map((p) => (
-          <button key={p.role} aria-pressed={p.role === me.role} onClick={() => setChosen(p.role)}><Mark place={p.role} />{t(ROLE[p.role])}</button>
-        ))}
-        {!room.ready && <button onClick={() => setAdding(true)}>{t("Add another")}</button>}
-      </div>
       {(room.closed || room.alone) && (
-        <p className="away">{t(room.closed ? "The relay has closed this table. Your receipts are still on this phone."
-          : "No internet. You can still hand over the box, because the phones can read each other's codes.")}</p>
+        <div className="away"><Icon of={WifiOff} size={22} /><p>{t(room.closed ? "The relay has closed this table. Your receipts are still on this phone."
+          : "No internet. You can still hand over the box, because the phones can read each other's codes.")}</p></div>
       )}
       {due && (room.alone || room.closed || room.trouble || !room.auto) && (
-        <div className="away">
+        <div className="away due">
           <p>{room.trouble ? <>{t("The contract did not accept the last receipt.")} {known(room.trouble)}</>
             : t("Both people signed. The contract does not know yet, and this phone tells it as soon as there is internet.")}</p>
           {goAlone && <Act className="go quiet" run={async () => { goAlone(); await room.record(due); }}>{t("Send it from my own wallet")}</Act>}
         </div>
-      )}
-      {owner && (
-        <p className={owner === me.role ? "holding mine" : "holding"}>
-          <BatonArt />{owner === me.role ? t("You are responsible") : t("The {who} is responsible", { who: owner })}
-        </p>
       )}
       <div className="label" ref={card}>
         <Task key={kind} me={me} room={room} scanned={scanned} used={() => setScanned(null)} change={(rent) => change(me.role, rent)} />
@@ -195,6 +181,20 @@ function Handset({ chain, id, seed, pick }: { chain: Chain; id: string; seed?: s
       {room.terms && room.item && <Facts room={room} />}
     </>,
     kind,
+    <>
+      <div className="tabs">
+        {players.map((p) => (
+          <button key={p.role} aria-pressed={p.role === me.role} onClick={() => setChosen(p.role)}><Mark place={p.role} />{t(ROLE[p.role])}</button>
+        ))}
+        {!room.ready && <button onClick={() => setAdding(true)}>{t("Add another")}</button>}
+      </div>
+      {owner && (
+        <div className={owner === me.role ? "holding mine" : "holding"}>
+          <p><BatonArt />{owner === me.role ? t("You are responsible") : t("The {who} is responsible", { who: owner })}</p>
+          <ol aria-hidden="true">{PLACES.map((p) => <li key={p} className={p === owner ? "here" : undefined}><Mark place={p} /></li>)}</ol>
+        </div>
+      )}
+    </>,
   );
 }
 
@@ -203,7 +203,6 @@ export function Bar({ pick, card, reading }: { pick: (l: Lang) => void; card: Re
   const { lang, t } = useWords();
   const voice = useVoice(lang);
   const [aloud, setAloud] = useState(false);
-  usePageLang(lang);
   useEffect(() => {
     if (!aloud || !voice || !card.current) return;
     const words = [...card.current.querySelectorAll("h1, h2, p:not(.small), legend")].map((e) => e.textContent).join(". ");
@@ -215,10 +214,15 @@ export function Bar({ pick, card, reading }: { pick: (l: Lang) => void; card: Re
     return () => speechSynthesis.cancel();
   }, [aloud, voice, reading, card]);
   return (
-    <div className="bar">
+    <header className="bar">
+      <span className="brand"><BatonArt />Baton</span>
       <Tongues pick={pick} />
-      {voice && reading && <button aria-pressed={aloud} onClick={() => setAloud(!aloud)}>{t(aloud ? "Stop reading" : "Read aloud")}</button>}
-    </div>
+      {voice && reading && (
+        <button aria-pressed={aloud} aria-label={t(aloud ? "Stop reading" : "Read aloud")} title={t(aloud ? "Stop reading" : "Read aloud")} onClick={() => setAloud(!aloud)}>
+          <Icon of={aloud ? VolumeX : Volume2} size={22} />
+        </button>
+      )}
+    </header>
   );
 }
 

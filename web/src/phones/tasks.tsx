@@ -1,9 +1,11 @@
 // What each person sees when it is their turn.
+import { Lock, Signature, Timer } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Hex } from "viem";
 import { CONTENTS, NOBODY, NO_HASH, showRupees } from "../../../shared/protocol.ts";
 import { Tick } from "../marks.tsx";
 import type { Place } from "../story/world.ts";
+import { Icon } from "../ui.tsx";
 import { useWords } from "../useWords.tsx";
 import type { Sentence } from "../words.ts";
 import { Act, clock, PhotoInput, Shot, useSpan } from "./parts.tsx";
@@ -38,7 +40,7 @@ export function Task({ me, room, scanned, used, change }: TaskProps) {
           <p>{t("You post a bond of ₹50,000 in play money.")} {t(me.role === "seller"
             ? "You are paid when the box is delivered. If the buyer sends it back, the contract takes that money from this bond."
             : "The contract locks ₹20,000 of it for each parcel you carry. If one goes missing while you have it, the seller gets that money.")}</p>
-          <Act run={() => me.bond()}>{t("Post the bond")}</Act>
+          <Act run={() => me.bond()}><Icon of={Lock} />{t("Post the bond")}</Act>
           {!terms && carries(me.role) && <BehindMe me={me} room={room} change={change} />}
         </>
       );
@@ -114,7 +116,7 @@ export function Task({ me, room, scanned, used, change }: TaskProps) {
             : !back ? t("Once you sign, the {to} is responsible and you are not.", { to })
               : t(room.alone ? "No internet, so the contract cannot refund you yet. If you let go of the box now, you have to trust the courier until one of you is online."
                 : "Do not let go of the box until this phone says that you have been refunded.")}</p>
-          <Act run={() => me.give()}>{wrong ? t("Sign: I saw it too") : t("Sign: I gave it to the {to}", { to })}</Act>
+          <Act run={() => me.give()}><Icon of={Signature} />{wrong ? t("Sign: I saw it too") : t("Sign: I gave it to the {to}", { to })}</Act>
         </>
       );
     }
@@ -140,7 +142,7 @@ export function Task({ me, room, scanned, used, change }: TaskProps) {
       return (
         <>
           <h1>{t(wrong ? "The box you closed had the wrong item" : "The contract says you have the box")}</h1>
-          <p className="clock"><b>{span(order!.respondBy - room.now())}</b> {t(wrong ? "to answer" : "to show who took it")}</p>
+          <p className="clock"><Icon of={Timer} size={24} /><span><b>{span(order!.respondBy - room.now())}</b> {t(wrong ? "to answer" : "to show who took it")}</span></p>
           <p>{wrong && t("Two people signed that the seal was whole and the item was wrong.")} {t(cost)}</p>
           <Overdue room={room} />
           {me.role === "seller" && order!.state === "Open" && <Act run={() => me.cancel()}>{t(cash ? "End the order" : "Refund the buyer")}</Act>}

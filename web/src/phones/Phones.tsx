@@ -1,3 +1,4 @@
+import { ArrowRight, Package, Smartphone, Sprout, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
@@ -5,10 +6,13 @@ import { explain, type Chain } from "../../../shared/chain.ts";
 import { CONTENTS, NO_HASH } from "../../../shared/protocol.ts";
 import { rooms } from "../api.ts";
 import { invitation, useOrigin } from "../carriers/use.ts";
-import { BatonArt, Tick } from "../marks.tsx";
-import { Moves, NAMES, Scene, Trail } from "../scene.tsx";
+import "../look/stage.css";
+import "../look/phones.css";
+import { BatonArt, Mark, Tick } from "../marks.tsx";
+import { Moves, NAMES, PLACES, Scene, Trail } from "../scene.tsx";
 import type { Cover, Money, Place } from "../story/world.ts";
-import { tell } from "../words.ts";
+import { Art, Icon } from "../ui.tsx";
+import { tell, type Lang } from "../words.ts";
 import { Code } from "./Code.tsx";
 import { linkTo, loadTable, saveTable, type Table } from "./device.ts";
 import { Host } from "./host.ts";
@@ -19,9 +23,8 @@ import { isLate } from "./player.ts";
 import { CARRIERS, newSeed, ROLES, type Room } from "./room.ts";
 import { openRoom, useRoom, useSeconds, useVerdict } from "./useRoom.ts";
 
-export function Phones({ chain, route }: { chain: Chain; route: string[] }) {
-  const [page, id, what, seed] = route;
-  if (page === "p" && id) return <Phone key={id} chain={chain} id={id} seed={what === "s" ? seed : undefined} />;
+export function Phones({ chain, route: [page, id, what, seed], pick }: { chain: Chain; route: string[]; pick: (l: Lang) => void }) {
+  if (page === "p" && id) return <Phone key={id} chain={chain} id={id} seed={what === "s" ? seed : undefined} pick={pick} />;
   return <TableTop chain={chain} />;
 }
 
@@ -58,24 +61,45 @@ function TableTop({ chain }: { chain: Chain }) {
 
   if (table) return <Watching key={table.room} chain={chain} table={table} clear={clear} />;
   return (
-    <section className="wrap intro">
-      <div>
-        <h1>Hand over a real box</h1>
-        <p>
-          Put a real box on the table. Each phone makes its own key and becomes the seller, the warehouse, the courier or
-          the buyer. This screen shows who is responsible as the box changes hands.
-        </p>
-        <button className="go" disabled={busy} onClick={begin}>{busy ? "Setting the table" : "Start"}</button>
-        {failed && <p className="oops">{failed}</p>}
-      </div>
-      <ul className="needs">
-        <li><b>One or more phones</b><span>They speak English, Telugu and Hindi. One phone can play more than one person.</span></li>
-        <li><b>A box</b><span>Anything that can be closed with a sticker.</span></li>
-        <li><b>A printed label, mustard seeds and clear tape</b><span><a href="#/label">Print the label</a>. Without them, a printed code can stand in for the seal.</span></li>
-      </ul>
-    </section>
+    <>
+      <section className="banner field glow">
+        <div className="wrap">
+          <div className="text">
+            <h1>Hand over a real box</h1>
+            <p className="lead">
+              Put a real box on the table. Each phone makes its own key and becomes the seller, the warehouse, the courier or
+              the buyer. This screen shows who is responsible as the box changes hands.
+            </p>
+            <button className="go" disabled={busy} aria-busy={busy} onClick={begin}>{busy ? "Setting the table" : <>Start<Icon of={ArrowRight} /></>}</button>
+            {failed && <p className="oops" role="alert">{failed}</p>}
+          </div>
+          <Art of="kit" className="art" eager alt="A roll of clear tape, a printed label and a pinch of mustard seeds" />
+        </div>
+      </section>
+      <section className="wrap needed">
+        <h2>What you need</h2>
+        <ul className="needs">
+          <li><Icon of={Smartphone} size={30} /><h3>One or more phones</h3><p>They speak English, Telugu and Hindi. One phone can play more than one person.</p></li>
+          <li><Icon of={Package} size={30} /><h3>A box</h3><p>Anything that can be closed with a sticker.</p></li>
+          <li><Icon of={Sprout} size={30} /><h3>A printed label, mustard seeds and clear tape</h3><p><a href="#/label">Print the label</a>. Without them, a printed code can stand in for the seal.</p></li>
+        </ul>
+      </section>
+      <section className="wrap cast">
+        <h2>Who does what</h2>
+        <ul>
+          {PLACES.map((p) => <li key={p}><Mark place={p} /><h3>{NAMES[p]}</h3><p>{CAST[p]}</p></li>)}
+        </ul>
+      </section>
+    </>
   );
 }
+
+const CAST: Record<Place, string> = {
+  seller: "Packs the box, makes its seal and offers it for ₹20,000.",
+  warehouse: "Locks a bond, checks the seal and signs for the box.",
+  courier: "Locks a bond too, carries the box, and takes the cash or a return at the door.",
+  buyer: "Pays into the contract, opens the box at the door and signs for what is in it.",
+};
 
 function Watching({ chain, table, clear }: { chain: Chain; table: Table; clear: () => void }) {
   const room = useMemo(() => openRoom(chain, linkTo(table)), [chain, table]);
@@ -142,19 +166,23 @@ function Watching({ chain, table, clear }: { chain: Chain; table: Table; clear: 
     setVoting(false);
   };
   return (
-    <section className="wrap stage">
-      <div className="crumb">
-        <button className="back" onClick={clear}>Clear the table</button>
-        <p>Real phones, real signatures, play money</p>
+    <section className="stage table">
+      <div className="field glow theatre">
+        <div className="wrap">
+          <div className="crumb">
+            <button className="back" onClick={clear}><Icon of={Trash2} />Clear the table</button>
+            <p>Real phones, real signatures, play money</p>
+          </div>
+          <Scene
+            step={terms ? {
+              box: { at: room.holder, inside: "closed", seal: room.goingBack ? "new" : opened ? "broken" : "whole" },
+              baton: order?.stage === "Panel" ? "panel" : order?.state === "Closed" ? null : blamed ?? room.holder,
+            } : undefined}
+          />
+        </div>
       </div>
-      <Scene
-        step={terms ? {
-          box: { at: room.holder, inside: "closed", seal: room.goingBack ? "new" : opened ? "broken" : "whole" },
-          baton: order?.stage === "Panel" ? "panel" : order?.state === "Closed" ? null : blamed ?? room.holder,
-        } : undefined}
-      />
-      <div className="desk">
-        <div className="label">
+      <div className="wrap desk">
+        <div className={(missing.length || asking) && !room.closed ? "label inviting" : "label"} aria-live="polite">
           <h2>{title}</h2>
           <p>{body}</p>
           {room.refusal && order?.state !== "Closed" && <p className="oops">The {room.refusal.role} did not sign: {room.refusal.why}.</p>}
@@ -197,9 +225,12 @@ function Watching({ chain, table, clear }: { chain: Chain; table: Table; clear: 
           {!room.ready && (
             <div className="seen">
               <h3>People</h3>
-              <ul className="checks">
+              <ul className="seats">
                 {ROLES.map((r) => (
-                  <li key={r}>{room.people[r] ? <Tick ok /> : <span className="tick wait" />}<span>{NAMES[r]}</span><b>{!room.people[r] ? "Waiting" : r === asking ? "Needs backers" : "Joined"}</b></li>
+                  <li key={r} className={room.people[r] ? "in" : undefined}>
+                    <Mark place={r} /><span>{NAMES[r]}</span>
+                    <b className={room.people[r] && r !== asking ? "pill good" : "pill"}>{!room.people[r] ? "Waiting" : r === asking ? "Needs backers" : "Joined"}</b>
+                  </li>
                 ))}
               </ul>
             </div>

@@ -1,50 +1,55 @@
 // Everyone who puts money behind their word, straight from the contract.
-import { useEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowLeft, Search, ShieldCheck, TriangleAlert, Truck } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { isAddress, type Address } from "viem";
 import { explain, type Chain } from "../../../shared/chain.ts";
 import { poolOf } from "../../../shared/passkey.ts";
 import { showRupees } from "../../../shared/protocol.ts";
 import { OWN_PART, RENT, stake } from "../backing.ts";
-import { keepKey, loadLang, loadName, nameOf, ownFor, saveLang, saveName } from "../phones/device.ts";
+import "../look/stage.css";
+import "../look/phones.css";
+import "../look/carriers.css";
+import { Mark } from "../marks.tsx";
+import { keepKey, loadName, nameOf, ownFor, saveName } from "../phones/device.ts";
 import { Act } from "../phones/parts.tsx";
 import { Bar } from "../phones/Phone.tsx";
 import { newOwn, selfOf, useWays, Ways } from "../phones/ways.tsx";
-import { Language, Tongues, usePageLang, useWords } from "../useWords.tsx";
-import type { Lang } from "../words.ts";
+import { Bones, Icon } from "../ui.tsx";
+import { Tongues, useWords } from "../useWords.tsx";
+import type { Lang, Sentence } from "../words.ts";
 import { CarrierPage } from "./Carrier.tsx";
+import { Face } from "./pieces.tsx";
 import { settle, short } from "./use.ts";
 
 /** `#/carriers`, `#/carriers/new`, `#/carriers/<address>`, and `#/back/<address>/<name>` for an invitation. */
-export function Carriers({ chain, route: [page, at, name] }: { chain: Chain; route: string[] }) {
-  const [lang, setLang] = useState(loadLang);
-  const pick = (l: Lang) => {
-    saveLang(l);
-    setLang(l);
-  };
+export function Carriers({ chain, route: [page, at, name], pick }: Pick & { chain: Chain; route: string[] }) {
+  if (page === "back") return <Invited chain={chain} at={at ?? ""} name={name} pick={pick} />;
   return (
-    <Language value={lang}>
-      {page === "back" ? <Invited chain={chain} at={at ?? ""} name={name} pick={pick} /> : (
-        <Page pick={pick}>{at === "new" ? <Start chain={chain} /> : at ? <One key={at} chain={chain} at={at} name={name} /> : <List chain={chain} />}</Page>
-      )}
-    </Language>
+    <section className="carriers">
+      {at === "new" ? <Start chain={chain} pick={pick} /> : at ? <One key={at} chain={chain} at={at} name={name} pick={pick} /> : <List chain={chain} pick={pick} />}
+    </section>
   );
 }
 
-function Page({ pick, children }: { pick: (l: Lang) => void; children: React.ReactNode }) {
-  const { lang } = useWords();
-  usePageLang(lang);
-  return <section className="wrap carriers"><div className="bar"><Tongues pick={pick} /></div>{children}</section>;
-}
+type Pick = { pick: (l: Lang) => void };
 
-function One({ chain, at, name }: { chain: Chain; at: string; name?: string }) {
-  const card = useRef<HTMLDivElement>(null);
+/** The green top of these pages, with the way back and the languages above it. */
+function Top({ pick, back = false, art = true, children }: Pick & { back?: boolean; art?: boolean; children: ReactNode }) {
   const { t } = useWords();
   return (
-    <>
-      <a className="back" href="#/carriers">{t("All carriers")}</a>
-      <CarrierPage chain={chain} at={at} given={name} asked={false} card={card} />
-    </>
+    <div className="banner field glow">
+      <div className="wrap">
+        <div className="bar">{back && <a className="back" href="#/carriers"><Icon of={ArrowLeft} />{t("All carriers")}</a>}<Tongues pick={pick} /></div>
+        <div className="text">{children}</div>
+        {art && <div className="art"><Mark place="courier" /></div>}
+      </div>
+    </div>
   );
+}
+
+function One({ chain, at, name, pick }: Pick & { chain: Chain; at: string; name?: string }) {
+  const card = useRef<HTMLDivElement>(null);
+  return <CarrierPage chain={chain} at={at} given={name} asked={false} card={card} top={(title) => <Top pick={pick} back art={false}>{title}</Top>} />;
 }
 
 /** What somebody sees who scanned a carrier's code. It fills a phone. */
@@ -52,15 +57,22 @@ function Invited({ chain, at, name, pick }: { chain: Chain; at: string; name?: s
   const card = useRef<HTMLDivElement>(null);
   return (
     <section className="handset">
-      <Bar pick={pick} card={card} reading={at} />
-      <CarrierPage key={at} chain={chain} at={at} given={name} asked card={card} />
+      <div className="field"><Bar pick={pick} card={card} reading={at} /></div>
+      <div className="inner alone"><CarrierPage key={at} chain={chain} at={at} given={name} asked card={card} top={(title) => <div className="title">{title}</div>} /></div>
     </section>
   );
 }
 
-function List({ chain }: { chain: Chain }) {
+type Found = Awaited<ReturnType<Chain["parties"]>>;
+type Column = "bond" | "locked" | "carried" | "faults";
+const COLUMNS: [Column, Sentence][] = [
+  ["bond", "Money behind them"], ["locked", "Covering parcels right now"], ["carried", "Parcels that arrived"], ["faults", "Times found responsible"],
+];
+
+function List({ chain, pick }: Pick & { chain: Chain }) {
   const { t, known } = useWords();
-  const [found, setFound] = useState<Awaited<ReturnType<Chain["parties"]>> | null>(null);
+  const [found, setFound] = useState<Found | null>(null);
+  const [by, setBy] = useState<Column | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
   useEffect(() => {
@@ -76,46 +88,72 @@ function List({ chain }: { chain: Chain }) {
     };
   }, [chain]);
   const address = typed.trim();
+  // The newest come first, until somebody presses the top of a column.
+  const list = useMemo(() => {
+    const all = found?.list ?? [];
+    return by ? [...all].sort((a, b) => Number(BigInt(b.account[by]) - BigInt(a.account[by]))) : all;
+  }, [found, by]);
+  const most = list.reduce((m, { account: { bond } }) => (bond > m ? bond : m), 1n);
+  const share = (n: bigint) => `${Number((n * 1_000n) / most) / 10}%`;
   return (
     <>
-      <div className="title">
+      <Top pick={pick}>
         <h1>{t("Would you give them your parcel?")}</h1>
         <p className="lead">{t("The contract keeps a record of everyone who puts money behind their word. Nobody can delete a bad one, and no company can hide it from you.")}</p>
-      </div>
-      <form className="lookup" onSubmit={(e) => { e.preventDefault(); if (isAddress(address)) location.hash = `#/carriers/${address}`; }}>
-        <label>{t("Look up an address")}<input value={typed} spellCheck={false} placeholder="0x…" onChange={(e) => setTyped(e.target.value)} /></label>
-        <button className="go" disabled={!isAddress(address)}>{t("Look it up")}</button>
-        <a className="go quiet" href="#/carriers/new">{t("Become a courier")}</a>
-      </form>
-      {failed && <p className="oops">{known(failed)}</p>}
-      {!found ? !failed && <p>{t("Reading the record from {name}", { name: chain.net.name })}</p> : !found.total ? (
-        <p>{t("Nobody has put up a bond yet.")}</p>
-      ) : (
-        <div className="scroll">
-          <table>
-            <thead><tr>
-              <th scope="col">{t("Carrier or seller")}</th><th scope="col">{t("Money behind them")}</th><th scope="col">{t("Covering parcels right now")}</th>
-              <th scope="col">{t("Parcels that arrived")}</th><th scope="col">{t("Times found responsible")}</th>
-            </tr></thead>
-            <tbody>
-              {found.list.map(({ who, account: { bond, locked, carried, faults } }) => (
-                <tr key={who}>
-                  <th scope="row"><a href={`#/carriers/${who}`}>{nameOf(who) ?? short(who)}</a></th>
-                  <td>{showRupees(bond)}</td><td>{showRupees(locked)}</td><td>{carried}</td><td className={faults ? "gap" : undefined}>{faults}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <form className="lookup" onSubmit={(e) => { e.preventDefault(); if (isAddress(address)) location.hash = `#/carriers/${address}`; }}>
+          <label><span className="unseen">{t("Look up an address")}</span><Icon of={Search} /><input value={typed} spellCheck={false} placeholder={`${t("Look up an address")}: 0x…`} onChange={(e) => setTyped(e.target.value)} /></label>
+          <button className="go" disabled={!isAddress(address)}>{t("Look it up")}</button>
+        </form>
+      </Top>
+      <div className="wrap record">
+        {failed && <p className="oops" role="alert">{known(failed)}</p>}
+        {!found ? !failed && (
+          <div className="card reading"><p role="status">{t("Reading the record from {name}", { name: chain.net.name })}</p><Bones of={6} /></div>
+        ) : !found.total ? (
+          <div className="card nobody"><Mark place="courier" /><h2>{t("Nobody has put up a bond yet.")}</h2></div>
+        ) : (
+          <>
+            <dl className="totals">
+              {COLUMNS.map(([c, name]) => {
+                const sum = found.list.reduce((n, { account }) => n + BigInt(account[c]), 0n);
+                return <div key={c}><dt>{t(name)}</dt><dd>{c === "bond" || c === "locked" ? showRupees(sum) : sum.toLocaleString("en-IN")}</dd></div>;
+              })}
+            </dl>
+            <table className="card">
+              <thead><tr>
+                <th scope="col">{t("Carrier or seller")}</th>
+                {COLUMNS.map(([c, name]) => (
+                  <th key={c} scope="col" aria-sort={by === c ? "descending" : undefined}>
+                    <button onClick={() => setBy(by === c ? null : c)}>{t(name)}<Icon of={ArrowDown} size={16} /></button>
+                  </th>
+                ))}
+              </tr></thead>
+              <tbody>
+                {list.map(({ who, account: { bond, locked, carried, faults } }) => (
+                  <tr key={who}>
+                    <th scope="row"><a href={`#/carriers/${who}`}><Face of={who} />{nameOf(who) ?? short(who)}</a></th>
+                    <td data-name={t("Money behind them")}><b>{showRupees(bond)}</b><i className="share" aria-hidden="true"><em style={{ width: share(bond) }}><u style={{ width: bond ? `${Number((locked * 1_000n) / bond) / 10}%` : 0 }} /></em></i></td>
+                    <td data-name={t("Covering parcels right now")}>{showRupees(locked)}</td>
+                    <td data-name={t("Parcels that arrived")}>{carried}</td>
+                    <td data-name={t("Times found responsible")}><span className={faults ? "pill bad" : "pill good"}><Icon of={faults ? TriangleAlert : ShieldCheck} />{faults}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
+        {found && found.total > found.list.length && <p className="small">{t("These are the newest {n} of {all}.", { n: found.list.length, all: found.total })}</p>}
+        <div className="after">
+          <p className="small">{t("A carrier can send parcels to themselves, or start again with an empty record. The money is harder to fake.")}</p>
+          <a className="go" href="#/carriers/new"><Icon of={Truck} />{t("Become a courier")}</a>
         </div>
-      )}
-      {found && found.total > found.list.length && <p className="small">{t("These are the newest {n} of {all}.", { n: found.list.length, all: found.total })}</p>}
-      <p className="small">{t("A carrier can send parcels to themselves, or start again with an empty record. The money is harder to fake.")}</p>
+      </div>
     </>
   );
 }
 
 /** Somebody without the money for a bond starts as a courier. */
-function Start({ chain }: { chain: Chain }) {
+function Start({ chain, pick }: Pick & { chain: Chain }) {
   const { t } = useWords();
   const choice = useWays();
   const [name, setName] = useState(loadName);
@@ -130,12 +168,11 @@ function Start({ chain }: { chain: Chain }) {
   };
   return (
     <>
-      <a className="back" href="#/carriers">{t("All carriers")}</a>
-      <div className="title">
+      <Top pick={pick} back>
         <h1>{t("Carry parcels without the money for a bond")}</h1>
         <p className="lead">{t("Each parcel needs ₹20,000 behind it. You put in {own}, and people who trust you can add up to ten times as much. You pay them {rent}% a year for it.", { own: showRupees(OWN_PART), rent: RENT / 100 })}</p>
-      </div>
-      <div className="label narrow">
+      </Top>
+      <div className="wrap overlap"><div className="label narrow fields">
         <label>
           {t("Your name, if you want them to see it")}
           <input value={name} maxLength={24} autoComplete="given-name" onChange={(e) => { setName(e.target.value); saveName(e.target.value); }} />
@@ -143,7 +180,7 @@ function Start({ chain }: { chain: Chain }) {
         {choice && <Ways choice={choice} />}
         <Act disabled={!choice} run={go}>{t("Put in {money}", { money: showRupees(OWN_PART) })}</Act>
         <p className="small">{t("This is play money on a test network.")}</p>
-      </div>
+      </div></div>
     </>
   );
 }

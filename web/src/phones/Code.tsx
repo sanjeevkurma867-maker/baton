@@ -23,7 +23,7 @@ export function Code({ text, label, screen = false }: { text: string; label: str
   }, [text, screen]);
   return (
     <svg className="code" viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} data-text={text} shapeRendering="crispEdges">
-      <path d={`M0 0h${size}v${size}H0z`} fill="#fff" /><path d={path} fill="#17130e" />
+      <path d={`M0 0h${size}v${size}H0z`} fill="#fff" /><path d={path} fill="#0f1f19" />
     </svg>
   );
 }
@@ -95,7 +95,7 @@ export function Scanner({ hint, read, cancel }: { hint: Sentence; read: (text: s
 
   return (
     <div className="scanner">
-      <video ref={video} playsInline muted />
+      <div className="finder"><video ref={video} playsInline muted /><span className="aim" /></div>
       <p aria-live="polite" className={note ? "oops" : undefined}>{note ? known(note) : t(hint)}</p>
       <button className="go quiet" onClick={cancel}>{t("Stop scanning")}</button>
     </div>

@@ -3,6 +3,17 @@ import { LANGS, tell, type Lang, type Line, type Sentence, type Values } from ".
 
 export const Language = createContext<Lang>("en");
 
+const known = (l?: string | null) => LANGS.find(([code]) => code === l?.slice(0, 2))?.[0];
+/** What somebody chose on this device before, or else the language of the device. */
+export function loadLang(): Lang {
+  let saved: string | null = null;
+  try { saved = JSON.parse(localStorage.getItem("baton:lang") ?? "null"); } catch { /* Somebody blocked the storage. */ }
+  return known(saved) ?? known(navigator.languages.find((l) => known(l))) ?? "en";
+}
+export function saveLang(lang: Lang) {
+  try { localStorage.setItem("baton:lang", JSON.stringify(lang)); } catch { /* Then it lasts as long as this page. */ }
+}
+
 export function useWords() {
   const lang = use(Language);
   return useMemo(() => ({

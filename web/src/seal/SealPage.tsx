@@ -1,3 +1,4 @@
+import { Camera, Eye, Image, KeyRound, Printer, Scissors, Shuffle, Sprout, Undo2, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Trick } from "../../../shared/seal/draw.ts";
 import type { Sealed } from "../../../shared/seal/seal.ts";
@@ -5,17 +6,22 @@ import type { Sight } from "../../../shared/seal/session.ts";
 import lights from "../../../docs/images/light.jpg";
 import lit from "../../../docs/light.json";
 import measured from "../../../docs/seal.json";
+import "../look/stage.css";
+import "../look/phones.css";
+import "../look/seal.css";
 import { Tick } from "../marks.tsx";
+import { Art, Bones, Icon } from "../ui.tsx";
 import { SealLabel } from "./Label.tsx";
 import { Lens, LensView, useLens, wantOf, type Drawn as Seal } from "./lens.tsx";
+import { Cut, Height, Pattern } from "./Looks.tsx";
 import { SealCamera, wordsFor } from "./SealCamera.tsx";
 
-const TRICKS: [Trick, string, string][] = [
-  ["whole", "Nothing happens to it", "The next person checks the box."],
-  ["photo", "Print a photo of the seal", "Open the box, and stick the photo on instead."],
-  ["opened", "Peel the tape and press it back", "Some of the seeds roll a little."],
-  ["cut", "Cut along the opening", "Then join the two halves again."],
-  ["other", "Make a new seal", "With the same kind of seeds and tape."],
+const TRICKS: [Trick, string, string, LucideIcon][] = [
+  ["whole", "Nothing happens to it", "The next person checks the box.", Eye],
+  ["photo", "Print a photo of the seal", "Open the box, and stick the photo on instead.", Image],
+  ["opened", "Peel the tape and press it back", "Some of the seeds roll a little.", Undo2],
+  ["cut", "Cut along the opening", "Then join the two halves again.", Scissors],
+  ["other", "Make a new seal", "With the same kind of seeds and tape.", Shuffle],
 ];
 
 const upper = (text: string) => text[0].toUpperCase() + text.slice(1);
@@ -29,42 +35,52 @@ const inLight = lit[0].ways.map(({ way }, k) => {
 export function SealPage() {
   const [own, setOwn] = useState(false);
   return (
-    <>
-      <section className="wrap hero sealhero">
-        <h1>A pinch of mustard seeds closes the box</h1>
-        <p>
-          Scatter them in a printed square, right across the opening, and put clear tape on top. Nobody can lay them the
-          same way twice, and opening the box moves them. The phone turns the pattern into the key that signs for this box.
-        </p>
+    <div className="sealpage">
+      <section className="banner field sealtop">
+        <Art of="close" className="seeds" eager sizes="(max-width: 760px) 100vw, 60vw" />
+        <div className="wrap">
+          <div className="text">
+            <h1>A pinch of mustard seeds closes the box</h1>
+            <p className="lead">
+              Scatter them in a printed square, right across the opening, and put clear tape on top. Nobody can lay them the
+              same way twice, and opening the box moves them. The phone turns the pattern into the key that signs for this box.
+            </p>
+          </div>
+        </div>
       </section>
+
       <section className="wrap tryseal">
         {own ? <Own back={() => setOwn(false)} /> : <Drawn />}
         {!own && (
-          <div className="ownseal">
-            <SealLabel />
+          <div className="ownseal card">
+            <div className="sticker"><SealLabel /></div>
             <div>
               <h2>Try it with real seeds</h2>
               <p>Print the label, or show it on another screen to try the first step. Then scan it with this device's camera.</p>
-              <a className="go" href="#/label">Print the label</a>
-              <button className="go quiet" onClick={() => setOwn(true)}>Use my camera</button>
+              <div className="row">
+                <a className="go" href="#/label"><Icon of={Printer} />Print the label</a>
+                <button className="go quiet" onClick={() => setOwn(true)}><Icon of={Camera} />Use my camera</button>
+              </div>
             </div>
           </div>
         )}
       </section>
-      <section className="ink">
-        <div className="wrap why">
-          <div>
+
+      <section className="field glow looks">
+        <div className="wrap">
+          <div className="head">
             <h2>What the phone looks at</h2>
             <p>The chain cannot see a box. It only checks a signature, so the phone has to be hard to fool.</p>
           </div>
           <dl>
-            <div><dt>Where every seed lies</dt><dd>512 spots are compared in pairs. Together they make a key, and its address is written into the order before the box leaves.</dd></div>
-            <div><dt>How high the seeds stand</dt><dd>When you tilt the phone, real seeds shift against the printed square, because they stand about a millimetre above it. A photo does not.</dd></div>
-            <div><dt>Whether the printed lines still run straight</dt><dd>A knife that follows the opening has to cross two of them, and the halves never meet perfectly again.</dd></div>
+            <div><Pattern /><dt>Where every seed lies</dt><dd>512 spots are compared in pairs. Together they make a key, and its address is written into the order before the box leaves.</dd></div>
+            <div><Height /><dt>How high the seeds stand</dt><dd>When you tilt the phone, real seeds shift against the printed square, because they stand about a millimetre above it. A photo does not.</dd></div>
+            <div><Cut /><dt>Whether the printed lines still run straight</dt><dd>A knife that follows the opening has to cross two of them, and the halves never meet perfectly again.</dd></div>
           </dl>
         </div>
       </section>
-      <section className="wrap facts sealfacts">
+
+      <section className="wrap measured">
         <img className="lights" src={lights} width={1620} height={1080} loading="lazy" alt="One seal six times: under office lamps, a tube light, a window, the sun, a bulb and the phone's own lamp" />
         <div>
           <h2>One seal in six kinds of light</h2>
@@ -72,43 +88,66 @@ export function SealPage() {
           <Accepted rows={inLight} />
         </div>
       </section>
-      <section className="wrap facts sealfacts">
+
+      <section className="wrap measured">
         <div>
           <h2>What it said to {measured.reduce((n, m) => n + m.seals, 0)} drawn seals</h2>
           <Accepted rows={measured.map(({ way, seals, verdicts }) => ({ way, seals, whole: passed([{ verdicts }]) }))} />
         </div>
-        <div>
+        <div className="cannot">
           <h2>What it cannot do</h2>
-          <p>A computer made all of these pictures, with tilt, blur, shadows and shine. Real seeds and real phones still have to be tried.</p>
-          <p>Somebody could print the seeds on a sheet and raise it by a millimetre. The camera cannot tell, but a finger can, so the app asks people to feel the seeds before they sign.</p>
-          <p>The key is no secret. Anyone who has seen the seal can make it again, so it says which seal this is. The person who takes the box checks that it is whole, because they pay if it is not.</p>
+          <ul>
+            <li><Icon of={Camera} size={24} /><p>A computer made all of these pictures, with tilt, blur, shadows and shine. Real seeds and real phones still have to be tried.</p></li>
+            <li><Icon of={Sprout} size={24} /><p>Somebody could print the seeds on a sheet and raise it by a millimetre. The camera cannot tell, but a finger can, so the app asks people to feel the seeds before they sign.</p></li>
+            <li><Icon of={KeyRound} size={24} /><p>The key is no secret. Anyone who has seen the seal can make it again, so it says which seal this is. The person who takes the box checks that it is whole, because they pay if it is not.</p></li>
+          </ul>
         </div>
       </section>
-    </>
+    </div>
   );
 }
 
-const Accepted = ({ rows }: { rows: { way: string; seals: number; whole: number }[] }) => (
-  <table>
-    <thead><tr><th>What was shown</th><th>Accepted</th></tr></thead>
-    <tbody>{rows.map(({ way, seals, whole }) => <tr key={way}><th>{upper(way)}</th><td>{whole} of {seals}</td></tr>)}</tbody>
-  </table>
-);
+/** How many it let through. For the real seal that should be all of them, and for a trick none. */
+function Accepted({ rows }: { rows: { way: string; seals: number; whole: number }[] }) {
+  const real = rows.filter(({ way }) => way.startsWith("whole"));
+  const groups = [["The real seal, which it should accept", real], ["Tricks, which it should refuse", rows.filter((r) => !real.includes(r))]] as const;
+  const name = (way: string) => (way === "whole" ? "In another light" : upper(way.replace(/^whole, /, "")));
+  return (
+    <table className="bars">
+      <thead className="unseen"><tr><th>What was shown</th><th>Accepted</th></tr></thead>
+      {groups.map(([title, of], trick) => (
+        <tbody key={title}>
+          <tr><th colSpan={2} scope="rowgroup">{title}</th></tr>
+          {of.map(({ way, seals, whole }) => (
+            <tr key={way} className={whole === (trick ? 0 : seals) ? "right" : "wrong"}>
+              <th scope="row">{name(way)}</th>
+              <td><i><em style={{ width: `${(100 * whole) / seals}%` }} /></i><b>{whole} of {seals}</b></td>
+            </tr>
+          ))}
+        </tbody>
+      ))}
+    </table>
+  );
+}
 
 /** A seal drawn by the computer and photographed the way a phone would, with the real code reading it. */
 function Drawn() {
   const [lens] = useState(() => new Lens());
   const [seal, setSeal] = useState<Seal | null>(null);
   const [trick, setTrick] = useState<Trick | null>(null);
+  /** What the phone said to each trick so far, and whether it was right. */
+  const [tried, setTried] = useState<Partial<Record<Trick, "Accepted" | "Refused">>>({});
   useLens(lens);
   const pack = async () => {
     setSeal(null);
     setTrick(null);
+    setTried({});
     setSeal(await lens.learn());
   };
-  const check = (k: Trick) => {
+  const check = async (k: Trick) => {
     setTrick(k);
-    void lens.read(seal!, k);
+    const { step } = await lens.read(seal!, k);
+    setTried((all) => ({ ...all, [k]: step === "done" ? "Accepted" : "Refused" }));
   };
   useEffect(() => {
     void pack();
@@ -123,19 +162,26 @@ function Drawn() {
     : !ended ? ["The next person checks it", "The same code that runs on a phone is reading these pictures."]
       : sight.step === "done" ? ["The seal is whole", `Every seed is in place, and they stand ${sight.mm!.toFixed(1)} mm above the paper.`] : wordsFor(sight.why!, false);
   return (
-    <div className="drawn">
-      <LensView lens={lens} />
+    <div className="drawn card">
+      <div className="lens">
+        <LensView lens={lens} />
+        <p>The pictures are drawn. The code that reads them is the code on the phones.</p>
+      </div>
       <div className="label">
         <h2 aria-live="polite" className={ended && sight?.step === "stop" ? "oops" : undefined}>{title}</h2>
         <p>{body}</p>
         {trick && ended && <Results sight={sight} />}
+        {!seal && <Bones of={5} />}
         {seal && (
           <>
             <h3>What happens to it on the way?</h3>
             <ul className="tricks">
-              {TRICKS.map(([k, name, how]) => (
+              {TRICKS.map(([k, name, how, icon]) => (
                 <li key={k}>
-                  <button aria-pressed={trick === k} disabled={!!trick && !ended} onClick={() => check(k)}><b>{name}</b><span>{how}</span></button>
+                  <button aria-pressed={trick === k} aria-busy={trick === k && !ended} disabled={!!trick && !ended} onClick={() => check(k)}>
+                    <Icon of={icon} size={22} /><b>{name}</b><span>{how}</span>
+                    {tried[k] && !(trick === k && !ended) && <em className={(tried[k] === "Accepted") === (k === "whole") ? "pill good" : "pill bad"}>{tried[k]}</em>}
+                  </button>
                 </li>
               ))}
             </ul>
@@ -164,10 +210,10 @@ function Own({ back }: { back: () => void }) {
   const [again, setAgain] = useState(false);
   const [result, setResult] = useState<boolean | null>(null);
   return (
-    <div className="drawn own">
-      {!sealed ? <SealCamera want={null} done={setSealed} cancel={back} />
+    <div className="drawn own card">
+      <div className="lens">{!sealed ? <SealCamera want={null} done={setSealed} cancel={back} />
         : again ? <SealCamera want={[wantOf(sealed)]} done={() => { setResult(true); setAgain(false); }} refuse={() => { setResult(false); setAgain(false); }} cancel={() => setAgain(false)} />
-          : <SealLabel />}
+          : <div className="sticker"><SealLabel /></div>}</div>
       <div className="label">
         <h2>{!sealed ? "Show it your seal" : result === null ? "It knows your seal" : result ? "The seal is whole" : "It would not accept that"}</h2>
         <p>{!sealed ? "The label, a pinch of mustard seeds in the square, and clear tape on top."

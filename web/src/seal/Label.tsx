@@ -1,4 +1,7 @@
+import { ArrowLeft, Printer } from "lucide-react";
 import { LABEL } from "../../../shared/seal/find.ts";
+import "../look/seal.css";
+import { Icon } from "../ui.tsx";
 
 const [WIDE, HIGH, TOP] = [84, 92, 17];
 const LEFT = (WIDE - LABEL.side) / 2;
@@ -26,11 +29,15 @@ export function SealLabel() {
 /** A page of labels to print. */
 export const LabelSheet = () => (
   <section className="sheet">
-    <div className="wrap sheetbar">
-      <a className="back" href="#/seal">Go back</a>
-      <h1>Labels for the seal</h1>
-      <p>Plain paper and a glue stick are fine. Leave the white edge on when you cut them out.</p>
-      <button className="go" onClick={() => print()}>Print six labels</button>
+    <div className="banner field glow sheetbar">
+      <div className="wrap">
+        <div className="text">
+          <a className="back" href="#/seal"><Icon of={ArrowLeft} />Go back</a>
+          <h1>Labels for the seal</h1>
+          <p className="lead">Plain paper and a glue stick are fine. Leave the white edge on when you cut them out.</p>
+          <button className="go" onClick={() => print()}><Icon of={Printer} />Print six labels</button>
+        </div>
+      </div>
     </div>
     <div className="labels">{[0, 1, 2, 3, 4, 5].map((k) => <SealLabel key={k} />)}</div>
   </section>
