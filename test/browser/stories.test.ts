@@ -24,6 +24,11 @@ test("a printed copy of the seal does not get past the courier", { skip, timeout
 
 test("a link opens a story where two people lie together, and the back button leaves it", { skip, timeout: 150_000 }, async () => {
   const page = await visit("/#/how");
+  // The picture of the parts says what still works when one of them is gone.
+  await page.press("Our relay");
+  await page.see("Any wallet can send the same signed actions");
+  await page.press("The contract");
+  await page.see("Nobody can do that, and neither can we.");
   await page.press("See it happen");
   await on(page, "Send it to the warehouse", "The warehouse signs for the box");
   await on(page, "Give it to the courier", "The courier signs for the box");

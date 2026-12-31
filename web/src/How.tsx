@@ -3,6 +3,7 @@ import every from "../../docs/every.json";
 import gas from "../../docs/gas.json";
 import type { Net } from "../../shared/protocol.ts";
 import { Tick } from "./marks.tsx";
+import { Parts } from "./Parts.tsx";
 
 const count = (n: number) => n.toLocaleString("en-GB");
 const total = (...names: (keyof typeof gas)[]) => count(names.reduce((sum, n) => sum + gas[n], 0));
@@ -79,6 +80,8 @@ export function How({ net }: { net: Net }) {
           </Lie>
         </dl>
       </section>
+
+      <Parts net={net} />
 
       <section className="wrap compare">
         <h2>Who pays when something goes wrong</h2>

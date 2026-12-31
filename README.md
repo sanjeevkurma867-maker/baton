@@ -75,6 +75,10 @@ Platforms are working on this. Meesho now photographs returns at every step, and
 
 If you know payment channels, this is one for responsibility. People sign updates between themselves, and the chain only ever needs to see the last one.
 
+![The parts of Baton. Seller, warehouse, courier and buyer give each other signed receipts. A relay, or any wallet, sends receipts to the contracts, and every phone reads the contracts itself. On the blockchain are Baton, which holds the money and decides who pays, Pools, Passkeys and a test rupee.](docs/images/parts.jpg)
+
+On the page **How it works** you can switch off each part of this picture and see what still works. [Architecture](docs/ARCHITECTURE.md) has the details.
+
 ### Who pays when something goes wrong
 
 | What happened | What the receipts show | Who pays |
