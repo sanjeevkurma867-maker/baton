@@ -1,12 +1,13 @@
 /* The front page */
-.opening { padding-bottom: 30px; }
+.opening { padding-bottom: 30px; overflow-x: clip; }
 .opening > .wrap:first-child { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 20px 28px; align-items: center; padding-block: clamp(26px, 3.4vw, 50px) 14px; }
 .opening .text { display: grid; gap: 24px; }
 .opening h1 { font-size: clamp(47px, 6.65vw, 95px); line-height: 0.94; letter-spacing: -0.036em; }
 .opening .lead { color: #d5e5dd; max-width: 31em; }
 .crime { position: relative; margin-right: clamp(-90px, -4vw, 0px); animation: appear 0.7s; }
 .crime img { width: 100%; }
-.crime .tag { position: absolute; padding: 7px 14px 8px; border-radius: 11px; background: #fff; color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.25; box-shadow: 0 12px 30px -8px rgb(3 24 17 / 0.6); animation: rise 0.5s 0.5s var(--quick) backwards; }
+.crime:has(.gone) .tag { display: none; }
+.crime .tag { position: absolute; padding: 7px 14px 8px; white-space: nowrap; border-radius: 11px; background: #fff; color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.25; box-shadow: 0 12px 30px -8px rgb(3 24 17 / 0.6); animation: rise 0.5s 0.5s var(--quick) backwards; }
 /* A line from the words to the thing they are about, with a dot on it. */
 .crime .tag { left: calc(var(--x) - var(--from)); }
 .crime .tag::before { content: ""; position: absolute; left: calc(var(--from) - 1px); width: 2px; height: var(--long); background: #fff; }
@@ -128,6 +129,7 @@
 .table-call .lead { color: #d5e5dd; }
 
 @media (max-width: 1020px) {
+  .crime .two { --from: 140px; }
   .door > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {

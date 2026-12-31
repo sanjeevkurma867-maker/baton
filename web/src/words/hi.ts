@@ -147,6 +147,7 @@ export const hi: Record<Sentence, string> = {
   "Not good": "ठीक नहीं",
   "Wrong key": "ग़लत चाबी",
   "Weight": "वज़न",
+  "g": "ग्राम",
   "Weight in grams": "वज़न ग्राम में",
   "Put the box on a scale and type what it says.": "डिब्बे को तराज़ू पर रखें और जो वज़न दिखे, वह लिखें।",
   "No scale? Use the packed weight": "तराज़ू नहीं है? पैकिंग वाला वज़न लें",

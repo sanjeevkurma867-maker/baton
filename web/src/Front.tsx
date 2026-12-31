@@ -3,7 +3,6 @@ import { ArrowRight, Check, FingerprintPattern, Minus, Play as Triangle } from "
 import { useEffect, useState, type ReactNode } from "react";
 import every from "../../docs/every.json";
 import type { Chain } from "../../shared/chain.ts";
-import "./look/home.css";
 import { BoxArt, Mark, type Seen } from "./marks.tsx";
 import { Code } from "./phones/Code.tsx";
 import { NAMES, PLACES, spot } from "./scene.tsx";

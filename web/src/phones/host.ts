@@ -5,6 +5,9 @@ import { PANEL_FEE, PRICE } from "../story/world.ts";
 import { payOut, settle } from "./player.ts";
 import type { Room } from "./room.ts";
 
+/** Until the box is delivered or somebody asks who has it, the contract has paid nobody. */
+const untouched = ({ state, stage }: NonNullable<Room["onchain"]>) => stage === "None" && (state === "None" || state === "Open");
+
 export class Host {
   readonly room: Room;
   readonly funder: LocalAccount;
@@ -32,7 +35,7 @@ export class Host {
     try {
       if (!room.early) await room.say("early", await signPayment(room.net, this.funder, advanceAmount(terms), advanceNonce(id)));
       if (!onchain) return;
-      if (!room.before && room.booked && !room.receipts.length) await this.count();
+      if (!room.before && room.booked && untouched(onchain)) await this.count();
       if (onchain.stage !== "None" && room.now() > onchain.respondBy + 1) await settle(room);
       else if (onchain.state === "Delivered" && onchain.stage === "None" && room.now() > onchain.until + 1) await payOut(room);
     } catch (e) {
@@ -49,7 +52,9 @@ export class Host {
     const { room } = this;
     const order = await room.chain.order(room.terms!);
     const now = await room.money();
-    if (!now || (order.state !== "None" && order.state !== "Open")) return;
+    // Somebody may have been paid while this was counting.
+    const after = await room.chain.order(room.terms!);
+    if (!now || !untouched(order) || !untouched(after) || order.state !== after.state) return;
     const paid = room.terms!.cash ? 0n : PRICE;
     // The buyer's play money arrives together with the order.
     const buyer = now.money.buyer + paid + (order.state === "None" ? PANEL_FEE : 0n);

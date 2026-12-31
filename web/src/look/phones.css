@@ -31,10 +31,10 @@
 .desk .linkish { justify-self: start; }
 
 /* A list that folds away */
-.seen > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 650; list-style: none; min-height: 28px; }
-.seen > summary::-webkit-details-marker { display: none; }
-.seen > summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: -4px 4px 0 auto; border: solid var(--soft); border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate 0.2s, translate 0.2s; }
-.seen[open] > summary::after { rotate: 225deg; translate: 0 5px; }
+.seen > summary, .label details > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 650; list-style: none; min-height: 28px; }
+.seen > summary::-webkit-details-marker, .label details > summary::-webkit-details-marker { display: none; }
+.seen > summary::after, .label details > summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: -4px 4px 0 auto; border: solid var(--soft); border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate 0.2s, translate 0.2s; }
+.seen[open] > summary::after, .label details[open] > summary::after { rotate: 225deg; translate: 0 5px; }
 details.seen { display: block; padding-block: 16px; }
 details.seen > :not(summary) { margin-top: 12px; }
 .seals .seal { display: grid; grid-template-columns: 118px minmax(0, 1fr); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
@@ -55,11 +55,11 @@ details.seen > :not(summary) { margin-top: 12px; }
 
 .bar { display: flex; align-items: center; gap: 8px; min-height: 46px; }
 .bar .brand { font-size: 22px; gap: 9px; margin-right: auto; }
-.bar .brand .batonart { width: 31px; }
-.bar > div { display: flex; padding: 3px; border-radius: 12px; background: rgb(255 255 255 / 0.12); }
-.bar button { min-height: 38px; padding: 4px 10px; background: none; border: 0; border-radius: 9.5px; font-size: 15px; font-weight: 600; color: #d5e5dd; }
+.bar .brand .batonart { flex: none; width: 31px; }
+.bar > div { flex: none; display: flex; padding: 3px; border-radius: 13px; background: rgb(255 255 255 / 0.12); }
+.bar button { min-height: 42px; padding: 4px 11px; background: none; border: 0; border-radius: 10px; font-size: 15px; font-weight: 600; color: #d5e5dd; }
 .bar [aria-pressed="true"] { background: #fff; color: var(--ink); }
-.bar > button { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border-radius: 12px; background: rgb(255 255 255 / 0.12); color: #fff; }
+.bar > button { flex: none; display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border-radius: 12px; background: rgb(255 255 255 / 0.12); color: #fff; }
 
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .tabs button { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 4px 16px 4px 10px; border: 0; border-radius: 14px; background: rgb(255 255 255 / 0.1); color: #d5e5dd; font-weight: 600; }
@@ -154,6 +154,14 @@ legend { padding: 0 0 9px; font-weight: 650; line-height: 1.35; }
   .inviting, .desk:has(> .inviting) { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .desk:has(> .inviting) > aside:nth-of-type(n) { grid-column: 1; grid-row: auto; }
   .inviting .joincode { grid-column: 1; grid-row: auto; }
+}
+@media (max-width: 385px) {
+  .bar .brand { gap: 8px; }
+  .bar > div button { padding-inline: 8px; }
+}
+@media (max-width: 350px) {
+  .handset .bar .brand { font-size: 0; gap: 0; }
+  .handset .bar .brand .batonart { width: 42px; }
 }
 @media print {
   .top, .foot, .lostline, .theatre, .desk > :not(:has(.seals)), .desk aside > :not(.seals), .seals > :not(.seal) { display: none !important; }

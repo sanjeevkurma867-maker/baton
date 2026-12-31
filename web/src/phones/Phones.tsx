@@ -6,8 +6,6 @@ import { explain, type Chain } from "../../../shared/chain.ts";
 import { CONTENTS, NO_HASH } from "../../../shared/protocol.ts";
 import { rooms } from "../api.ts";
 import { invitation, useOrigin } from "../carriers/use.ts";
-import "../look/stage.css";
-import "../look/phones.css";
 import { BatonArt, Mark, Tick } from "../marks.tsx";
 import { Moves, NAMES, PLACES, Scene, Trail } from "../scene.tsx";
 import type { Cover, Money, Place } from "../story/world.ts";

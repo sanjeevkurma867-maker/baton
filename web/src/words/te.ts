@@ -146,6 +146,7 @@ export const te = {
   "Not good": "బాగాలేదు",
   "Wrong key": "వేరే కీ",
   "Weight": "బరువు",
+  "g": "గ్రా.",
   "Weight in grams": "బరువు గ్రాముల్లో",
   "Put the box on a scale and type what it says.": "బాక్స్‌ను తూకం మీద పెట్టి, చూపించిన బరువు టైప్ చేయండి.",
   "No scale? Use the packed weight": "తూకం లేదా? ప్యాక్ చేసినప్పటి బరువు వాడండి",

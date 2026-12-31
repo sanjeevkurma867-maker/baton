@@ -103,7 +103,7 @@ export function Task({ me, room, scanned, used, change }: TaskProps) {
           <h1>{t(wrong ? "The {to} says the item is wrong" : "The {to} checked the box", { to })}</h1>
           <ul className="checks">
             <li><Tick ok /><span>{t("Seal")}</span><b>{t("Signed")}</b></li>
-            <li><Tick ok /><span>{t("Weight")}</span><b>{h.weight} g</b></li>
+            <li><Tick ok /><span>{t("Weight")}</span><b>{h.weight} {t("g")}</b></li>
             <li>{h.contents ? <Tick ok={!wrong} /> : <span className="tick wait" />}<span>{t("Item")}</span><b>{t((["Not opened", "Right", "Wrong"] as const)[h.contents])}</b></li>
             {h.cash > 0n && <li><Tick ok /><span>{t("Cash")}</span><b>{showRupees(h.cash)}</b></li>}
           </ul>

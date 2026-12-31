@@ -1,12 +1,10 @@
 /* One order, read back from the chain */
 .case .banner h1 { font-size: clamp(36px, 4.7vw, 66px); }
-.case .banner h1.reading { font-size: clamp(26px, 3vw, 38px); padding: 0; }
 .case .banner .pill { min-height: 36px; padding: 5px 15px; color: #fff; font-size: 16px; }
 .case .banner .pill.done { background: var(--mustard); color: var(--ink); }
 .case .banner .address { padding: 2px 4px 2px 14px; border-radius: 12px; background: rgb(255 255 255 / 0.1); max-width: 100%; }
 .case .banner code { font-size: 13.5px; }
 .case .banner > .wrap { padding-bottom: clamp(62px, 6vw, 88px); }
-.overlap { position: relative; z-index: 2; margin-top: -34px; padding-bottom: clamp(52px, 6vw, 84px); }
 .record-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .record-grid h2 { font-size: 24px; line-height: 1.15; }
 .record-grid .label { padding: 28px 32px 32px; box-shadow: var(--shade-up); }

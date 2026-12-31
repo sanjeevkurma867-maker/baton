@@ -91,7 +91,7 @@ export function Receive({ me, room, scanned, used, collect = false }: {
         <li><Tick ok={look.whole} /><span>{t("Seal")}</span><b>{t(look.whole ? "Signed" : look.tap === "0x" ? "Not good" : "Wrong key")}</b></li>
         <li>
           {grams ? <Tick ok={fits} /> : <span className="tick wait" />}<span>{t("Weight")}</span>
-          <b><input className="grams" aria-label={t("Weight in grams")} inputMode="numeric" value={typed} onChange={(e) => setTyped(e.target.value.replace(/\D/g, ""))} /> g</b>
+          <b><input className="grams" aria-label={t("Weight in grams")} inputMode="numeric" value={typed} onChange={(e) => setTyped(e.target.value.replace(/\D/g, ""))} /> {t("g")}</b>
         </li>
       </ul>
       {look.whole && !typed && (

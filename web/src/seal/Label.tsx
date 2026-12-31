@@ -1,6 +1,5 @@
 import { ArrowLeft, Printer } from "lucide-react";
 import { LABEL } from "../../../shared/seal/find.ts";
-import "../look/seal.css";
 import { Icon } from "../ui.tsx";
 
 const [WIDE, HIGH, TOP] = [84, 92, 17];

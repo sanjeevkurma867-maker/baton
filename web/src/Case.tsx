@@ -2,7 +2,6 @@ import { ArrowRight, CircleAlert, CircleCheckBig, ExternalLink, FileImage, Hourg
 import { useEffect, useState } from "react";
 import type { Hex } from "viem";
 import type { Chain } from "../../shared/chain.ts";
-import "./look/case.css";
 import { loadPhoto } from "./phones/device.ts";
 import { AddressTag, Bones, Icon } from "./ui.tsx";
 import { useWords } from "./useWords.tsx";

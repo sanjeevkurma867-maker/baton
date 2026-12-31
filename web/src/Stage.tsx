@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import type { Hex } from "viem";
 import type { Chain } from "../../shared/chain.ts";
 import { relay } from "./api.ts";
-import "./look/stage.css";
 import { Mark, Tick } from "./marks.tsx";
 import { Moves, NAMES, PhoneArt, Scene, Trail } from "./scene.tsx";
 import { Lens, LensView, type Drawn } from "./seal/lens.tsx";

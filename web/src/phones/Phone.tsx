@@ -3,8 +3,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } 
 import type { Hex } from "viem";
 import type { Chain } from "../../../shared/chain.ts";
 import { sendWith } from "../api.ts";
-import "../look/stage.css";
-import "../look/phones.css";
 import { BatonArt, Mark } from "../marks.tsx";
 import { PLACES } from "../scene.tsx";
 import type { Place } from "../story/world.ts";

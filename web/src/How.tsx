@@ -6,7 +6,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import every from "../../docs/every.json";
 import gas from "../../docs/gas.json";
 import type { Net } from "../../shared/protocol.ts";
-import "./look/how.css";
 import { Tick } from "./marks.tsx";
 import { Parts } from "./Parts.tsx";
 import { AddressTag, Icon } from "./ui.tsx";

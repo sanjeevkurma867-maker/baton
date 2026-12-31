@@ -39,9 +39,12 @@ h1, h2, h3 { text-wrap: balance; }
 h1 { font-size: clamp(42px, 5.6vw, 80px); line-height: 0.98; font-weight: 700; letter-spacing: -0.028em; }
 h2 { font-size: clamp(29px, 3.4vw, 46px); line-height: 1.04; font-weight: 680; letter-spacing: -0.022em; }
 h3 { font-size: 19px; font-weight: 650; line-height: 1.25; letter-spacing: -0.006em; }
+/* Telugu and Hindi letters reach further up and down, and they join, so they need room between lines and none taken between letters. */
+:root:is(:lang(te), :lang(hi)) :is(h1, h2, h3) { line-height: 1.24; letter-spacing: 0; }
 p { text-wrap: pretty; }
 b { font-weight: 650; }
 img { display: block; max-width: 100%; height: auto; }
+img.gone { visibility: hidden; }
 button, a, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { text-underline-offset: 3px; text-decoration-thickness: 1px; }

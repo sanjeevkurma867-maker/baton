@@ -44,8 +44,12 @@ main:focus { outline: none; }
 .banner .text { display: grid; gap: 18px; justify-items: start; }
 .banner .text > p { max-width: 36em; color: #d5e5dd; }
 .banner h1 { font-size: clamp(38px, 5vw, 70px); }
+.banner h1.reading { font-size: clamp(26px, 3vw, 38px); }
 .banner .art { justify-self: center; margin-block: -30px; }
 .banner .back { color: #d5e5dd; margin-block: -10px; }
+/* A white card on the edge of that band */
+.banner:has(+ .overlap) > .wrap { padding-bottom: clamp(62px, 5.4vw, 80px); }
+.overlap { position: relative; z-index: 2; margin-top: -34px; padding-bottom: clamp(52px, 6vw, 84px); }
 .glow { position: relative; isolation: isolate; }
 .glow::before { content: ""; position: absolute; inset: 0; background: radial-gradient(56% 78% at 78% 52%, #1a6650 0, #0a3a2d00 72%); pointer-events: none; }
 .glow > * { position: relative; }
