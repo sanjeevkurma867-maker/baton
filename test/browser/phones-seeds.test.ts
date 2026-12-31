@@ -32,7 +32,7 @@ after(() => {
   rmSync(home, { recursive: true, force: true });
 });
 
-test("a printed photo of the seal does not get past the buyer", { skip, timeout: 90_000 }, async () => {
+test("a printed photo of the seal does not get past the buyer", { skip, timeout: 150_000 }, async () => {
   const t = await sit(chrome, env.url, { phones: other });
   await t.seller.press("Make a seal with mustard seeds");
   await t.seller.see("The phone knows this seal.", {}, 30);

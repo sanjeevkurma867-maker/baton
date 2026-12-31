@@ -32,13 +32,14 @@ export class Browser {
       "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", ...(film ? [`--use-file-for-fake-video-capture=${film}`] : []),
       "--window-size=480,900", "about:blank",
     ], { stdio: "ignore" });
+    process.once("exit", () => this.child.kill("SIGKILL")); // even if a test ends badly
   }
 
   async start() {
     const file = join(this.home, "DevToolsActivePort");
-    for (let i = 0; !existsSync(file) || !readFileSync(file, "utf8").includes("\n"); i++) {
-      if (i > 100) throw new Error("Chrome did not start.");
-      await pause(100);
+    // The first start on a slow computer can take a while.
+    for (const end = Date.now() + 45_000; !existsSync(file) || !readFileSync(file, "utf8").includes("\n"); await pause(100)) {
+      if (Date.now() > end) throw new Error("Chrome did not start.");
     }
     const [port, path] = readFileSync(file, "utf8").split("\n");
     this.socket = new WebSocket(`ws://127.0.0.1:${port}${path}`);

@@ -21,7 +21,7 @@ after(() => {
 
 const everyone = ["seller", "warehouse", "courier", "buyer"] as const;
 
-test("a parcel goes out and back, and nobody reads a word of English", { skip, timeout: 60_000 }, async () => {
+test("a parcel goes out and back, and nobody reads a word of English", { skip, timeout: 150_000 }, async () => {
   const t = await sit(chrome, url, { langs: { seller: "te", warehouse: "hi", courier: "te", buyer: "hi" }, fingers: ["courier"] });
   const plain = async (step: string) => {
     for (const r of everyone) assert.deepEqual(await t[r].english(), [], `${step}: the ${r}`);

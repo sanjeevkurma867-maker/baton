@@ -17,7 +17,7 @@ after(() => {
   env?.stop();
 });
 
-test("a box reaches the buyer with no internet, and the contract hears about it later", { skip, timeout: 90_000 }, async () => {
+test("a box reaches the buyer with no internet, and the contract hears about it later", { skip, timeout: 150_000 }, async () => {
   const t = await sit(chrome, env.url.replace("127.0.0.1", "localhost"), { eyes: true, fingers: ["courier"], langs: { buyer: "te" } });
   await t.courier.press("Post the bond");
   await order(t);

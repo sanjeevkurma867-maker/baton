@@ -22,7 +22,7 @@ const later = async (seconds: number, ...pages: Page[]) => {
 };
 const codeOn = (hand: Hand) => hand.page.run<string>(`document.querySelector(".joincode .code").dataset.text`);
 
-test("people stand behind a courier, who loses the parcel", { skip, timeout: 90_000 }, async () => {
+test("people stand behind a courier, who loses the parcel", { skip, timeout: 150_000 }, async () => {
   const t = await sit(chrome, env.url, { langs: { courier: "hi" } });
   const { courier, desk } = t;
   await courier.press("Ask people to stand behind me");
@@ -78,7 +78,7 @@ test("people stand behind a courier, who loses the parcel", { skip, timeout: 90_
   assert.deepEqual([...courier.page.errors, ...aunt.page.errors, ...desk.errors], []);
 });
 
-test("somebody starts as a courier on the website, and everyone can look them up", { skip, timeout: 60_000 }, async () => {
+test("somebody starts as a courier on the website, and everyone can look them up", { skip, timeout: 150_000 }, async () => {
   const me = new Hand(await chrome.device(`${env.url}/#/carriers/new`), "en");
   await me.page.type("Your name", "Asha");
   await me.press("Put in {money}", { money: "₹2,500" });

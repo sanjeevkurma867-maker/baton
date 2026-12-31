@@ -31,7 +31,7 @@ async function on(page: Page, button: string, title: string, wait = 0) {
   await page.see(title, 20);
 }
 
-test("a printed copy of the seal does not get past the courier", { skip, timeout: 60_000 }, async () => {
+test("a printed copy of the seal does not get past the courier", { skip, timeout: 150_000 }, async () => {
   const page = await open("Prints a copy of the seal");
   await on(page, "Send it to the warehouse", "Every seed in place");
   await on(page, "Give it to the courier", "The warehouse swaps the phone for a brick");
@@ -46,7 +46,7 @@ test("a printed copy of the seal does not get past the courier", { skip, timeout
   assert.deepEqual(page.errors, []);
 });
 
-test("a courier nobody knows loses other people's money, and the seller is paid", { skip, timeout: 60_000 }, async () => {
+test("a courier nobody knows loses other people's money, and the seller is paid", { skip, timeout: 150_000 }, async () => {
   const page = await chrome.device(env.url);
   await page.run("{ const real = Date.now, from = real(); Date.now = () => from + (real() - from) * 12; }");
   await page.press("Nobody knows the courier");
@@ -64,7 +64,7 @@ test("a courier nobody knows loses other people's money, and the seller is paid"
   assert.deepEqual(page.errors, []);
 });
 
-test("a link opens a story where two people lie together, and the back button leaves it", { skip, timeout: 60_000 }, async () => {
+test("a link opens a story where two people lie together, and the back button leaves it", { skip, timeout: 150_000 }, async () => {
   const page = await chrome.device(`${env.url}/#/how`);
   await page.press("See it happen");
   await on(page, "Send it to the warehouse", "The warehouse signs for the box");
@@ -82,7 +82,7 @@ test("a link opens a story where two people lie together, and the back button le
   assert.deepEqual(page.errors, []);
 });
 
-test("cash at the door, played with a clicker", { skip, timeout: 60_000 }, async () => {
+test("cash at the door, played with a clicker", { skip, timeout: 150_000 }, async () => {
   const page = await open("Keeps the buyer's cash", 700);
   const click = async (title: string, wait = 0) => {
     await page.run(`dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown" }))`);

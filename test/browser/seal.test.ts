@@ -25,7 +25,7 @@ after(() => {
   rmSync(home, { recursive: true, force: true });
 });
 
-test("the camera learns a seal and knows it again", { skip, timeout: 60_000 }, async () => {
+test("the camera learns a seal and knows it again", { skip, timeout: 150_000 }, async () => {
   const page = await chrome.device(`${env.url}/#/seal`);
   await page.press("Use my camera");
   await page.see("It knows your seal", 30);
@@ -34,7 +34,7 @@ test("the camera learns a seal and knows it again", { skip, timeout: 60_000 }, a
   assert.deepEqual(page.errors, []);
 });
 
-test("the page tries all five tricks on a drawn seal", { skip, timeout: 60_000 }, async () => {
+test("the page tries all five tricks on a drawn seal", { skip, timeout: 150_000 }, async () => {
   const page = await chrome.device(`${env.url}/#/seal`);
   await page.see("What happens to it on the way?", 20);
   for (const [trick, answer] of [

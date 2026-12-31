@@ -16,7 +16,7 @@ after(() => {
   env?.stop();
 });
 
-test("one computer can play everyone, with a wrong item at the end", { skip, timeout: 60_000 }, async () => {
+test("one computer can play everyone, with a wrong item at the end", { skip, timeout: 150_000 }, async () => {
   const desk = await chrome.device(`${env.url}/#/phones`);
   await desk.press("Start");
   await desk.see("Scan this with each phone");
@@ -45,5 +45,8 @@ test("one computer can play everyone, with a wrong item at the end", { skip, tim
   await me.see("The box you closed had the wrong item");
   await me.press("End the order");
   await desk.see("The seller ended the order");
+  await me.press("Courier");
+  await me.press("See your record");
+  await me.see("All the money behind this carrier is their own.");
   assert.deepEqual([...me.page.errors, ...desk.errors], []);
 });

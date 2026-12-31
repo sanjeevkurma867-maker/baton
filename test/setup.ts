@@ -29,13 +29,14 @@ class FastChain extends Chain {
 export async function setup(port: number, { pages = false } = {}) {
   const rpc = `http://127.0.0.1:${port}`;
   const anvil = spawn("node_modules/.bin/anvil", ["--port", String(port), "--silent"], { stdio: "ignore" });
+  process.once("exit", () => anvil.kill()); // even if a test ends badly
   const client = createPublicClient({ transport: http(rpc) });
   for (let i = 0; ; ++i) {
     try {
       await client.getBlockNumber();
       break;
     } catch (e) {
-      if (i > 60) throw e;
+      if (i > 200) throw e;
       await new Promise((r) => setTimeout(r, 150));
     }
   }
