@@ -38,7 +38,7 @@ export function Overlay({ sight, size }: { sight: Sight; size: number }) {
   const [a, b] = sight.corners;
   const r = Math.hypot(b.x - a.x, b.y - a.y) * 0.013;
   return (
-    <svg className="overlay" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+    <svg className="overlay" viewBox={`0 0 ${size} ${size}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <polygon points={sight.corners.map((p) => `${p.x},${p.y}`).join(" ")} />
       {sight.dots.map((d, k) => <circle key={k} className={d.ok ? undefined : "off"} cx={d.x} cy={d.y} r={d.ok ? r : r * 1.6} />)}
     </svg>
