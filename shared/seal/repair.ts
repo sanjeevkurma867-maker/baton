@@ -50,7 +50,8 @@ export function sumsOf(bits: Uint8Array): Uint8Array {
 export function agreement(soft: Float32Array, sums: Uint8Array): number {
   let total = 0;
   for (let r = 0; r < SUMS; r++) {
-    let [low, sign] = [1, sums[r] ? -1 : 1];
+    let low = 1;
+    let sign = sums[r] ? -1 : 1;
     for (let k = 0; k < 6; k++) {
       const v = soft[CODE[r * 6 + k]];
       if (v < 0) { sign = -sign; low = Math.min(low, -v); } else low = Math.min(low, v);
@@ -67,13 +68,15 @@ export function repair(soft: Float32Array, sums: Uint8Array): Uint8Array | null 
   const bits = new Uint8Array(BITS);
   for (let round = 0; round < 50; round++) {
     for (let r = 0; r < SUMS; r++) {
-      let [low, next, where, sign] = [Infinity, Infinity, 0, sums[r] ? -1 : 1];
+      let low = Infinity;
+      let next = Infinity;
+      let where = 0;
+      let sign = sums[r] ? -1 : 1;
       for (let k = 0; k < 6; k++) {
         const v = total[CODE[r * 6 + k]] - note[r * 6 + k];
         const size = Math.abs(v);
         if (v < 0) sign = -sign;
-        if (size < low) [next, low, where] = [low, size, k];
-        else if (size < next) next = size;
+        if (size < low) { next = low; low = size; where = k; } else if (size < next) next = size;
       }
       for (let k = 0; k < 6; k++) {
         const i = r * 6 + k;

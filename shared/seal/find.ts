@@ -18,11 +18,15 @@ export const LABEL = { side: 50, ring: 0.1 }; // the side in millimetres, and ho
 
 export const clamp = (n: number, a: number, b: number) => (n < a ? a : n > b ? b : n);
 
-/** The brightness between pixels. */
+/** The brightness between pixels. A phone asks for it a hundred thousand times in every picture. Here and in the
+ *  other busy loops of this folder each value has a variable of its own, because Safari is slow with short lists. */
 export function at({ data, width, height }: Gray, x: number, y: number): number {
-  const [cx, cy] = [clamp(x, 0, width - 1.001), clamp(y, 0, height - 1.001)];
-  const [ix, iy] = [cx | 0, cy | 0];
-  const [fx, fy] = [cx - ix, cy - iy];
+  const cx = clamp(x, 0, width - 1.001);
+  const cy = clamp(y, 0, height - 1.001);
+  const ix = cx | 0;
+  const iy = cy | 0;
+  const fx = cx - ix;
+  const fy = cy - iy;
   const i = iy * width + ix;
   return (data[i] * (1 - fx) + data[i + 1] * fx) * (1 - fy) + (data[i + width] * (1 - fx) + data[i + width + 1] * fx) * fy;
 }
@@ -112,16 +116,16 @@ const convex = (q: readonly Pt[]) => q.every((p, i) => {
 /** The four corners of a dark shape, if it could be a square seen from an angle. */
 function cornersOf(shape: Int32Array, width: number): Corners | null {
   const farthest = (score: (x: number, y: number) => number): Pt => {
-    let [best, x, y] = [-Infinity, 0, 0];
-    for (const i of shape) {
-      const [px, py] = [i % width, (i / width) | 0];
-      const s = score(px, py);
-      if (s > best) [best, x, y] = [s, px, py];
+    let best = -Infinity;
+    let spot = 0;
+    for (let k = 0; k < shape.length; k++) {
+      const s = score(shape[k] % width, (shape[k] / width) | 0);
+      if (s > best) { best = s; spot = shape[k]; }
     }
-    return { x, y };
+    return { x: spot % width, y: (spot / width) | 0 };
   };
   let [mx, my] = [0, 0];
-  for (const i of shape) { mx += i % width; my += (i / width) | 0; }
+  for (let k = 0; k < shape.length; k++) { mx += shape[k] % width; my += (shape[k] / width) | 0; }
   mx /= shape.length;
   my /= shape.length;
   const a = farthest((x, y) => (x - mx) ** 2 + (y - my) ** 2);
@@ -153,11 +157,13 @@ function edgeOf(img: Gray, along: (t: number, deep: number) => Pt, reach: number
     const look = (s: number) => at(img, edge.x + nx * s, edge.y + ny * s);
     // Ink is several times darker than paper, in the sun and in a shadow. The edge of a shadow is a big
     // step too, but never such a deep one. So the ratio tells the printed line from everything else.
-    let [best, where] = [0.2, NaN];
+    let best = 0.2;
+    let where = NaN;
     for (let s = -reach * long; s <= reach * long; s += step) {
-      const [light, dark] = [look(s - gap), look(s + gap)];
+      const light = look(s - gap);
+      const dark = look(s + gap);
       const ratio = (light - dark) / (light + dark + 8);
-      if (ratio > best) [best, where] = [ratio, s];
+      if (ratio > best) { best = ratio; where = s; }
     }
     if (where !== where) continue;
     // The share of light between the two sides says exactly where paper ends and ink begins.
@@ -278,10 +284,18 @@ function shrink(img: Gray, most: number): Gray & { by: number } {
   if (by === 1) return { ...img, by };
   const [width, height] = [(img.width / by) | 0, (img.height / by) | 0];
   const data = new Uint8Array(width * height);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    let sum = 0;
-    for (let j = 0; j < by; j++) for (let i = 0; i < by; i++) sum += img.data[(y * by + j) * img.width + x * by + i];
-    data[y * width + x] = sum / (by * by);
+  const sums = new Uint32Array(width);
+  for (let y = 0; y < height; y++) {
+    sums.fill(0);
+    for (let j = 0; j < by; j++) {
+      let from = (y * by + j) * img.width;
+      for (let x = 0; x < width; x++) {
+        let sum = 0;
+        for (let i = 0; i < by; i++) sum += img.data[from++];
+        sums[x] += sum;
+      }
+    }
+    for (let x = 0; x < width; x++) data[y * width + x] = sums[x] / (by * by);
   }
   return { data, width, height, by };
 }
@@ -292,24 +306,35 @@ export function findFrame(img: Gray): Frame | null {
   const s = sumUp(data, width, height);
   const r = Math.round(Math.min(width, height) / 7);
   const dark = new Uint8Array(width * height);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const [x0, x1, y0, y1] = [Math.max(0, x - r), Math.min(width, x + r + 1), Math.max(0, y - r), Math.min(height, y + r + 1)];
-    const w = width + 1;
-    const mean = (s[y1 * w + x1] - s[y0 * w + x1] - s[y1 * w + x0] + s[y0 * w + x0]) / ((x1 - x0) * (y1 - y0));
-    dark[y * width + x] = data[y * width + x] < mean * 0.74 - 1 ? 1 : 0;
+  const w = width + 1;
+  for (let y = 0; y < height; y++) {
+    const y0 = Math.max(0, y - r);
+    const y1 = Math.min(height, y + r + 1);
+    for (let x = 0; x < width; x++) {
+      const x0 = Math.max(0, x - r);
+      const x1 = Math.min(width, x + r + 1);
+      const mean = (s[y1 * w + x1] - s[y0 * w + x1] - s[y1 * w + x0] + s[y0 * w + x0]) / ((x1 - x0) * (y1 - y0));
+      dark[y * width + x] = data[y * width + x] < mean * 0.74 - 1 ? 1 : 0;
+    }
   }
   const queue = new Int32Array(width * height);
+  const around = [-1, 1, -width, width];
   let best: { frame: Frame; size: number } | null = null;
   for (let start = 0; start < dark.length; start++) {
     if (dark[start] !== 1) continue;
-    let [head, tail, cut] = [0, 1, false];
+    let tail = 1;
+    let cut = false;
     queue[0] = start;
     dark[start] = 2;
-    while (head < tail) {
-      const i = queue[head++];
-      const [x, y] = [i % width, (i / width) | 0];
+    for (let head = 0; head < tail; head++) {
+      const i = queue[head];
+      const x = i % width;
+      const y = (i / width) | 0;
       if (x === 0 || y === 0 || x === width - 1 || y === height - 1) { cut = true; continue; }
-      for (const j of [i - 1, i + 1, i - width, i + width]) if (dark[j] === 1) { dark[j] = 2; queue[tail++] = j; }
+      for (let k = 0; k < 4; k++) {
+        const j = i + around[k];
+        if (dark[j] === 1) { dark[j] = 2; queue[tail++] = j; }
+      }
     }
     if (cut || tail < width * height * 0.004) continue;
     const rough = cornersOf(queue.subarray(0, tail), width);

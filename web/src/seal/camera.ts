@@ -15,9 +15,13 @@ function grab(on: CanvasRenderingContext2D, from: CanvasImageSource, width: numb
   const size = Math.min(side, 1080);
   if (on.canvas.width !== size) on.canvas.width = on.canvas.height = size;
   on.drawImage(from, (width - side) / 2, (height - side) / 2, side, side, 0, 0, size, size);
-  const { data } = on.getImageData(0, 0, size, size);
+  // Red, green and blue of a pixel in one number, because reading them one by one takes twice as long.
+  const pixels = new Uint32Array(on.getImageData(0, 0, size, size).data.buffer);
   const gray = new Uint8Array(size * size);
-  for (let i = 0, k = 0; k < gray.length; i += 4, k++) gray[k] = (data[i] * 51 + data[i + 1] * 102 + data[i + 2] * 103) >> 8;
+  for (let k = 0; k < gray.length; k++) {
+    const p = pixels[k];
+    gray[k] = ((p & 255) * 51 + ((p >> 8) & 255) * 102 + ((p >> 16) & 255) * 103) >> 8;
+  }
   return { data: gray, width: size, height: size, lens: (lensOf(width, height) * size) / side };
 }
 

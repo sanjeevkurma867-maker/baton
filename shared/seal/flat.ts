@@ -36,20 +36,25 @@ export function flatten(img: Gray, frame: Frame, tall: number): Flat {
     const long = Math.hypot(n.x, n.y) * ((mid.x - p.x) * n.x + (mid.y - p.y) * n.y > 0 ? 1 : -1);
     return { x: n.x / long, y: n.y / long };
   });
+  const [n0, n1, n2, n3] = inwards;
   // Something `tall` above the paper hides a point a little further from the camera.
   const push = tall / (view.far - tall);
   const light = new Float32Array(SIDE * SIDE);
   const glare = new Uint8Array(SIDE * SIDE);
   let white = 0;
   for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) {
-    let [u, v] = [INSET + (i - EDGE + 0.5) * SAMPLE, INSET + (j - EDGE + 0.5) * SAMPLE];
+    let u = INSET + (i - EDGE + 0.5) * SAMPLE;
+    let v = INSET + (j - EDGE + 0.5) * SAMPLE;
     u += (u - view.x) * push;
     v += (v - view.y) * push;
     const p = map(u, v);
-    const [bu, bv] = [4 * u * (1 - u) - 2 / 3, 4 * v * (1 - v) - 2 / 3];
-    const by = [bend[0] * bu * (1 - v), bend[1] * bv * u, bend[2] * bu * v, bend[3] * bv * (1 - u)];
-    for (let k = 0; k < 4; k++) { p.x += inwards[k].x * by[k]; p.y += inwards[k].y * by[k]; }
-    const value = at(img, p.x, p.y);
+    const bu = 4 * u * (1 - u) - 2 / 3;
+    const bv = 4 * v * (1 - v) - 2 / 3;
+    const b0 = bend[0] * bu * (1 - v);
+    const b1 = bend[1] * bv * u;
+    const b2 = bend[2] * bu * v;
+    const b3 = bend[3] * bv * (1 - u);
+    const value = at(img, p.x + n0.x * b0 + n1.x * b1 + n2.x * b2 + n3.x * b3, p.y + n0.y * b0 + n1.y * b1 + n2.y * b2 + n3.y * b3);
     light[j * SIDE + i] = value;
     if (value > WHITE) { glare[j * SIDE + i] = 1; white++; }
   }
@@ -90,10 +95,13 @@ function paperIn(light: Float32Array): Float32Array {
 /** How dark a spot is next to the paper: 0 for bare paper, towards 1 for black. NaN under a reflection. */
 export function darkAt({ light, glare, paper }: Flat, a: number): number {
   const w = SIDE + 1;
-  const [b, c, d] = [a + SCALE, a + SCALE * w, a + SCALE * w + SCALE];
+  const b = a + SCALE;
+  const c = a + SCALE * w;
+  const d = c + SCALE;
   if (glare[d] - glare[b] - glare[c] + glare[a] > SCALE * SCALE * 0.3) return NaN;
   const mean = (light[d] - light[b] - light[c] + light[a]) / (SCALE * SCALE);
-  const [x, y] = [(a % w) + SCALE / 2, ((a / w) | 0) + SCALE / 2];
+  const x = (a % w) + SCALE / 2;
+  const y = ((a / w) | 0) + SCALE / 2;
   return clamp(1 - mean / Math.max(8, paper[((y / BLOCK) | 0) * BLOCKS + ((x / BLOCK) | 0)]), 0, 1);
 }
 
@@ -109,7 +117,8 @@ export function readAll(flat: Flat, turn = 0, dx = 0, dy = 0): Reading {
 export function alike(a: Reading, b: Reading): number {
   let [n, sa, sb, saa, sbb, sab] = [0, 0, 0, 0, 0, 0];
   for (let k = 0; k < CELLS; k++) {
-    const [p, q] = [a[k], b[k]];
+    const p = a[k];
+    const q = b[k];
     if (p !== p || q !== q) continue;
     n++; sa += p; sb += q; saa += p * p; sbb += q * q; sab += p * q;
   }
@@ -134,8 +143,10 @@ export function average(seen: Reading[]): { mean: Reading; doubt: Reading } {
 export function seedsIn({ dots, paper }: Flat, turn: number): Float32Array {
   const out = new Float32Array(SIDE * SIDE);
   const often = new Uint32Array(256);
+  const end = SIDE - 1;
   for (let y = 0; y < SIDE; y++) for (let x = 0; x < SIDE; x++) {
-    const [i, j] = turn === 0 ? [x, y] : turn === 1 ? [SIDE - 1 - y, x] : turn === 2 ? [SIDE - 1 - x, SIDE - 1 - y] : [y, SIDE - 1 - x];
+    const i = turn === 0 ? x : turn === 1 ? end - y : turn === 2 ? end - x : y;
+    const j = turn === 0 ? y : turn === 1 ? x : turn === 2 ? end - y : end - x;
     const dark = clamp(1 - dots[j * SIDE + i] / Math.max(8, paper[((j / BLOCK) | 0) * BLOCKS + ((i / BLOCK) | 0)]), 0, 1);
     out[y * SIDE + x] = dark;
     often[(dark * 255) | 0]++;
@@ -159,11 +170,21 @@ export function coverOf(seeds: Float32Array): Reading {
 /** How far the seeds moved over the paper since another picture, in sides of the square. */
 export function drift(now: Float32Array, before: Float32Array): { move: Pt; fit: number } {
   const seen = new Map<number, number>();
+  const n = (SIDE - 2 * EDGE) ** 2;
+  let [sb, sbb] = [0, 0];
+  for (let j = EDGE; j < SIDE - EDGE; j++) for (let i = EDGE; i < SIDE - EDGE; i++) {
+    const q = before[j * SIDE + i];
+    sb += q; sbb += q * q;
+  }
   const compare = (x: number, y: number) => {
-    let [n, sa, sb, saa, sbb, sab] = [0, 0, 0, 0, 0, 0];
-    for (let j = EDGE; j < SIDE - EDGE; j++) for (let i = EDGE; i < SIDE - EDGE; i++) {
-      const [p, q] = [now[(j + y) * SIDE + i + x], before[j * SIDE + i]];
-      n++; sa += p; sb += q; saa += p * p; sbb += q * q; sab += p * q;
+    let [sa, saa, sab] = [0, 0, 0];
+    for (let j = EDGE; j < SIDE - EDGE; j++) {
+      const row = j * SIDE;
+      const moved = (j + y) * SIDE + x;
+      for (let i = EDGE; i < SIDE - EDGE; i++) {
+        const p = now[moved + i];
+        sa += p; saa += p * p; sab += p * before[row + i];
+      }
     }
     return (n * sab - sa * sb) / Math.sqrt((n * saa - sa * sa) * (n * sbb - sb * sb) || 1);
   };
