@@ -12,7 +12,7 @@ test("a printed copy of the seal does not get past the courier", { skip, timeout
   await page.see("Somebody opened it on the way");
   await page.run(`{ const i = document.querySelector(".crime img"); i.srcset = ""; i.src = "/art/none.webp"; }`);
   await page.see(/^(?![^]*Somebody opened it on the way)/);
-  await page.run(`document.querySelector(".crime img").setAttribute("src", "/art/opened-half.webp"); dispatchEvent(new Event("online"))`);
+  await page.run(`{ document.querySelector(".crime img").setAttribute("src", "/art/opened-half.webp"); dispatchEvent(new Event("online")); }`);
   await page.see("Somebody opened it on the way");
   // A phone that changes its network is offline for a moment. Nobody has to hear about that.
   await page.run(`dispatchEvent(new Event("offline"))`);
