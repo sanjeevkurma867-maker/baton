@@ -4,14 +4,17 @@ import type { Net } from "../../shared/protocol.ts";
 import { Tick } from "./marks.tsx";
 
 const total = (...names: (keyof typeof gas)[]) => names.reduce((sum, n) => sum + gas[n], 0).toLocaleString("en-GB");
+const BUYS = "Buyer pays into the contract", GETS = "Buyer's signature is recorded", PAYS = "Final payout after the return window";
 
 const cases: [string, string, string][] = [
   ["The box never arrives", "The last signature shows who had it", "That carrier, from its locked money"],
-  ["Someone opens it on the way", "The seal cannot sign any more, so the next person refuses it", "Whoever has it"],
+  ["Someone opens it on the way", "The seeds moved, so the seal cannot sign and the next person refuses it", "Whoever has it"],
   ["The seal is whole but the item is wrong", "The buyer and the courier both sign for what they saw", "The seller, who closed the box"],
   ["The buyer says it never came", "The buyer's own signature", "Nobody. The seller keeps the money"],
+  ["The courier keeps the buyer's cash", "The courier signed for the notes", "The courier. The same amount left its bond at that moment"],
   ["The buyer returns a brick", "The courier looks first, and does not sign", "The buyer, who gets no refund"],
   ["A good return is swapped on the way", "The courier signed for the right item", "The courier"],
+  ["A carrier loses a parcel with other people's money behind it", "The last signature, as always", "First the carrier's own part, then its backers"],
   ["Nobody takes the box", "It goes back the way it came, signed for at every step", "Nobody. The seller gets the item, the buyer gets the money"],
   ["The buyer opened it alone and says it is wrong", "Nothing, because only one person saw it", "Three reviewers decide"],
 ];
@@ -41,11 +44,11 @@ export function How({ net }: { net: Net }) {
         </div>
         <dl className="lies">
           <Lie who="What if the seal lies?">
-            The seal is a pinch of mustard seeds under clear tape. The way they fell is the key, and nobody can lay them
-            that way twice. It has to sign before the box is opened, because opening it moves the seeds.
+            It is a pinch of mustard seeds under clear tape. The way they fell is the key. Opening the box moves them, so
+            the seal has to sign before that. A photo gives the same key, but it is flat, and the phone looks for that.
           </Lie>
           <Lie who="What if the receiver lies?">
-            Signing for a bad box makes it their problem, so they have every reason to look first.
+            Signing for a bad box, or for a photo of a seal, makes it their problem. So they have every reason to look first.
           </Lie>
           <Lie who="What if the giver lies?">
             They cannot hand anything over alone. Without the receiver's signature they are still responsible.
@@ -59,7 +62,8 @@ export function How({ net }: { net: Net }) {
           </Lie>
           <Lie who="What if this website lies?">
             It only pays the gas and carries locked messages. Each phone checks every signature, reads the blockchain
-            itself and keeps its own receipts. If our server is gone, any wallet can send them.
+            itself and keeps its own receipts. Two phones can even sign with no internet, and any wallet can send the
+            receipts later.
           </Lie>
         </dl>
       </section>
@@ -100,28 +104,33 @@ export function How({ net }: { net: Net }) {
       <section className="wrap facts">
         <div>
           <h2>What it costs</h2>
-          <p>An honest order takes three transactions. Everything in between is free, because the receipts stay on people's phones.</p>
+          <p>An honest order takes three transactions. Every handover in between is free, because the receipts stay on people's phones.</p>
           <table>
             <thead><tr><th scope="col">Step</th><th scope="col">Gas</th></tr></thead>
             <tbody>
-              <tr><th scope="row">The buyer pays</th><td>{total("Buyer pays into the contract")}</td></tr>
-              <tr><th scope="row">The delivery is recorded</th><td>{total("Buyer's signature is recorded")}</td></tr>
-              <tr><th scope="row">The contract pays out</th><td>{total("Final payout after the return window")}</td></tr>
-              <tr className="sum"><th scope="row">An honest order</th><td>{total("Buyer pays into the contract", "Buyer's signature is recorded", "Final payout after the return window")}</td></tr>
+              <tr><th scope="row">The buyer pays</th><td>{total(BUYS)}</td></tr>
+              <tr><th scope="row">The delivery is recorded</th><td>{total(GETS)}</td></tr>
+              <tr><th scope="row">The contract pays out</th><td>{total(PAYS)}</td></tr>
+              <tr className="sum"><th scope="row">An honest order</th><td>{total(BUYS, GETS, PAYS)}</td></tr>
+              <tr><th scope="row">The same order, paid in cash</th><td>{total(`${BUYS} (cash)`, `${GETS} (cash)`, `${PAYS} (cash)`)}</td></tr>
               <tr><th scope="row">Paying the seller early</th><td>+ {total("Seller is paid early")}</td></tr>
               <tr><th scope="row">A return, there and back</th><td>+ {total("Return is collected and refunded", "Seller signs for the return")}</td></tr>
               <tr><th scope="row">A whole dispute</th><td>+ {total("A case is opened", "Two receipts are shown", "The case is settled")}</td></tr>
+              <tr><th scope="row">Each signature made with a fingerprint</th><td>+ {total("Each fingerprint in place of a key")}</td></tr>
+              <tr><th scope="row">Putting money behind a carrier</th><td>{total("Somebody backs the carrier")}</td></tr>
             </tbody>
           </table>
-          <p className="small">Measured by running the contract, not estimated. At the prices of 30 December 2026, an honest order on Base comes to about 35 paise. The relay pays it, so nobody needs gas to buy, sell or carry.</p>
+          <p className="small">Measured by running the contract, not estimated. At the prices of 30 December 2026, an honest order on Base comes to about 30 paise, or 45 if everyone signs with a fingerprint. The relay pays it, so nobody needs gas to buy, sell or carry.</p>
         </div>
         <div>
           <h2>What is public</h2>
           <ul className="checks public">
             <li><Tick ok /><span>Price, weight, deadlines and who paid</span></li>
-            <li><Tick ok /><span>Addresses. Each phone makes a new one for each order</span></li>
-            <li><Tick ok /><span>Fingerprints of the item, the photos and the terms</span></li>
+            <li><Tick ok /><span>What each seller and carrier has carried, and how often it was their fault</span></li>
+            <li><Tick ok /><span>The buyer's address, which is a new one for every order</span></li>
+            <li><Tick ok /><span>Hashes of the item, the photos and the terms, which nobody can turn back</span></li>
             <li><Tick ok={false} /><span>Never names, phone numbers or home addresses</span></li>
+            <li><Tick ok={false} /><span>Never a fingerprint, because it stays inside the phone</span></li>
             <li><Tick ok={false} /><span>Never the product, its serial number or the photos</span></li>
             <li><Tick ok={false} /><span>Never the receipts in between, unless there is a dispute</span></li>
           </ul>
@@ -133,11 +142,11 @@ export function How({ net }: { net: Net }) {
         <ul>
           <li><b>Stop a seller from packing a fake.</b> Open the box at the door, where two people see it. If you open it alone, only the panel can help you.</li>
           <li><b>Stop a buyer and a courier from lying together.</b> They could both sign that a good item was wrong. The seller can then call the panel.</li>
-          <li><b>Work without money behind it.</b> A carrier with 1,000 parcels a day at ₹800, three days on the road, has about ₹24 lakh locked. If that money costs 12% a year, it adds about 80 paise to each parcel.</li>
+          <li><b>Work without money behind it.</b> A carrier with 1,000 parcels a day at ₹800, three days on the road, has about ₹24 lakh locked. Other people can put in most of it. If they earn 12% a year, that adds about 80 paise to each parcel.</li>
           <li><b>Know that the cash is real.</b> The courier counts the notes before signing. The contract then takes the same amount from the courier's bond.</li>
-          <li><b>Feel the seal for you.</b> A copy printed as high as real seeds can fool a camera. A finger notices, so the phone asks you to run one over it.</li>
+          <li><b>Feel the seal for you.</b> A copy printed as high as real seeds can fool a camera. A finger notices, so the phone asks you to run one over it. A very careful cut that moves almost no seed can get past both.</li>
           <li><b>Force a carrier to collect a return.</b> If nobody comes, the contract has nothing to judge.</li>
-          <li><b>Wait for ever.</b> Someone has to show the receipt in time. Any copy will do, and the relay shows the ones it has.</li>
+          <li><b>Wait for ever.</b> Someone has to show the receipt in time. Any copy will do, and the relay shows the ones it has. A receipt signed with no internet has to get online before the deadline too.</li>
         </ul>
       </section>
 
@@ -145,6 +154,8 @@ export function How({ net }: { net: Net }) {
         <h2>The contracts on {net.name}</h2>
         <dl>
           <Address net={net} name="Baton" at={net.baton}>Holds the money and decides who pays</Address>
+          <Address net={net} name="Pools" at={net.pools}>Lets people put money behind a carrier</Address>
+          <Address net={net} name="Passkeys" at={net.passkeys}>Makes wallets that open with a fingerprint</Address>
           <Address net={net} name="Test rupee" at={net.token}>Play money that anyone can make</Address>
           <Address net={net} name="Batch" at={net.batch}>Sends several signed actions as one transaction</Address>
         </dl>

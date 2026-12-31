@@ -49,11 +49,13 @@ export function Mark({ place }: { place: Place }) {
   );
 }
 
+const SEEDS = [[70, 10], [79, 8], [89, 12], [74, 18], [84, 19], [92, 22], [68, 24]];
+const OTHER = [[68, 9], [74, 12], [92, 9], [83, 14], [71, 22], [80, 24], [90, 19]];
 const insideName = { phone: "The phone", brick: "A brick", fake: "A fake", nothing: "Nothing", closed: "" } as const;
 
 /** The box, with a window that only the audience can look through. A real one has no window. */
 export function BoxArt({ box }: { box: Pick<BoxState, "seal"> & { inside: BoxState["inside"] | "closed" } }) {
-  const torn = box.seal === "broken" || box.seal === "wrong";
+  const torn = box.seal === "broken";
   return (
     <figure className="boxart">
       <svg viewBox="0 0 160 128" role="img" aria-label={box.inside === "closed" ? "A closed box" : `Inside the box: ${insideName[box.inside].toLowerCase()}`}>
@@ -82,14 +84,69 @@ export function BoxArt({ box }: { box: Pick<BoxState, "seal"> & { inside: BoxSta
         )}
         {box.inside === "nothing" && <path d="M52 77h56" stroke="#b9b1a6" strokeWidth="4" strokeDasharray="8 7" />}
         <g>
-          <path d="M66 6h28v20H66z" fill="#fff" stroke="var(--ink)" strokeWidth="3" />
-          {torn
-            ? <path d="m64 20 6-8 6 7 6-9 6 8 8-7" fill="none" stroke="var(--stop)" strokeWidth="4" strokeLinejoin="round" />
-            : <path d="m74 16 5 5 8-10" fill="none" stroke="var(--ink)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />}
+          {/* A pinch of seeds under tape. A photo of it is only grey, and another one has its seeds elsewhere. */}
+          <path d="M62 3h36v26H62z" fill={box.seal === "photo" ? "#e9e4dc" : "#fff"} stroke={box.seal === "photo" || box.seal === "wrong" ? "var(--stop)" : "var(--ink)"} strokeWidth="3.5" />
+          {(box.seal === "wrong" ? OTHER : SEEDS).map(([x, y]) => (
+            <circle key={`${x} ${y}`} cx={x} cy={y} r="2.6" fill={box.seal === "photo" ? "#8d8579" : "var(--ink)"} />
+          ))}
+          {torn && <path d="m58 18 8-7 7 9 7-10 7 10 7-9 8 7" fill="none" stroke="var(--stop)" strokeWidth="4.5" strokeLinejoin="round" />}
         </g>
       </svg>
       {box.inside !== "closed" && <figcaption>{insideName[box.inside]}</figcaption>}
     </figure>
+  );
+}
+
+export type SignOf = "seeds" | "cash" | "people" | "codes" | "finger" | "words";
+const person = (x: number, y: number) => <><circle cx={x} cy={y} r="13" /><path d={`M${x - 23} ${y + 48}c0-40 46-40 46 0z`} /></>;
+
+const FRAME: Record<SignOf, string> = {
+  seeds: "18 2 92 92", cash: "4 2 120 92", people: "3 2 122 92", codes: "6 2 116 92", finger: "21 7 86 90", words: "4 2 120 92",
+};
+
+/** Small signs for the questions on the front page. */
+export function Sign({ of }: { of: SignOf }) {
+  const line = { fill: "none", stroke: "var(--ink)", strokeWidth: 6, strokeLinecap: "round" } as const;
+  return (
+    <svg viewBox={FRAME[of]} aria-hidden="true" className="sign">
+      {of === "seeds" && (
+        <>
+          <path d="M18 2h92v92H18z" /><path d="M31 15h66v66H31z" fill="#fff" />
+          {[[44, 30], [58, 24], [73, 36], [86, 26], [50, 45], [66, 52], [84, 50], [42, 62], [57, 69], [74, 68], [88, 72], [90, 38]].map(([x, y]) => (
+            <circle key={`${x} ${y}`} cx={x} cy={y} r="4.6" />
+          ))}
+        </>
+      )}
+      {of === "cash" && (
+        <>
+          <path d="M4 18h120v62H4z" /><circle cx="64" cy="49" r="22" fill={hole} />
+          <path d="M53 37h22M53 45h22M56 37c15 0 15 16 0 16h-2l15 13" {...line} strokeWidth="4.5" />
+          <circle cx="18" cy="49" r="5" fill={hole} /><circle cx="110" cy="49" r="5" fill={hole} />
+        </>
+      )}
+      {of === "people" && (
+        <>
+          {person(26, 34)}{person(102, 34)}
+          <g stroke={hole} strokeWidth="6">{person(64, 46)}</g>
+        </>
+      )}
+      {of === "codes" && (
+        <>
+          <path d="M6 6h46v84H6zM76 6h46v84H76z" />
+          <path d="M13 16h32v58H13zM83 16h32v58H83z" fill="#fff" />
+          <path d="M18 26h10v10H18zM32 26h8v6h-8zM18 42h6v8h-6zM29 40h11v10H29zM18 56h12v10H18zM34 56h6v10h-6zM88 26h8v8h-8zM100 26h10v12h-10zM88 40h8v10h-8zM101 44h9v8h-9zM88 56h6v10h-6zM98 58h12v8H98z" />
+        </>
+      )}
+      {of === "finger" && (
+        <path d="M30 88c-4-14-6-24-6-38a40 40 0 0 1 80 0c0 14 0 24-3 36M44 92c-4-14-6-26-6-42a26 26 0 0 1 52 0c0 16-1 28-4 42M58 94c-4-16-6-28-6-44a12 12 0 0 1 24 0c0 16-1 30-5 44" {...line} />
+      )}
+      {of === "words" && (
+        <>
+          <path d="M4 6h120v66H62L38 94V72H4z" />
+          <text x="64" y="52" textAnchor="middle" fontSize="35" fontWeight="700" fill={hole}>అ अ A</text>
+        </>
+      )}
+    </svg>
   );
 }
 

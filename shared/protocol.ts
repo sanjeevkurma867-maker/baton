@@ -112,7 +112,7 @@ export const signHandover = (net: Net, who: LocalAccount, h: Handover) =>
 
 const tapOf = ({ order, from, to, at }: Pick<Handover, "order" | "from" | "to" | "at">) => ({ order, from, to, at });
 
-/** What the tag signs. It leaves out the contents, because the tag has to sign before the box is opened. */
+/** What the seal signs. It leaves out the contents, because the seal has to sign before the box is opened. */
 export const signTap = (net: Net, seal: LocalAccount, h: Pick<Handover, "order" | "from" | "to" | "at">) =>
   seal.signTypedData({ domain: domain(net), types, primaryType: "Tap", message: tapOf(h) });
 
@@ -298,7 +298,7 @@ export function answerCase(
   return hands.length ? { call: calls.pass(net, t, hands), shown: hands.length } : null;
 }
 
-/** JSON cannot carry bigints, so tag them. */
+/** JSON cannot carry bigints, so mark them. */
 export const pack = (value: unknown): string =>
   JSON.stringify(value, (_, v) => (typeof v === "bigint" ? { $n: v.toString() } : v));
 export const unpack = <T>(json: string): T =>

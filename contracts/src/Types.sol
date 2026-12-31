@@ -6,7 +6,7 @@ pragma solidity 0.8.30;
 struct Terms {
     address seller;
     address buyer; // a fresh key for each order, so purchases cannot be linked
-    address seal; // the key inside the tamper-evident tag that closes the box
+    address seal; // the key of the seal that closes the box, read from the way its seeds fell
     uint96 price;
     bool cash; // the buyer pays the courier at the door instead of paying now
     uint16 feeBps; // discount the seller offers for being paid on delivery
@@ -40,8 +40,8 @@ struct Handover {
 /// @notice A handover and the three signatures that make it count.
 struct Receipt {
     Handover h;
-    /// The tag signs only the order, the two people and the moment. It has to, because it signs
-    /// while it is whole. Nobody knows what is inside until the box is open, and by then the tag
+    /// The seal signs only the order, the two people and the moment. It has to, because it signs
+    /// while it is whole. Nobody knows what is inside until the box is open, and by then the seal
     /// is broken and can never sign again.
     bytes sealSig;
     bytes fromSig;

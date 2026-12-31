@@ -129,6 +129,12 @@ export const cut = (label: Label, along: number, apart: number): Label => label.
   return { ...layer, shade: slide(layer.shade), cover: layer.cover && slide(layer.cover) };
 });
 
+/** What can happen to a seal on its way. */
+export type Trick = "whole" | "photo" | "opened" | "cut" | "other";
+export const after = (r: Dice, trick: Trick, seeds: Grain[]): Label =>
+  trick === "photo" ? copy(seeds) : trick === "opened" ? draw(disturb(r, seeds, 0.15))
+    : trick === "cut" ? cut(draw(seeds), 0.4, 0.05) : draw(trick === "other" ? scatter(r, "mustard") : seeds);
+
 export type Shot = {
   width: number; height: number; fill: number; tilt: number; way: number; turn: number; blur: number; shake: number;
   noise: number; slope: number; shadow: boolean; glare: number; light: number; barrel: number; crisp: number; sun: number;

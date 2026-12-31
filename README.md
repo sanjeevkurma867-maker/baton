@@ -118,18 +118,22 @@ Measured from real transactions on a local chain with `npm run gas`.
 <!-- gas:start -->
 | Step | Gas |
 |---|---:|
-| The buyer pays | 184,993 |
-| The delivery is recorded | 68,242 |
-| The contract pays out | 57,409 |
-| **An honest order, three transactions** | **310,644** |
-| Paying the seller early | + 132,897 |
-| A return: refunded at the door, then signed for by the seller | + 287,563 |
-| A whole dispute: opened, two receipts shown, settled | + 266,951 |
+| The buyer pays | 151,151 |
+| The delivery is recorded | 79,416 |
+| The contract pays out | 57,720 |
+| **An honest order, three transactions** | **288,287** |
+| The same order, paid in cash at the door | 250,594 |
+| Paying the seller early | + 136,838 |
+| A return: refunded at the door, then signed for by the seller | + 261,169 |
+| A whole dispute: opened, two receipts shown, settled | + 270,119 |
+| Each signature made with a fingerprint | + 20,900 |
+| A wallet for a fingerprint, once for each person | 81,990 |
+| Putting money behind a carrier | 164,164 |
 <!-- gas:end -->
 
-On 30 December 2026, with gas at 0.006 to 0.007 gwei on Base and ETH near ₹1.5 lakh, an honest order comes to **about 35 paise**. On Ethereum itself it would have been about ₹19 that day. The relay pays it, so buyers, sellers and carriers never need gas.
+On 30 December 2026, with gas at 0.006 to 0.007 gwei on Base and ETH near ₹1.5 lakh, an honest order comes to **about 30 paise**, or about 45 paise if all four people sign with a fingerprint. On Ethereum itself it would have been about ₹18 that day. The relay pays it, so buyers, sellers and carriers never need gas.
 
-A hundred thousand orders a day would use about 1.8% of Base's gas limit on that day, and a million would use about 18%. Beyond that, Baton would need its own chain or more batching.
+A hundred thousand orders a day would use about 1.7% of Base's gas limit on that day, and a million would use about 17%. Beyond that, Baton would need its own chain or more batching.
 
 ## What stays private
 

@@ -1,13 +1,13 @@
-// Nine stories. Each is a generator: it does the next thing on the contract, then yields what the
+// Twelve stories. Each is a generator: it does the next thing on the contract, then yields what the
 // audience should see. Pressing "next" lets it continue.
 import { CONTENTS } from "../../../shared/protocol.ts";
-import { PHONE_GRAMS, type Pace, type Place, type World } from "./world.ts";
+import { PHONE_GRAMS, PRICE, type How, type Pace, type Place, type World } from "./world.ts";
 
 /** What the audience can see and the people in the story cannot. */
 export type Box = {
   at: Place;
   inside: "phone" | "brick" | "fake" | "nothing";
-  seal: "whole" | "new" | "broken" | "wrong";
+  seal: "whole" | "new" | "broken" | "wrong" | "photo";
 };
 export type Check = { label: string; value: string; ok: boolean };
 export type Screen = { who: Place; checks: Check[]; signed: boolean; note: string };
@@ -33,14 +33,19 @@ type Real = { text: string; source: string; url: string };
 export type Story = {
   id: string;
   who: Place | "nobody";
+  /** The trick is a whole sentence, so it stands below the four columns. */
+  wide?: true;
   trick: string;
   blurb: string;
+  /** Where it goes wrong, and what somebody who can see through boxes would see there. */
+  peek: Box;
   pace?: Partial<Pace>;
+  how?: How;
   play: (w: World) => AsyncGenerator<Step, void, void>;
 };
 
 const sealed: Check[] = [
-  { label: "Seal", value: "Signed", ok: true },
+  { label: "Seal", value: "Every seed in place", ok: true },
   { label: "Weight", value: `${PHONE_GRAMS} g`, ok: true },
 ];
 const opened = (value: string, ok: boolean): Check[] => [...sealed, { label: "Item", value, ok }];
@@ -48,10 +53,12 @@ const opened = (value: string, ok: boolean): Check[] => [...sealed, { label: "It
 async function* paid(w: World, inside: Box["inside"] = "phone"): AsyncGenerator<Step> {
   await w.open();
   yield {
-    title: "The buyer pays ₹20,000",
+    title: w.how.cash ? "The buyer will pay ₹20,000 at the door" : "The buyer pays ₹20,000",
     body: inside === "brick"
-      ? "The contract holds the money. The seller has closed the box with a seal that has its own key, but put a brick inside. It weighs the same as the phone."
-      : "The contract holds the money, not the platform. The seller has packed the phone and closed the box with a seal that has its own key. Each carrier has locked ₹20,000 of its own.",
+      ? "The contract holds the money. The seller has closed the box with mustard seeds under clear tape, and the way they fell is the key of this seal. But there is a brick inside. It weighs the same as the phone."
+      : w.how.cash ? "The buyer signs the order and pays nothing yet. The seller has packed the phone and closed the box with mustard seeds under clear tape. Each carrier has locked ₹20,000 of its own."
+        : w.how.backed ? "The contract holds the money. The courier's ₹22,500 covers the whole price, so to the seller this courier is as good as any other."
+          : "The contract holds the money, not the platform. The seller has packed the phone and closed the box with mustard seeds under clear tape. The way they fell is the key of this seal. Each carrier has locked ₹20,000 of its own.",
     box: { at: "seller", inside, seal: "whole" }, baton: "seller", onChain: true, next: "Send it to the warehouse",
   };
 }
@@ -72,7 +79,7 @@ async function* toCourier(w: World, inside: Box["inside"] = "phone"): AsyncGener
   await w.hand("warehouse", "courier");
   yield {
     title: "The courier signs for the box",
-    body: "The courier checks the seal and the weight before signing. From here the warehouse can prove it passed on a good parcel.",
+    body: "The courier scans the seal and weighs the box before signing. From here the warehouse can prove it passed on a good parcel.",
     box: { at: "courier", inside, seal: "whole" }, baton: "courier", onChain: false,
     screen: { who: "courier", checks: sealed, signed: true, note: "I have it, in good condition." },
     next: "Take it to the buyer",
@@ -126,7 +133,8 @@ async function* holderPays(w: World, holder: Place, box: Box, end: Step["end"], 
 }
 
 const honest: Story = {
-  id: "honest", who: "nobody", trick: "Everyone is honest", blurb: "See how fast the seller gets paid.",
+  id: "honest", who: "nobody", wide: true, trick: "Everyone is honest", blurb: "See how fast the seller gets paid.",
+  peek: { at: "buyer", inside: "phone", seal: "broken" },
   pace: { returnWindow: 20 },
   async *play(w) {
     yield* paid(w);
@@ -148,6 +156,7 @@ const honest: Story = {
 
 const sellerBrick: Story = {
   id: "seller-brick", who: "seller", trick: "Ships a brick", blurb: "The buyer opens the box at the door.",
+  peek: { at: "seller", inside: "brick", seal: "whole" },
   async *play(w) {
     yield* paid(w, "brick");
     yield* toCourier(w, "brick");
@@ -155,7 +164,7 @@ const sellerBrick: Story = {
     const o = await w.chain.order(w.terms);
     yield {
       title: "The buyer opens it at the door and finds a brick",
-      body: "The seal signed just before the box was opened, so it was still whole and nobody on the way could have swapped the item. The buyer and the courier both sign what they found. The contract gives the baton to whoever closed the box.",
+      body: "The buyer scanned the seal just before opening the box. It was still whole, so nobody on the way could have swapped the item. The buyer and the courier both sign what they found. The contract gives the baton to whoever closed the box.",
       box: { at: "buyer", inside: "brick", seal: "broken" }, baton: "seller", onChain: true, deadline: o.respondBy,
       screen: { who: "buyer", checks: opened("A brick", false), signed: false, note: "Wrong item. The courier signs that too." },
       next: "Wait for the deadline",
@@ -178,6 +187,7 @@ const sellerBrick: Story = {
 const sellerAlone: Story = {
   id: "seller-alone", who: "seller", trick: "Ships a brick, and nobody sees it opened",
   blurb: "No receipt can settle this one.",
+  peek: { at: "buyer", inside: "brick", seal: "whole" },
   async *play(w) {
     yield* paid(w, "brick");
     yield* toCourier(w, "brick");
@@ -216,17 +226,19 @@ const sellerAlone: Story = {
 const warehouseFake: Story = {
   id: "warehouse-fake", who: "warehouse", trick: "Sends a look-alike from another shelf",
   blurb: "Fakes get mixed into good stock.",
+  peek: { at: "warehouse", inside: "fake", seal: "wrong" },
   async *play(w) {
     yield* paid(w);
     yield* toWarehouse(w);
     const box: Box = { at: "warehouse", inside: "fake", seal: "wrong" };
+    await w.refuse("courier", "other");
     yield {
       title: "The courier's phone refuses the box",
-      body: "The warehouse picked a look-alike that came from another seller. The seal on it signs with a different key. The courier does not sign, so the warehouse is still responsible.",
+      body: "The warehouse picked a look-alike that came from another seller. Its seal has seeds too, but they fell another way, so they make another key. The courier does not sign, and the warehouse is still responsible.",
       box, baton: "warehouse", onChain: false,
       screen: {
         who: "courier", signed: false, note: "Not this parcel. Do not sign.",
-        checks: [{ label: "Seal", value: "Wrong key", ok: false }, { label: "Weight", value: "409 g", ok: true }],
+        checks: [{ label: "Seal", value: "Another one", ok: false }, { label: "Weight", value: "409 g", ok: true }],
       },
       next: "Let the delivery date pass",
     };
@@ -248,8 +260,45 @@ const warehouseFake: Story = {
   },
 };
 
+const warehouseCopy: Story = {
+  id: "warehouse-copy", who: "warehouse", trick: "Prints a copy of the seal", blurb: "The photo shows every seed in its place.",
+  peek: { at: "warehouse", inside: "brick", seal: "photo" },
+  async *play(w) {
+    yield* paid(w);
+    yield* toWarehouse(w);
+    const box: Box = { at: "warehouse", inside: "brick", seal: "photo" };
+    yield {
+      title: "The warehouse swaps the phone for a brick",
+      body: "Before opening the box they took a photo of the seal. Now they print it at the right size and stick it on. Every seed is in the right place, and even the weight is right.",
+      box, baton: "warehouse", onChain: false, next: "Give it to the courier",
+    };
+    await w.refuse("courier", "photo");
+    yield {
+      title: "The courier's phone sees that it is a photo",
+      body: "Real seeds stand up from the paper, so they shift against the printed square when the phone tilts. These do not. The courier does not sign, and the warehouse is still responsible.",
+      box, baton: "warehouse", onChain: false,
+      screen: {
+        who: "courier", signed: false, note: "Somebody copied the seal. Do not sign.",
+        checks: [{ label: "Seeds", value: "In the right place", ok: true }, { label: "Height", value: "Flat", ok: false }, { label: "Weight", value: `${PHONE_GRAMS} g`, ok: true }],
+      },
+      next: "Let the delivery date pass",
+    };
+    yield* whoHasIt(w, "warehouse", box, false);
+    yield* holderPays(
+      w, "warehouse", box,
+      {
+        responsible: "warehouse", summary: "You can photograph the seal, but you cannot copy it.",
+        today: "Fresh tape hides it. The buyer would find the brick, and everyone would blame the seller.",
+      },
+      "The warehouse pays the seller ₹20,000",
+      "The buyer is refunded from the contract. The seller is paid from the warehouse's bond. The courier only had to scan the seal.",
+    );
+  },
+};
+
 const warehouseReturn: Story = {
   id: "warehouse-return", who: "warehouse", trick: "Loses a return", blurb: "The buyer sends the phone back.",
+  peek: { at: "warehouse", inside: "nothing", seal: "broken" },
   async *play(w) {
     yield* paid(w);
     yield* toCourier(w);
@@ -265,7 +314,7 @@ const warehouseReturn: Story = {
     await w.hand("courier", "warehouse", { returning: true });
     yield {
       title: "The warehouse signs for the return",
-      body: "Seal and weight are right. The courier is clear, and the warehouse must get it back to the seller.",
+      body: "The new seal and the weight are right. The courier is clear, and the warehouse must get it back to the seller.",
       box: { at: "warehouse", inside: "phone", seal: "new" }, baton: "warehouse", onChain: false,
       screen: { who: "warehouse", checks: sealed, signed: true, note: "I have it, in good condition." },
       next: "The seller waits, and nothing comes",
@@ -289,17 +338,19 @@ const warehouseReturn: Story = {
 
 const courierSteals: Story = {
   id: "courier-steals", who: "courier", trick: "Swaps the phone on the way", blurb: "The box has been opened.",
+  peek: { at: "courier", inside: "brick", seal: "broken" },
   async *play(w) {
     yield* paid(w);
     yield* toCourier(w);
     const box: Box = { at: "courier", inside: "brick", seal: "broken" };
+    await w.refuse("buyer", "opened");
     yield {
       title: "The buyer's phone refuses the box",
-      body: "The courier opened the box, and that broke the seal. A broken seal cannot sign. The buyer does not sign either, so the courier is still responsible.",
+      body: "The courier opened the box and pressed the tape back on. Some of the seeds rolled, and the phone sees which ones. The buyer does not sign, so the courier is still responsible.",
       box, baton: "courier", onChain: false,
       screen: {
         who: "buyer", signed: false, note: "Do not accept this parcel.",
-        checks: [{ label: "Seal", value: "No answer", ok: false }, { label: "Weight", value: "431 g", ok: false }],
+        checks: [{ label: "Seal", value: "Seeds have moved", ok: false }, { label: "Weight", value: "431 g", ok: false }],
       },
       next: "Let the delivery date pass",
     };
@@ -321,8 +372,75 @@ const courierSteals: Story = {
   },
 };
 
+const courierCash: Story = {
+  id: "courier-cash", who: "courier", trick: "Keeps the buyer's cash", blurb: "The buyer pays at the door.",
+  peek: { at: "courier", inside: "phone", seal: "whole" }, pace: { returnWindow: 30 }, how: { cash: true },
+  async *play(w) {
+    yield* paid(w);
+    yield* toCourier(w);
+    await w.deliverAndPay(await w.hand("courier", "buyer", { contents: CONTENTS.match, cash: PRICE }));
+    yield {
+      title: "The courier takes ₹20,000 in cash and signs for it",
+      body: "One receipt covers the phone and the cash. In the same transaction, ₹20,000 leaves the courier's bond for the contract, and a funder pays the seller ₹19,600.",
+      box: { at: "buyer", inside: "phone", seal: "broken" }, baton: "buyer", onChain: true,
+      screen: {
+        who: "courier", signed: true, note: "I have the cash. Take it out of my bond.",
+        checks: [{ label: "Item", value: "The buyer says it is right", ok: true }, { label: "Cash", value: "₹20,000 counted", ok: true }],
+      },
+      next: "Keep the cash",
+    };
+    await w.wait((await w.chain.order(w.terms)).until, "The return window closes");
+    await w.finalize();
+    yield {
+      title: "The courier keeps the cash, and that is fine",
+      body: "The contract already has ₹20,000 of the courier's money, so the notes are theirs now. Nobody has to collect them, count them again or wait for them. The funder is paid back from the contract.",
+      box: { at: "buyer", inside: "phone", seal: "broken" }, baton: null, onChain: true,
+      end: {
+        responsible: null, summary: "You cannot run away with cash you have already paid for.",
+        today: "The courier company collects the cash, and the seller waits for it.",
+        real: {
+          text: "Shiprocket says that cash paid at the door can take up to 12 working days to reach the seller.",
+          source: "Shiprocket", url: "https://support.shiprocket.in/support/solutions/articles/43000538961",
+        },
+      },
+    };
+  },
+};
+
+const newcomer: Story = {
+  id: "courier-new", who: "courier", wide: true, trick: "Nobody knows the courier", blurb: "People who trust them put up the money. Then the parcel is gone.",
+  peek: { at: "courier", inside: "nothing", seal: "broken" }, how: { backed: true },
+  async *play(w) {
+    await w.vouch();
+    yield {
+      title: "Two people put money behind the courier",
+      body: "The courier has ₹2,500, and this parcel needs ₹20,000. Two people who trust them add ₹10,000 each. The courier pays them 12% a year for it, second by second. If a parcel is lost, the courier's own money goes first.",
+      box: { at: "seller", inside: "phone", seal: "whole" }, baton: null, onChain: true, next: "Take a job",
+    };
+    yield* paid(w);
+    yield* toCourier(w);
+    const box: Box = { at: "courier", inside: "nothing", seal: "broken" };
+    yield {
+      title: "The courier never arrives",
+      body: "Nobody answers the phone, and nobody knows where the courier lives. Nobody has to find out, because the money was locked before the box moved.",
+      box, baton: "courier", onChain: false, next: "Let the delivery date pass",
+    };
+    yield* whoHasIt(w, "courier", box, false);
+    yield* holderPays(
+      w, "courier", box,
+      {
+        responsible: "courier", summary: "The people who vouched for the courier paid, and not the seller.",
+        today: "Somebody without a deposit would not get the job, however honest they are.",
+      },
+      "The seller still gets ₹20,000",
+      "The courier's ₹2,500 goes first. The two backers lose ₹17,500 between them and share the ₹2,500 that is left. The case stays on the courier's public record.",
+    );
+  },
+};
+
 const courierCareless: Story = {
   id: "courier-careless", who: "courier", trick: "Signs for a return without looking", blurb: "The buyer hands back a brick.",
+  peek: { at: "courier", inside: "brick", seal: "new" },
   async *play(w) {
     yield* paid(w);
     yield* toCourier(w);
@@ -358,6 +476,7 @@ const courierCareless: Story = {
 
 const buyerBrick: Story = {
   id: "buyer-brick", who: "buyer", trick: "Returns a brick", blurb: "The courier opens the box and checks.",
+  peek: { at: "buyer", inside: "brick", seal: "broken" },
   pace: { returnWindow: 60 },
   async *play(w) {
     yield* paid(w);
@@ -391,6 +510,7 @@ const buyerBrick: Story = {
 
 const buyerDenies: Story = {
   id: "buyer-denies", who: "buyer", trick: "Says it never came", blurb: "The buyer signed for it, then denies it.",
+  peek: { at: "buyer", inside: "phone", seal: "whole" },
   pace: { returnWindow: 15, response: 300 },
   async *play(w) {
     yield* paid(w);
@@ -432,5 +552,6 @@ const buyerDenies: Story = {
 };
 
 export const stories: Story[] = [
-  honest, sellerBrick, sellerAlone, warehouseFake, warehouseReturn, courierSteals, courierCareless, buyerBrick, buyerDenies,
+  honest, newcomer, sellerBrick, sellerAlone, warehouseFake, warehouseCopy, warehouseReturn, courierSteals, courierCash,
+  courierCareless, buyerBrick, buyerDenies,
 ];

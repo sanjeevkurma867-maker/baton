@@ -163,6 +163,8 @@ export class Player {
     const x: Receipt = { ...offer, fromSig: await signHandover(net, me, offer.h) };
     // All three signatures are on this phone now, so nothing that follows can undo the handover.
     await room.say("receipt", x);
+    // A return may have begun a moment ago, and this phone looks at the contract only now and then.
+    if (room.due?.h.at !== x.h.at && !room.alone) await swallow(soon(room.refresh(false)));
     if (room.due?.h.at !== x.h.at) return;
     await room.record(x).catch((e) => { if (!(e instanceof NoRelay)) throw e; });
   }

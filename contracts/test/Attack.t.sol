@@ -50,7 +50,7 @@ contract AttackTest is Base {
         _rejects(t, _sign(h, seal, carriers[1], carriers[1]), _badSig("receiver"));
     }
 
-    /// A tag dies when the box is opened, so it must sign before anyone knows what is inside.
+    /// A seal dies when the box is opened, so it must sign before anyone knows what is inside.
     function test_one_tap_before_opening_serves_whatever_is_found() public {
         Terms memory t = _terms(1);
         _open(t);
@@ -59,7 +59,7 @@ contract AttackTest is Base {
         Handover memory h = _h(carriers[0].addr, buyer.addr, GRAMS, 0);
         bytes memory tap = _sig(seal, baton.tapDigest(h));
 
-        // The box is open now. The tag cannot sign again, and the two people write down what they saw.
+        // The box is open now. The seal cannot sign again, and the two people write down what they saw.
         h.contents = 2;
         h.evidence = keccak256("photos of a brick");
         bytes32 d = baton.handoverDigest(h);
@@ -95,7 +95,7 @@ contract AttackTest is Base {
         _rejectsDelivery(t, _sign(h, seal, carriers[1], buyer), _bad("signed in the future"));
     }
 
-    /// Same people, same tag, same price. A receipt still counts only for the order it names.
+    /// Same people, same seal, same price. A receipt still counts only for the order it names.
     function test_one_receipt_never_counts_for_two_orders() public {
         Terms memory a = _terms(1);
         _open(a);
@@ -538,13 +538,13 @@ contract AttackTest is Base {
         bytes[] memory calls = new bytes[](5);
         for (uint256 i; i < 5; ++i) {
             Terms memory t = _terms(1);
-            Vm.Wallet memory tag = vm.createWallet(string.concat("tag", vm.toString(i)));
-            t.seal = tag.addr;
+            Vm.Wallet memory box = vm.createWallet(string.concat("box", vm.toString(i)));
+            t.seal = box.addr;
             token.mint(buyer.addr, PRICE);
             _open(t);
             calls[i] = abi.encodeCall(
                 Baton.confirmDelivery,
-                (t, _sign(_h(seller.addr, buyer.addr, GRAMS, 0), tag, seller, buyer))
+                (t, _sign(_h(seller.addr, buyer.addr, GRAMS, 0), box, seller, buyer))
             );
         }
         baton.multicall(calls);

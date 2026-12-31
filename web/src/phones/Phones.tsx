@@ -6,7 +6,7 @@ import { CONTENTS, NO_HASH } from "../../../shared/protocol.ts";
 import { rooms } from "../api.ts";
 import { invitation, useOrigin } from "../carriers/use.ts";
 import { BatonArt, Tick } from "../marks.tsx";
-import { Moves, NAMES, Scene, Trail } from "../Play.tsx";
+import { Moves, NAMES, Scene, Trail } from "../scene.tsx";
 import type { Cover, Money, Place } from "../story/world.ts";
 import { tell } from "../words.ts";
 import { Code } from "./Code.tsx";

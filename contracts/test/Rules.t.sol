@@ -47,9 +47,9 @@ contract RulesTest is Base {
     }
 
     /// A receipt for this order that says the seal was whole and the item was wrong.
-    function _wrong(Vm.Wallet memory a, Vm.Wallet memory b, Vm.Wallet memory tag) internal returns (Signed memory) {
+    function _wrong(Vm.Wallet memory a, Vm.Wallet memory b, Vm.Wallet memory box) internal returns (Signed memory) {
         _skip(60);
-        return _sign(_h(a.addr, b.addr, GRAMS, 2), tag, a, b);
+        return _sign(_h(a.addr, b.addr, GRAMS, 2), box, a, b);
     }
 
     // ── Buying ──
@@ -755,7 +755,7 @@ contract RulesTest is Base {
             if (i == 9) x.cash = 9;
             d[i] = baton.handoverDigest(x);
             for (uint256 j; j < i; ++j) assertNotEq(d[i], d[j]);
-            // The tag signs before the box is open, so it knows nothing about weight or contents.
+            // The seal signs before the box is open, so it knows nothing about weight or contents.
             if (i > 0 && i < 5) assertNotEq(baton.tapDigest(x), baton.tapDigest(h));
         }
 

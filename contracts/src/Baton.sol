@@ -519,7 +519,7 @@ contract Baton is EIP712, ReentrancyGuardTransient, Multicall, Nonces {
         return _hashTypedDataV4(h.hash());
     }
 
-    /// @notice What the tag in the seal signs.
+    /// @notice What the seal signs.
     function tapDigest(Handover calldata h) external view returns (bytes32) {
         return _hashTypedDataV4(h.tap());
     }
@@ -662,14 +662,14 @@ contract Baton is EIP712, ReentrancyGuardTransient, Multicall, Nonces {
         _checkSignatures(x, seal);
     }
 
-    /// @dev The tag in the seal signs the moment, and the giver and the receiver sign the facts.
+    /// @dev The seal signs the moment, and the giver and the receiver sign the facts.
     function _checkSignatures(Receipt calldata x, address seal) private view {
         Handover calldata h = x.h;
         if (h.contents > Hashes.WRONG) revert BadReceipt("unknown contents value");
         if (h.at > block.timestamp) revert BadReceipt("signed in the future");
         // A signature that makes no sense gives address zero, which is never a seal.
-        (address tag,,) = ECDSA.tryRecover(_hashTypedDataV4(h.tap()), x.sealSig);
-        if (tag != seal) revert BadSignature("seal");
+        (address tapped,,) = ECDSA.tryRecover(_hashTypedDataV4(h.tap()), x.sealSig);
+        if (tapped != seal) revert BadSignature("seal");
         bytes32 digest = _hashTypedDataV4(h.hash());
         if (!_signedBy(h.from, digest, x.fromSig, h.at)) revert BadSignature("giver");
         if (!_signedBy(h.to, digest, x.toSig, h.at)) revert BadSignature("receiver");

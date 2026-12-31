@@ -1,19 +1,13 @@
-import { useEffect, useRef, useState } from "react";
-import { privateKeyToAccount } from "viem/accounts";
-import type { Gray } from "../../../shared/seal/find.ts";
-import { copy, cut, dice, disturb, draw, photograph, scatter, sweep, type Grain, type Label } from "../../../shared/seal/draw.ts";
+import { useEffect, useState } from "react";
+import type { Trick } from "../../../shared/seal/draw.ts";
 import type { Sealed } from "../../../shared/seal/seal.ts";
-import { Session, type Sight, type Want } from "../../../shared/seal/session.ts";
+import type { Sight } from "../../../shared/seal/session.ts";
 import measured from "../../../docs/seal.json";
 import { Tick } from "../marks.tsx";
 import { SealLabel } from "./Label.tsx";
-import { Finder, SealCamera, wordsFor } from "./SealCamera.tsx";
+import { Lens, LensView, useLens, wantOf, type Drawn as Seal } from "./lens.tsx";
+import { SealCamera, wordsFor } from "./SealCamera.tsx";
 
-// Every point of a drawn picture needs a few random numbers, so these are the quick kind. The key is not made from them.
-const roll = dice(crypto.getRandomValues(new Uint32Array(1))[0]);
-const SIZE = 560;
-
-type Trick = "whole" | "photo" | "opened" | "cut" | "other";
 const TRICKS: [Trick, string, string][] = [
   ["whole", "Nothing happens to it", "The next person checks the box."],
   ["photo", "Print a photo of the seal", "Open the box, and stick the photo on instead."],
@@ -21,11 +15,6 @@ const TRICKS: [Trick, string, string][] = [
   ["cut", "Cut along the opening", "Then join the two halves again."],
   ["other", "Make a new seal", "With the same kind of seeds and tape."],
 ];
-const play = (trick: Trick, seeds: Grain[]): Label =>
-  trick === "photo" ? copy(seeds) : trick === "opened" ? draw(disturb(roll, seeds, 0.15))
-    : trick === "cut" ? cut(draw(seeds), 0.4, 0.05) : draw(trick === "other" ? scatter(roll, "mustard") : seeds);
-
-const wantOf = ({ mark, key }: Sealed): Want => ({ mark, address: privateKeyToAccount(key).address });
 
 export function SealPage() {
   const [own, setOwn] = useState(false);
@@ -86,41 +75,25 @@ export function SealPage() {
 
 /** A seal drawn by the computer and photographed the way a phone would, with the real code reading it. */
 function Drawn() {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const [seal, setSeal] = useState<{ seeds: Grain[]; sealed: Sealed } | null>(null);
-  const [now, setNow] = useState<{ trick: Trick | null; sight: Sight | null }>({ trick: null, sight: null });
-  const run = useRef(0);
-
-  const scan = async (label: Label, want: Want[] | null, trick: Trick | null): Promise<Sight | null> => {
-    const mine = ++run.current;
-    const session = new Session(want);
-    setNow({ trick, sight: null });
-    for (const shot of sweep(roll, 0.15, 60)) {
-      const began = performance.now();
-      const img = photograph(label, { ...shot, width: SIZE, height: SIZE, all: true }, roll);
-      const sight = session.add(img);
-      if (mine !== run.current) return null;
-      show(canvas.current, img);
-      setNow({ trick, sight });
-      if (sight.step === "done" || sight.step === "stop") return sight;
-      // Slow enough to follow with the eye.
-      await new Promise((r) => setTimeout(r, Math.max(16, (want ? 170 : 100) - (performance.now() - began))));
-    }
-    return null;
-  };
+  const [lens] = useState(() => new Lens());
+  const [seal, setSeal] = useState<Seal | null>(null);
+  const [trick, setTrick] = useState<Trick | null>(null);
+  useLens(lens);
   const pack = async () => {
     setSeal(null);
-    const seeds = scatter(roll, "mustard");
-    const sight = await scan(draw(seeds), null, null);
-    if (sight?.sealed) setSeal({ seeds, sealed: sight.sealed });
-    else if (sight) void pack(); // too few seeds this time, so throw some new ones
+    setTrick(null);
+    setSeal(await lens.learn());
+  };
+  const check = (k: Trick) => {
+    setTrick(k);
+    void lens.read(seal!, k);
   };
   useEffect(() => {
     void pack();
-    return () => { run.current++; };
+    return () => lens.stop();
   }, []); // eslint-disable-line
 
-  const { trick, sight } = now;
+  const { sight } = lens;
   const ended = sight?.step === "done" || sight?.step === "stop";
   const [title, body] = !seal || !trick
     ? seal ? ["The seal is ready", `Its key belongs to ${wantOf(seal.sealed).address.slice(0, 10)}…, and that is now in the order.`]
@@ -129,7 +102,7 @@ function Drawn() {
       : sight.step === "done" ? ["The seal is whole", `Every seed is in place, and they stand ${sight.mm!.toFixed(1)} mm above the paper.`] : wordsFor(sight.why!, false);
   return (
     <div className="drawn">
-      <Finder sight={sight} size={SIZE}><canvas ref={canvas} width={SIZE} height={SIZE} role="img" aria-label="A drawn seal under a phone camera" /></Finder>
+      <LensView lens={lens} />
       <div className="label">
         <h2 aria-live="polite" className={ended && sight?.step === "stop" ? "oops" : undefined}>{title}</h2>
         <p>{body}</p>
@@ -140,7 +113,7 @@ function Drawn() {
             <ul className="tricks">
               {TRICKS.map(([k, name, how]) => (
                 <li key={k}>
-                  <button aria-pressed={trick === k} disabled={!!trick && !ended} onClick={() => scan(play(k, seal.seeds), [wantOf(seal.sealed)], k)}><b>{name}</b><span>{how}</span></button>
+                  <button aria-pressed={trick === k} disabled={!!trick && !ended} onClick={() => check(k)}><b>{name}</b><span>{how}</span></button>
                 </li>
               ))}
             </ul>
@@ -162,20 +135,6 @@ const Results = ({ sight }: { sight: Sight }) => {
     </ul>
   );
 };
-
-function show(canvas: HTMLCanvasElement | null, { data, width, height }: Gray) {
-  const on = canvas?.getContext("2d");
-  if (!on) return;
-  const img = on.createImageData(width, height);
-  for (let i = 0; i < data.length; i++) {
-    // Paper and tape are never quite grey.
-    img.data[4 * i] = Math.min(255, data[i] * 1.04 + 4);
-    img.data[4 * i + 1] = data[i] * 0.99 + 2;
-    img.data[4 * i + 2] = data[i] * 0.92;
-    img.data[4 * i + 3] = 255;
-  }
-  on.putImageData(img, 0, 0);
-}
 
 /** The same thing with a real label in front of a real camera. */
 function Own({ back }: { back: () => void }) {

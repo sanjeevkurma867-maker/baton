@@ -43,6 +43,26 @@ test("a box travels out and back between real devices", async () => {
   assert.equal(await env.chain.balance(t.courier.me.address), rupees(50_000), "a bond goes back to its owner with one signature");
 });
 
+test("the giver tells the contract at once, even when the return began a moment ago", async () => {
+  const t = await table();
+  await t.start();
+  await t.hand("seller", "warehouse", t.seal);
+  await t.hand("warehouse", "courier", t.seal);
+  await t.hand("courier", "buyer", t.seal, CONTENTS.match);
+  await t.buyer.askReturn();
+  await t.sync();
+  await t.hand("buyer", "courier", t.backSeal, CONTENTS.match);
+  await t.hand("courier", "warehouse", t.backSeal);
+  // The warehouse's phone last looked at the contract before all that.
+  const { room } = t.warehouse;
+  await t.seller.receive(await t.seller.look(t.backSeal), 412, CONTENTS.match);
+  await t.sync();
+  room.onchain = { ...room.onchain!, state: "Delivered" };
+  assert.equal(room.due, null);
+  await t.warehouse.give();
+  assert.equal((await env.chain.order(room.terms!)).state, "Closed");
+});
+
 test("a phone refuses a torn or copied seal, and the courier ends up paying", async () => {
   const t = await table();
   await t.start();
