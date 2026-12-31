@@ -96,13 +96,19 @@ export class Camera {
     const { file, seconds } = this.voice(line);
     await this.page.run(`film.say(${js(lines[line])})`);
     const from = Date.now();
+    const cut = this.gone();
+    // What is cut out in the meantime does not count, because the voice goes on without it.
+    const until = (ms: number) => pause(Math.max(0, from + ms + (this.gone() - cut) * 1000 - Date.now()));
     this.sounds.push({ at: from / 1000, file });
     for (const [at, act] of meanwhile) {
-      await pause(Math.max(0, from + at * seconds * 1000 - Date.now()));
+      await until(at * seconds * 1000);
       await act();
     }
-    await pause(Math.max(0, from + seconds * 1000 + after - Date.now()));
+    await until(seconds * 1000 + after);
   }
+
+  /** How many seconds have been cut out so far, or before a moment. */
+  private gone = (before = Infinity) => this.cuts.reduce((sum, c) => sum + Math.max(0, Math.min(before, c.to) - c.from), 0);
 
   /** Leaves out whatever happens in here, except for the very end of it. */
   async cut(wait: () => Promise<unknown>) {
@@ -208,7 +214,7 @@ export class Camera {
     const errors = [this.page, ...this.screens.map((s) => s.page)].flatMap((p) => p.errors);
     if (errors.length) throw new Error(errors.join("\n"));
     this.chrome.stop();
-    const film = (t: number) => t - this.from - this.cuts.reduce((sum, c) => sum + Math.max(0, Math.min(t, c.to) - c.from), 0);
+    const film = (t: number) => t - this.from - this.gone(t);
     return {
       pictures: this.pictures.map(({ at, file }) => ({ at: Math.max(0, film(at)), file })),
       sounds: this.sounds.map(({ at, file }) => ({ at: film(at), file })),

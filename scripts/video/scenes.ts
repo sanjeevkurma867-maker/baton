@@ -156,27 +156,65 @@ const swap: Scene = async (cam, { url, live, skip }) => {
   await pause(600);
 };
 
+const back: Scene = async (cam, { url, live, skip }) => {
+  await cam.open(url);
+  // The way to the buyer looks the same as in the part before this one, so it is not in the film.
+  for (const [press, see] of [
+    ["Loses a return", "The buyer pays ₹20,000"], ["Send it to the warehouse", "The warehouse signs for the box"],
+    ["Give it to the courier", "The courier signs for the box"], ["Take it to the buyer", "The buyer opens it at the door and signs"],
+  ]) {
+    await cam.page.press(press);
+    await cam.see(see, 90);
+  }
+  await cam.scroll(".crumb", 0);
+  await cam.roll();
+  await cam.say("6.1", [[0.4, () => cam.press("Return the phone")]]);
+  await cam.see("The buyer is refunded at the door", 60);
+  await cam.say("6.2", [[0.1, () => cam.ring(".moves")]]);
+  await cam.ring();
+  await cam.say("6.3", [[0, () => cam.press("Take it to the warehouse")], [0.42, async () => {
+    await cam.see("The warehouse signs for the return", 40);
+    await cam.press("The seller waits, and nothing comes");
+    await cam.cut(async () => {
+      await skip(61);
+      await cam.see("The contract asks who has it", 150);
+      await cam.scroll(".crumb", 0);
+    });
+    await cam.ring(".seen li:last-child");
+  }]]);
+  await cam.ring();
+  await cam.press("Wait for the deadline", live ? 40 : 10);
+  await cam.cut(async () => {
+    await skip(31);
+    await cam.see("The warehouse pays the seller ₹20,000", 90);
+    await cam.scroll(".crumb", 0);
+  });
+  await cam.say("6.4", [[0.1, () => cam.ring(".moves")]]);
+  await cam.ring();
+  await pause(600);
+};
+
 const parts: Scene = async (cam, { url }) => {
   await cam.open(`${url}/#/how`);
   await cam.see("How the parts fit together");
   await cam.scroll(".parts", 0);
   await cam.roll();
-  await cam.say("6.1", [[0.2, () => cam.ring(".hands, .free")]]);
-  await cam.say("6.2", [[0, () => cam.ring(".way.relay p")]]);
-  await cam.say("6.3", [[0, () => cam.ring(".onchain")]]);
+  await cam.say("7.1", [[0.2, () => cam.ring(".hands, .free")]]);
+  await cam.say("7.2", [[0, () => cam.ring(".way.relay p")]]);
+  await cam.say("7.3", [[0, () => cam.ring(".onchain")]]);
   await cam.ring();
   await cam.code("contracts/src/Baton.sol", "_checkSignatures");
-  await cam.say("6.4", [[0.12, () => cam.light(6, 7)], [0.35, () => cam.light(8, 10)], [0.72, () => cam.light(6, 10)]], 700);
+  await cam.say("7.4", [[0.12, () => cam.light(6, 7)], [0.35, () => cam.light(8, 10)], [0.72, () => cam.light(6, 10)]], 700);
   await cam.closeCode();
-  await cam.say("6.5", [[0, () => cam.press("Our relay")]]);
-  await cam.say("6.6", [[0.1, () => cam.press("The contract")]]);
+  await cam.say("7.5", [[0, () => cam.press("Our relay")]]);
+  await cam.say("7.6", [[0.1, () => cam.press("The contract")]]);
   await cam.scroll(".facts", 0);
-  await cam.say("6.7", [[0, () => cam.ring(".facts .sum")]]);
+  await cam.say("7.7", [[0, () => cam.ring(".facts .sum")]]);
   await cam.ring();
   await cam.scroll(".everybody", 0);
-  await cam.say("6.8");
-  await cam.say("6.9", [[0, () => cam.ring(".everybody > div:first-child > p:nth-of-type(1)")]]);
-  await cam.say("6.10", [[0, () => cam.ring(".everybody > div:first-child > p:nth-of-type(3)")]]);
+  await cam.say("7.8");
+  await cam.say("7.9", [[0, () => cam.ring(".everybody > div:first-child > p:nth-of-type(1)")]]);
+  await cam.say("7.10", [[0, () => cam.ring(".everybody > div:first-child > p:nth-of-type(3)")]]);
   await cam.ring();
 };
 
@@ -185,11 +223,11 @@ const limits: Scene = async (cam, { url, links }) => {
   await cam.see("What Baton cannot do");
   await cam.scroll(".limits", 0);
   await cam.roll();
-  await cam.say("7.1", [[0.15, () => cam.ring(".limits li:nth-child(1)")], [0.62, () => cam.ring(".limits li:nth-child(3)")]]);
+  await cam.say("8.1", [[0.15, () => cam.ring(".limits li:nth-child(1)")], [0.62, () => cam.ring(".limits li:nth-child(3)")]]);
   await cam.ring();
   await cam.card("You are responsible for a parcel until the next person signs for it.", links);
-  await cam.say("7.2");
+  await cam.say("8.2");
   await pause(2500);
 };
 
-export const scenes: Record<number, Scene> = { 1: problem, 2: seal, 3: rule, 4: door, 5: swap, 6: parts, 7: limits };
+export const scenes: Record<number, Scene> = { 1: problem, 2: seal, 3: rule, 4: door, 5: swap, 6: back, 7: parts, 8: limits };

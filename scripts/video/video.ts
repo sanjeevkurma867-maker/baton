@@ -3,6 +3,8 @@
 //   npm run video                    on a private chain on this computer
 //   npm run video -- https://…       on the live site
 //   npm run video -- 5 6             only parts 5 and 6, and the rest as it was
+//   npm run video -- without 6       leaves part 6 out, if the video gets too long
+//   npm run video -- join            films nothing, and only joins what is there
 //
 // Your own films go into video/own. 2.mov takes the place of part 2, and 3+.mov comes after part 3.
 import { execFileSync } from "node:child_process";
@@ -24,23 +26,25 @@ const made = Promise.all(["movie", "join"].map(async (name) => {
 }));
 const args = process.argv.slice(2);
 const live = args.find((a) => a.startsWith("http"))?.replace(/\/+$/, "");
-const chosen = args.map(Number).filter((n) => scenes[n]);
-const every = Object.keys(scenes).map(Number);
+const numbers = (from: string[]) => from.map(Number).filter((n) => scenes[n]);
+const end = args.includes("without") ? args.indexOf("without") : args.length;
+const [chosen, out] = [numbers(args.slice(0, end)), numbers(args.slice(end))];
+const every = Object.keys(scenes).map(Number).filter((n) => !out.includes(n));
 process.setMaxListeners(0); // every browser wants to know when this ends
 
 mkdirSync(`${OUT}/own`, { recursive: true });
 const own = (name: string) => readdirSync(`${OUT}/own`).filter((f) => f.replace(/\.\w+$/, "") === name).map((f) => `${OUT}/own/${f}`)[0];
-const parts = chosen.length ? chosen : every.filter((n) => !own(String(n)));
+const parts = args.includes("join") ? [] : chosen.length ? chosen : every.filter((n) => !own(String(n)));
 
 const needed = all.filter((l) => parts.includes(partOf(l)));
 const sounds = new Map(await Promise.all(needed.map(async (l) => [l, await speak(l)] as const)));
 const mine = [...sounds.values()].filter((s) => s.own).length;
-console.log(mine === needed.length ? "Every sentence is in your own voice." : `${mine} of ${needed.length} sentences are in your own voice. A computer says the others.`);
+if (parts.length) console.log(mine === needed.length ? "Every sentence is in your own voice." : `${mine} of ${needed.length} sentences are in your own voice. A computer says the others.`);
 
-const env = live ? null : await setup(8797, { pages: true });
+const env = live || !parts.length ? null : await setup(8797, { pages: true });
 const net = live && await (await fetch(`${live}/api/config`)).json() as { name: string; baton: string };
 const set: Set = {
-  url: live ?? env!.url, live: !!live,
+  url: live ?? env?.url ?? "", live: !!live,
   skip: async (s) => { if (env) await env.chain.until((await env.chain.now()) + s); },
   links: [
     ...(net ? [new URL(live!).host, `${net.name}: ${net.baton}`] : []),
@@ -80,6 +84,7 @@ const queue = [...parts].sort((a, b) => long(b) - long(a));
 await Promise.all([0, 1, 2].map(async () => { for (let n; (n = queue.shift()); ) await make(n); }));
 env?.stop();
 
+await made;
 const films = every.flatMap((n) => [own(String(n)) ?? `${OUT}/${n}.mp4`, own(`${n}+`)]).filter((f): f is string => !!f);
 if (!process.exitCode && films.every((f) => existsSync(f))) {
   const seconds = Number((await run(`${CACHE}/join`, [`${OUT}/baton.mp4`, ...films])).stdout);

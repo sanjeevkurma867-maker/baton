@@ -27,19 +27,24 @@ export const lines = {
   "5.6": "Can the courier escape? Forge the buyer's signature: refused. Take the bond and run: refused.",
   "5.7": "Time is up. The buyer is refunded, and the seller is paid from the courier's bond. No support team decided this.",
 
-  "6.1": "This is the architecture. People sign receipts for each other on their phones, so a normal handover needs no transaction.",
-  "6.2": "Our relay pays the gas, so nobody needs a wallet.",
-  "6.3": "The contract is written in Solidity. It holds the money, checks every receipt and decides who pays.",
-  "6.4": "This is its heart. The seal signs that it was there. The giver and the receiver sign what they saw. If one of the three is missing, the receipt is worth nothing.",
-  "6.5": "What if our server disappears? Then any wallet can send the same receipts.",
-  "6.6": "What if we want to change a result? We cannot. The contract has no owner, no pause button and no upgrade.",
-  "6.7": "An honest order takes three transactions. On Base that is about 30 paise.",
-  "6.8": "A computer played against this contract, like a chess program. One person is honest, and everybody else works together against them.",
-  "6.9": "It tried 4.4 million moves. The honest person never lost the item or its price.",
-  "6.10": "It also found a real hole in our own design. We closed it, and you can play it on the site.",
+  "6.1": "Returns work the same way, only backwards. The courier checks the phone at the door, seals the box again and signs.",
+  "6.2": "That signature refunds the buyer at once. Nobody waits for a warehouse to agree.",
+  "6.3": "Then the warehouse signs for the return, and loses it. The contract asks for the next receipt, and the warehouse has none.",
+  "6.4": "So the warehouse pays the seller. This time it does not judge itself.",
 
-  "7.1": "Baton cannot look inside a box. If you open it alone, three reviewers have to decide. And somebody has to lock real money. We say that openly.",
-  "7.2": "But the company that loses your parcel does not get to judge it any more. That is Baton.",
+  "7.1": "This is the architecture. People sign receipts for each other on their phones, so a normal handover needs no transaction.",
+  "7.2": "Our relay pays the gas, so nobody needs a wallet.",
+  "7.3": "The contract is written in Solidity. It holds the money, checks every receipt and decides who pays.",
+  "7.4": "This is its heart. The seal signs that it was there. The giver and the receiver sign what they saw. If one of the three is missing, the receipt is worth nothing.",
+  "7.5": "What if our server disappears? Then any wallet can send the same receipts.",
+  "7.6": "What if we want to change a result? We cannot. The contract has no owner, no pause button and no upgrade.",
+  "7.7": "An honest order takes three transactions. On Base that is about 30 paise.",
+  "7.8": "A computer played against this contract, like a chess program. One person is honest, and everybody else works together against them.",
+  "7.9": "It tried 4.4 million moves. The honest person never lost the item or its price.",
+  "7.10": "It also found a real hole in our own design. We closed it, and you can play it on the site.",
+
+  "8.1": "Baton cannot look inside a box. If you open it alone, three reviewers have to decide. And somebody has to lock real money. We say that openly.",
+  "8.2": "But the company that loses your parcel does not get to judge it any more. That is Baton.",
 } as const;
 
 export type Line = keyof typeof lines;
