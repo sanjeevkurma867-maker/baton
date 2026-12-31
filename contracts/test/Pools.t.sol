@@ -330,6 +330,21 @@ contract PoolsTest is PoolBase {
         baton.confirmDelivery(t, _toBuyer()); // it was covered all along
     }
 
+    function test_a_backer_can_leave_when_the_money_is_off_the_road() public {
+        _stake(PRICE);
+        _back(asha, 4 * PRICE);
+        _back(ben, PRICE);
+        _loses(PRICE);
+        pool.tidy();
+        assertEq(_bondOf(address(pool)), 0);
+        assertEq(token.balanceOf(address(pool)), 5 * PRICE);
+        _leave(ben);
+        _skip(NOTICE);
+        pool.takeOut(ben.addr);
+        assertEq(_has(ben), PRICE, "the rider's own part paid for the parcel");
+        assertEq(pool.valueOf(asha.addr), 4 * PRICE);
+    }
+
     function test_only_the_rider_signs_for_the_pool() public {
         bytes32 d = keccak256("a receipt");
         assertEq(pool.isValidSignature(d, _byPool(d)), bytes4(0x1626ba7e));
@@ -394,6 +409,9 @@ contract PoolsTest is PoolBase {
         assertEq(who.length, 5);
         assertEq(who[1], carriers[1].addr);
         assertEq(records[1].bond, BOND);
+        pool.tidy();
+        (,, total) = baton.parties(0, 0);
+        assertEq(total, 5, "nobody has put anything into this pool");
 
         _stake(PRICE);
         _stake(PRICE);
@@ -411,6 +429,7 @@ contract PoolsTest is PoolBase {
         _bond(carriers[1], 1);
         (who, records, total) = baton.parties(1, 1);
         assertEq(total, 6);
+        assertEq(who.length, 1, "no more than were asked for");
         assertEq(who[0], carriers[1].addr);
         assertEq(records[0].carried, 1);
 

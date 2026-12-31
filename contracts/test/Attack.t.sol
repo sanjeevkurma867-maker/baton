@@ -229,6 +229,16 @@ contract AttackTest is Base {
         assertEq(_bondOf(carriers[1].addr), BOND - FEE);
     }
 
+    /// The courier was asked where the parcel was, and then the buyer took it, sealed and in order.
+    function test_reviewers_cannot_name_a_courier_who_delivered() public {
+        Terms memory t = _stuckAtCourier();
+        baton.confirmDelivery(t, _hand(carriers[1], buyer));
+        _claim(t);
+        assertEq(baton.getOrder(current).holder, seller.addr, "whoever packed it has to answer");
+        vm.expectRevert(Baton.NotAllowed.selector);
+        this.voteFor(t, 0, carriers[1].addr);
+    }
+
     /// The reviewers can name a carrier only for what it holds or for what it signed, and only until the buyer
     /// has signed for the right item after all.
     function test_reviewers_cannot_name_a_carrier_who_said_nothing() public {

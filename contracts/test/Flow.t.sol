@@ -208,6 +208,19 @@ contract FlowTest is Base {
         assertEq(_has(judges[1]), 0);
     }
 
+    function test_panel_backs_a_buyer_after_the_seller_was_paid_early() public {
+        Terms memory t = _delivered();
+        uint256 had = _has(funder);
+        _advance(t);
+        _claim(t);
+        _vote(t, 0, seller.addr);
+        _vote(t, 1, seller.addr);
+        assertEq(_has(buyer), PRICE + FEE, "price and fee back");
+        assertEq(_has(funder), had, "and so has whoever paid the seller early");
+        assertEq(_bondOf(seller.addr), BOND - FEE - baton.advanceAmount(t));
+        _withdraw(seller, _bondOf(seller.addr)); // nothing is outstanding, so the rest can leave
+    }
+
     function test_panel_rejects_a_false_claim_and_the_seller_is_paid() public {
         Terms memory t = _delivered();
         _claim(t);

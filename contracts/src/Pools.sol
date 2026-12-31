@@ -133,7 +133,6 @@ contract Pool is ERC20, EIP712, Nonces, ReentrancyGuardTransient, IERC1271 {
         if (at == 0 || block.timestamp < at) revert TooEarly();
         if (block.timestamp > at + notice) revert TooLate();
         delete leavingAt[who];
-        _addRent();
         uint256 shares = balanceOf(who);
         uint256 amount = Math.mulDiv(theirs(), shares, totalSupply());
         _owed -= Math.mulDiv(_owed, shares, totalSupply());

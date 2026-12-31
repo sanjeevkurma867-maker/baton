@@ -6,8 +6,8 @@ import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {WebAuthn} from "@openzeppelin/contracts/utils/cryptography/WebAuthn.sol";
 
 /// @title PasskeyWallet
-/// @notice An account controlled by a fingerprint, a face or a screen lock. The key is made inside the
-/// phone's security chip and never leaves it, so there is no secret phrase to lose or to steal.
+/// @notice An account controlled by a fingerprint, a face or a screen lock. The phone makes
+/// the key and keeps it, so there is no secret phrase to lose or to steal.
 ///
 /// It does one thing: it says whether a signature is good. It cannot call anything, so nothing can
 /// be done through it by mistake. Money leaves it only when the token itself asks whether a payment

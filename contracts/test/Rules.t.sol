@@ -467,6 +467,13 @@ contract RulesTest is Base {
         _skip(t.returnWindow + 1);
         vm.expectRevert(tooLate);
         this.claimIt(t);
+
+        // The payment says which claim it is for.
+        t = _delivered();
+        bytes memory p = _pay(buyer, FEE, baton.claimNonce(current, "a brick"));
+        vm.expectRevert("bad payment signature");
+        baton.claimToPanel(t, "a stone", NEVER, p);
+        baton.claimToPanel(t, "a brick", NEVER, p);
     }
 
     function test_a_carrier_asking_the_panel() public {
