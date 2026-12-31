@@ -302,6 +302,7 @@ export const hi: Record<Sentence, string> = {
   "Keep tilting. The phone checks that it can read the seal again.": "झुकाते रहें। फ़ोन देख रहा है कि वह सील को दोबारा पढ़ सकता है या नहीं।",
   "Every seed is where it should be.": "हर दाना अपनी जगह पर है।",
   "The camera is not available. Allow it in your browser settings and try again.": "कैमरा उपलब्ध नहीं है। ब्राउज़र सेटिंग में इजाज़त देकर फिर से कोशिश करें।",
+  "The camera did not start. Close other apps that use it, and try again.": "कैमरा चालू नहीं हुआ। कैमरा इस्तेमाल कर रहे दूसरे ऐप बंद करके फिर से कोशिश करें।",
   "The film is too short or not sharp, or the seal is not all in it. Film it for about five seconds, from about 20 cm away.": "वीडियो बहुत छोटा है, या साफ़ नहीं है, या उसमें पूरी सील नहीं दिखती। क़रीब 20 सेमी दूर से पाँच सेकंड का वीडियो बनाएँ।",
   "Look again": "फिर से देखें",
   "Film the seal for about five seconds, from about 20 cm away, and tilt the phone slowly from side to side while you do.": "क़रीब 20 सेमी दूर से पाँच सेकंड तक सील का वीडियो बनाएँ, और साथ में फ़ोन को धीरे-धीरे दाएँ-बाएँ झुकाएँ।",

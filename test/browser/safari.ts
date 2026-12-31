@@ -15,6 +15,7 @@ const LISTEN = `{
   addEventListener("error", (e) => tell(e.error ?? e.message));
   addEventListener("unhandledrejection", (e) => tell(e.reason));
   if (!navigator.mediaDevices) Object.defineProperty(navigator, "mediaDevices", { value: {} });
+  window.held = navigator.mediaDevices; // or Safari may drop it, and with it the pretend camera
 }`;
 
 /** A camera that plays the pictures a test puts into it, again and again. */

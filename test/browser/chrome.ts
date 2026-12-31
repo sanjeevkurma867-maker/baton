@@ -33,6 +33,8 @@ export class Chrome implements Browser {
   private count = 0;
   private readonly waiting = new Map<number, (r: Reply) => void>();
   readonly heard: Reply[] = [];
+  /** What happens with everything it says without being asked. */
+  hear = (m: Reply) => { this.heard.push(m); };
 
   constructor(film?: string) {
     this.home = mkdtempSync(join(tmpdir(), "baton-chrome-"));
@@ -58,7 +60,7 @@ export class Chrome implements Browser {
     await new Promise((ok, no) => { this.socket.onopen = ok; this.socket.onerror = no; });
     this.socket.onmessage = ({ data }) => {
       const m = JSON.parse(String(data)) as Reply;
-      if (m.id === undefined) return void this.heard.push(m);
+      if (m.id === undefined) return this.hear(m);
       this.waiting.get(m.id)?.(m);
       this.waiting.delete(m.id);
     };
@@ -109,7 +111,7 @@ export class Chrome implements Browser {
 
 export class Page {
   private readonly browser: Browser;
-  private readonly session: string;
+  readonly session: string;
   readonly device: string;
   constructor(browser: Browser, session: string, device: string) {
     this.browser = browser;

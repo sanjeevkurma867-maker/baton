@@ -49,7 +49,9 @@
     "every": "node scripts/every.ts",
     "seal": "node scripts/seal.ts",
     "light": "mkdir -p node_modules/.cache && swiftc -O scripts/light/rays.swift -o node_modules/.cache/rays && node scripts/light/light.ts",
-    "film": "mkdir -p node_modules/.cache && swiftc -O scripts/film/film.swift -o node_modules/.cache/film && node scripts/film/film.ts"
+    "film": "mkdir -p node_modules/.cache && swiftc -O scripts/film/film.swift -o node_modules/.cache/film && node scripts/film/film.ts",
+    "video": "node scripts/video/video.ts",
+    "voice": "node scripts/video/record.ts"
   },
   "engines": {
     "node": ">=24"

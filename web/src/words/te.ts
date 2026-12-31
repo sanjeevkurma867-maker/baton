@@ -301,6 +301,7 @@ export const te = {
   "Keep tilting. The phone checks that it can read the seal again.": "ఇంకా వంచుతూ ఉండండి. సీల్‌ను మళ్లీ చదవగలదో లేదో ఫోన్ చూసుకుంటోంది.",
   "Every seed is where it should be.": "ప్రతి గింజా ఉండాల్సిన చోటే ఉంది.",
   "The camera is not available. Allow it in your browser settings and try again.": "కెమెరా అందుబాటులో లేదు. బ్రౌజర్ సెట్టింగ్స్‌లో అనుమతించి మళ్లీ ప్రయత్నించండి.",
+  "The camera did not start. Close other apps that use it, and try again.": "కెమెరా మొదలు కాలేదు. కెమెరా వాడుతున్న ఇతర యాప్‌లను మూసి మళ్లీ ప్రయత్నించండి.",
   "The film is too short or not sharp, or the seal is not all in it. Film it for about five seconds, from about 20 cm away.": "వీడియో చాలా చిన్నది, లేదా స్పష్టంగా లేదు, లేదా సీల్ పూర్తిగా కనిపించలేదు. దాదాపు 20 సెం.మీ. దూరం నుంచి ఐదు సెకన్ల పాటు వీడియో తీయండి.",
   "Look again": "మళ్లీ చూడండి",
   "Film the seal for about five seconds, from about 20 cm away, and tilt the phone slowly from side to side while you do.": "దాదాపు 20 సెం.మీ. దూరం నుంచి ఐదు సెకన్ల పాటు సీల్‌ను వీడియో తీయండి. తీస్తూ ఫోన్‌ను మెల్లగా అటూ ఇటూ వంచండి.",

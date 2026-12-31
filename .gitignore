@@ -4,6 +4,7 @@ contracts/cache/
 cache/
 broadcast/
 web/dist/
+/video/
 deployments/local.json
 .env
 .env.*

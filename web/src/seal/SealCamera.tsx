@@ -94,7 +94,7 @@ export function SealCamera({ want, done, refuse, cancel }: {
       camera = c;
       if (gone) return c.stop();
       setLamp(() => c.light ?? null);
-    }, () => setFailed("The camera is not available. Allow it in your browser settings and try again." satisfies Sentence));
+    }, (e: Error) => { if (!gone) setFailed(e.message); });
     return () => {
       gone = true;
       camera?.stop();

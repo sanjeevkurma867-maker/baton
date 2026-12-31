@@ -8,7 +8,7 @@ import { readCase } from "../web/src/verdict.ts";
 import { tell } from "../web/src/words.ts";
 import { begin, env, PHOTO, table, thousands, type Table } from "./table.ts";
 
-before(() => begin(8695));
+before(() => begin(8657));
 after(() => env.stop());
 
 const says = (p: Player) => {

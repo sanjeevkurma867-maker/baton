@@ -272,6 +272,8 @@ That compiles the contracts, builds the site, starts a private chain and opens e
 | `npm run seal` | Measures how often the seal is recognised, and how often it is fooled |
 | `npm run light` | Measures the same in six kinds of light. Two minutes, and needs a Mac |
 | `npm run film -- a.mov b.mov` | Learns a real seal from the first film and checks it in the others. Needs a Mac |
+| `npm run video` | Films the site with real clicks and transactions, says what happens, and makes the video. Needs a Mac |
+| `npm run voice` | Records those sentences in your own voice, for the video |
 | `npm run keys` | Makes a test account in `.env` and shows where to send test ETH |
 | `npm run deploy -- base-sepolia` | Puts the contracts on Base Sepolia and fills in the table in this file |
 | `npm run verify -- base-sepolia` | Publishes the source code for the block explorers |

@@ -24,8 +24,18 @@ after(() => {
   rmSync(home, { recursive: true, force: true });
 });
 
+/** Another app still has the camera when the page asks for it. */
+const BUSY = `{
+  const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  let asked = 0;
+  navigator.mediaDevices.getUserMedia = async (what) => {
+    if (++asked === 1) throw new DOMException("Could not start video source", "NotReadableError");
+    return open(what);
+  };
+}`;
+
 test("the camera learns a seal and knows it again", { skip, timeout: 150_000 }, async () => {
-  const page = await chrome.device(`${env.url}/#/seal`);
+  const page = await chrome.device(`${env.url}/#/seal`, { script: BUSY });
   await page.press("Use my camera");
   await page.see("It knows your seal", 30);
   await page.press("Check a seal");

@@ -23,13 +23,34 @@ function grab(on: CanvasRenderingContext2D, from: CanvasImageSource, width: numb
 
 export type Watching = { stop(): void; pause(): void; light?: (on: boolean) => void };
 
+/** Starts the rear camera. Right after another app has used it, a phone may refuse once, so this asks again. */
+async function start(video: HTMLVideoElement): Promise<MediaStream> {
+  for (let tries = 1; ; tries++) {
+    let stream: MediaStream | undefined;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      });
+      video.srcObject = stream;
+      await video.play();
+      return stream;
+    } catch (e) {
+      stream?.getTracks().forEach((t) => t.stop());
+      if (["NotAllowedError", "NotFoundError"].includes((e as Error).name)) {
+        throw oops("The camera is not available. Allow it in your browser settings and try again.");
+      }
+      if (tries === 3 || !video.isConnected) {
+        console.warn(e);
+        throw oops("The camera did not start. Close other apps that use it, and try again.");
+      }
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  }
+}
+
 /** Shows the rear camera and hands over one picture after another. */
 export async function watch(video: HTMLVideoElement, see: (img: Gray) => void): Promise<Watching> {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-  });
-  video.srcObject = stream;
-  await video.play();
+  const stream = await start(video);
   const on = board();
   let going = true;
   const next = () => {
