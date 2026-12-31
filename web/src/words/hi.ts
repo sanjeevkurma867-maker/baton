@@ -461,6 +461,7 @@ export const hi: Record<Sentence, string> = {
   "Look it up": "खोजें",
   "Become a courier": "कूरियर बनें",
   "Nobody has put up a bond yet.": "अभी किसी ने डिपॉज़िट नहीं रखा है।",
+  "The warehouse and the courier of each story appear here.": "हर कहानी के वेयरहाउस और कूरियर यहाँ दिखेंगे।",
   "Carrier or seller": "कैरियर या सेलर",
   "These are the newest {n} of {all}.": "कुल {all} में से ये सबसे नए {n} हैं।",
   "Carry parcels without the money for a bond": "डिपॉज़िट के पैसे न हों, तब भी पार्सल पहुँचाएँ",

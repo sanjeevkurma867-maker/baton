@@ -3,6 +3,8 @@
 .top > div { display: flex; align-items: center; gap: 28px; width: min(1280px, 100%); min-height: var(--top); margin-inline: auto; padding-inline: 24px; }
 .top :focus-visible { outline-color: var(--mustard); }
 main:focus { outline: none; }
+/* A new page fades in, so it does not jump at people. */
+main > * { animation: appear 0.3s; }
 .skip { position: absolute; z-index: 2; left: 12px; top: 10px; min-height: 48px; padding: 8px 20px; border: 0; border-radius: 12px; background: var(--mustard); color: var(--ink); font-weight: 650; }
 .skip:not(:focus) { opacity: 0; pointer-events: none; translate: 0 -70px; }
 .brand { display: inline-flex; align-items: center; gap: 11px; font-size: 26px; font-weight: 720; letter-spacing: -0.03em; text-decoration: none; }

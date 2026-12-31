@@ -107,7 +107,12 @@ function List({ chain, pick }: Pick & { chain: Chain }) {
         {!found ? !failed && (
           <div className="card reading"><p role="status">{t("Reading the record from {name}", { name: chain.net.name })}</p><Bones of={6} /></div>
         ) : !found.total ? (
-          <div className="card nobody"><Mark place="courier" /><h2>{t("Nobody has put up a bond yet.")}</h2></div>
+          <div className="card nobody">
+            <div className="ghosts"><Mark place="warehouse" /><Mark place="courier" /></div>
+            <h2>{t("Nobody has put up a bond yet.")}</h2>
+            <p>{t("The warehouse and the courier of each story appear here.")}</p>
+            <a className="go" href="#/">{t("Play a story")}</a>
+          </div>
         ) : (
           <>
             <dl className="totals">

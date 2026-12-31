@@ -43,8 +43,12 @@
 .share em { display: block; height: 100%; border-radius: 4px; background: var(--leaf); overflow: hidden; }
 .share u { display: block; height: 100%; background: var(--mustard); }
 .card.reading, .nobody { padding: 28px 30px 32px; display: grid; gap: 22px; }
-.nobody { justify-items: center; text-align: center; padding-block: 40px 48px; }
-.nobody .mark { width: 210px; }
+.nobody { justify-items: center; text-align: center; padding-block: 44px 52px; gap: 14px; }
+.nobody h2 { font-size: clamp(25px, 2.6vw, 34px); }
+.nobody .go { margin-top: 12px; }
+/* The places that are still empty. */
+.ghosts { display: flex; gap: 10px; }
+.ghosts .mark { width: min(168px, 38vw); filter: grayscale(1); opacity: 0.38; }
 .after { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 40px; }
 .after p { max-width: 40em; }
 

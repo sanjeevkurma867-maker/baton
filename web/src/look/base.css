@@ -35,7 +35,8 @@ body {
 }
 h1, h2, h3, p, ul, ol, dl, dd, figure, table { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
-h1, h2, h3 { text-wrap: balance; }
+h1, h2, h3, dt, th, td { text-wrap: balance; }
+li, dd { text-wrap: pretty; }
 h1 { font-size: clamp(42px, 5.6vw, 80px); line-height: 0.98; font-weight: 700; letter-spacing: -0.028em; }
 h2 { font-size: clamp(29px, 3.4vw, 46px); line-height: 1.04; font-weight: 680; letter-spacing: -0.022em; }
 h3 { font-size: 19px; font-weight: 650; line-height: 1.25; letter-spacing: -0.006em; }
@@ -106,7 +107,7 @@ code { font: 500 14px/1.4 ui-monospace, "SF Mono", Menlo, monospace; overflow-wr
 .tick { flex: none; width: 24px; height: 24px; padding: 5px; border-radius: 50%; fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; background: var(--leaf); }
 .tick.no { background: var(--stop); }
 .tick.wait { display: block; padding: 0; background: none; border: 2.5px dashed var(--line-strong); }
-.checks li { display: grid; grid-template-columns: 24px auto minmax(0, 1fr); gap: 11px; align-items: center; padding-block: 11px; border-top: 1px solid var(--line); line-height: 1.25; }
+.checks li { display: grid; grid-template-columns: 24px minmax(min-content, 1fr) fit-content(62%); gap: 11px; align-items: center; padding-block: 11px; border-top: 1px solid var(--line); line-height: 1.25; }
 .checks li:first-child { border-top: 0; }
 .checks li b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .checks .gap { color: var(--stop); font-weight: 600; }

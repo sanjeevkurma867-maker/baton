@@ -201,7 +201,7 @@ It covers routes with one to four carriers, paid in advance and in cash, with th
 
 **Broken on purpose.** `npm run test:mutants` damages the contracts in 464 ways, one at a time. It drops conditions, moves limits by one, skips steps and leaves fields out of what people sign. A test notices every one.
 
-**Whole journeys.** Another 152 contract tests include 39 attacks and random orders, with a check after every step that every rupee belongs to somebody. 89 app tests play up to five separate devices with their own keys and their own internet. 12 tests drive a real browser with a pretend camera and a pretend fingerprint reader. The same 12 also pass in WebKit, the engine that iPhones use (`npm run test:safari`, on a Mac).
+**Whole journeys.** Another 152 contract tests include 39 attacks and random orders, with a check after every step that every rupee belongs to somebody. 90 app tests play up to five separate devices with their own keys and their own internet. 12 tests drive a real browser with a pretend camera and a pretend fingerprint reader. The same 12 also pass in WebKit, the engine that iPhones use (`npm run test:safari`, on a Mac).
 
 **The basics.** Nobody has special rights, because there is no owner and no admin. Every function that moves money is protected against re-entry. A payment that cannot be delivered waits to be collected, so one bad address cannot freeze an order. A signature counts for one order, in one contract, on one chain.
 
@@ -276,6 +276,7 @@ That compiles the contracts, builds the site, starts a private chain and opens e
 | `npm run film -- a.mov b.mov` | Learns a real seal from the first film and checks it in the others. Needs a Mac |
 | `npm run video` | Films the site with real clicks and transactions, says what happens, and makes the video. Needs a Mac |
 | `npm run voice` | Records those sentences in your own voice, for the video |
+| `npm run pictures` | Takes the pictures in this file again, from the real site |
 | `npm run keys` | Makes a test account in `.env` and shows where to send test ETH |
 | `npm run deploy -- base-sepolia` | Puts the contracts on Base Sepolia and fills in the table in this file |
 | `npm run verify -- base-sepolia` | Publishes the source code for the block explorers |

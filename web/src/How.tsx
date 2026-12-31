@@ -52,6 +52,10 @@ const costs: [string, number, "part" | "sum" | "whole" | "more"][] = [
 ];
 const dearest = Math.max(...costs.map(([, gas]) => gas));
 
+/** How much gas fits into a day on Base: 40 million in a block, and a block every two seconds. Read on 31 December 2026. */
+const ROOM = 40_000_000 * 43_200;
+const crowds: [string, number][] = [["A hundred thousand orders a day", 100_000], ["A million orders a day", 1_000_000]];
+
 const PAGE: [string, string][] = [
   ["lies", "Who could lie"], ["parts", "The parts"], ["pays", "Who pays"], ["court", "Why a blockchain"], ["everybody", "Attacks"], ["facts", "Cost and privacy"],
   ["limits", "Limits"], ["contracts", "Contracts"],
@@ -258,6 +262,16 @@ export function How({ net }: { net: Net }) {
               <li>The receipts in between, unless there is a dispute</li>
             </ul>
           </div>
+          <h2 className="next">How many orders fit</h2>
+          <div className="card seenby room">
+            <ul>
+              {crowds.map(([name, orders]) => {
+                const share = Number(((100 * orders * HONEST) / ROOM).toPrecision(2));
+                return <li key={name}><span>{name}</span><b>{share}% of Base</b><i aria-hidden="true"><em style={{ width: `${share}%` }} /></i></li>;
+              })}
+            </ul>
+            <p className="small">With the gas limit of 31 December 2026. Beyond that, Baton would need its own chain or more batching.</p>
+          </div>
         </div>
       </section>
 
@@ -271,6 +285,7 @@ export function How({ net }: { net: Net }) {
           <li><b>Feel the seal for you.</b> A copy printed as high as real seeds can fool a camera. A finger notices, so the phone asks you to run one over it. A very careful cut that moves almost no seed can get past both.</li>
           <li><b>Force a carrier to collect a return.</b> If nobody comes, the contract has nothing to judge.</li>
           <li><b>Wait for ever.</b> Someone has to show the receipt in time. Any copy will do, and the relay shows the ones it has. A receipt signed with no internet has to get online before the deadline too.</li>
+          <li><b>Pay in real rupees yet.</b> The demo uses play money. Which rupee token could be used in India, and under which rules, is an open question.</li>
         </ul>
       </section>
 

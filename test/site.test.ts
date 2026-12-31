@@ -27,6 +27,21 @@ test("browsers keep what never changes, and ask again for what does", { skip }, 
   for (const path of ["/", "/sw.js"]) assert.equal(kept(await app.request(`http://baton.test${path}`)), "no-cache");
 });
 
+test("scripts travel packed, for phones on a slow line", { skip }, async () => {
+  const script = readdirSync("web/dist/assets").find((f) => /^index-.*\.js$/.test(f))!;
+  const size = async (way: string) => {
+    const r = await app.request(`http://baton.test/assets/${script}`, { headers: { "Accept-Encoding": way } });
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get("Content-Type")!, /javascript/);
+    assert.equal(r.headers.get("Content-Encoding"), way === "identity" ? null : way);
+    assert.match(kept(r)!, /immutable/);
+    return (await r.arrayBuffer()).byteLength;
+  };
+  const plain = await size("identity");
+  assert.ok((await size("br")) < plain * 0.3);
+  assert.ok((await size("gzip")) < plain * 0.35);
+});
+
 test("a shared link shows a picture with its whole address", { skip }, async () => {
   const picture = async (headers = {}) => /og:image" content="([^"]+)"/.exec(await (await app.request("http://baton.test/", { headers })).text())?.[1];
   assert.equal(await picture(), "http://baton.test/preview.jpg");

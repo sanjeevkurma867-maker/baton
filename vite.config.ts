@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { promisify } from "node:util";
+import { brotliCompress, gzip } from "node:zlib";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
@@ -36,9 +38,20 @@ const letters = (): Plugin => ({
     })) },
 });
 
+/** Packs scripts and styles once, as small as they get, so that a phone on a slow line has less to load. */
+const packed = (): Plugin => ({
+  name: "packed",
+  apply: "build",
+  async closeBundle() {
+    const files = readdirSync("web/dist/assets").filter((f) => /\.(js|css)$/.test(f)).map((f) => `web/dist/assets/${f}`);
+    await Promise.all(files.flatMap((f) => [[brotliCompress, "br"], [gzip, "gz"]].map(async ([pack, end]) =>
+      writeFileSync(`${f}.${end}`, await promisify(pack as typeof gzip)(readFileSync(f))))));
+  },
+});
+
 export default defineConfig({
   root: "web",
-  plugins: [react(), offline(), letters()],
+  plugins: [react(), offline(), letters(), packed()],
   // The server lets a page load files from itself only, so nothing may be packed into the styles.
   build: { outDir: "dist", emptyOutDir: true, target: "es2022", assetsInlineLimit: 0 },
   server: {

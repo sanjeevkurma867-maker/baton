@@ -41,6 +41,7 @@ export function addPages(app: Hono, { rpcUrl, backup }: Net) {
     // Asked for again each time, so that nobody is left with the page from before an update.
     c.res = c.html(page, 200, { "Cache-Control": "no-cache" });
   });
+  app.use("/assets/*", serveStatic({ root: "./web/dist", precompressed: true }));
   app.use("*", serveStatic({ root: "./web/dist" }));
   // A page from before an update may ask for a file that is gone. The front page is not an answer to that.
   for (const files of ["/assets/*", "/art/*"]) app.get(files, (c) => c.notFound());

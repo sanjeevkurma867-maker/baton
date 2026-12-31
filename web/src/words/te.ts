@@ -460,6 +460,7 @@ export const te = {
   "Look it up": "వెతకండి",
   "Become a courier": "కొరియర్ అవ్వండి",
   "Nobody has put up a bond yet.": "ఇంకా ఎవరూ డిపాజిట్ పెట్టలేదు.",
+  "The warehouse and the courier of each story appear here.": "ప్రతి కథలోని వేర్‌హౌస్, కొరియర్ ఇక్కడ కనిపిస్తారు.",
   "Carrier or seller": "క్యారియర్ లేదా సెల్లర్",
   "These are the newest {n} of {all}.": "మొత్తం {all}‌లో కొత్తవి {n}.",
   "Carry parcels without the money for a bond": "డిపాజిట్‌కు డబ్బు లేకపోయినా పార్సెళ్లు తీసుకెళ్లండి",
