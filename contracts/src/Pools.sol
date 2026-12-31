@@ -5,6 +5,7 @@ import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {IERC1271} from "@openzeppelin/contracts/interfaces/IERC1271.sol";
+import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
@@ -39,9 +40,6 @@ contract Pool is ERC20, EIP712, Nonces, ReentrancyGuardTransient, IERC1271 {
 
     Baton public immutable baton;
     IERC20 public immutable token;
-    address public immutable carrier;
-    /// @notice Rent the carrier pays its backers, in hundredths of a percent a year.
-    uint256 public immutable rate;
     /// @notice How long a backer has to wait before leaving, so nobody can run from a loss they see coming.
     uint256 public immutable notice;
 
@@ -63,13 +61,28 @@ contract Pool is ERC20, EIP712, Nonces, ReentrancyGuardTransient, IERC1271 {
     error TooEarly();
     error TooLate();
 
-    constructor(Baton baton_, address carrier_, uint256 rate_, uint256 notice_)
-        ERC20("Baton pool", "BACK")
-        EIP712("Baton pool", "1")
-    {
-        (baton, token, carrier, rate, notice) = (baton_, baton_.token(), carrier_, rate_, notice_);
-        _since = block.timestamp;
-        token.forceApprove(address(baton_), type(uint256).max);
+    /// @dev Every pool is a small copy that runs this code with its own storage. The carrier and the
+    /// rent are part of the copy's own code, so they can never change.
+    constructor(Baton baton_, uint256 notice_) ERC20("", "") EIP712("Baton pool", "1") {
+        (baton, token, notice) = (baton_, baton_.token(), notice_);
+    }
+
+    /// @notice Who carries the parcels and signs for this pool.
+    function carrier() public view returns (address who) {
+        (who,) = _terms();
+    }
+
+    /// @notice Rent the carrier pays its backers, in hundredths of a percent a year.
+    function rate() public view returns (uint256 rent) {
+        (, rent) = _terms();
+    }
+
+    function name() public pure override returns (string memory) {
+        return "Baton pool";
+    }
+
+    function symbol() public pure override returns (string memory) {
+        return "BACK";
     }
 
     function decimals() public pure override returns (uint8) {
@@ -131,9 +144,10 @@ contract Pool is ERC20, EIP712, Nonces, ReentrancyGuardTransient, IERC1271 {
 
     /// @notice The carrier takes back what is above the smallest stake allowed.
     function unstake(uint256 amount, bytes calldata sig) external nonReentrant {
-        _check(carrier, keccak256(abi.encode(UNSTAKE, amount, _useNonce(carrier))), sig);
+        address who = carrier();
+        _check(who, keccak256(abi.encode(UNSTAKE, amount, _useNonce(who))), sig);
         emit Unstaked(amount);
-        _payOut(carrier, amount);
+        _payOut(who, amount);
         if (!staked()) revert StakeTooLow();
     }
 
@@ -145,9 +159,13 @@ contract Pool is ERC20, EIP712, Nonces, ReentrancyGuardTransient, IERC1271 {
 
     // ───────────────────────────── Views ─────────────────────────────
 
-    /// @notice The carrier signs for the pool.
+    /// @notice The carrier signs for the pool. The rent follows the signature in two bytes. Together they
+    /// give the address of this pool, so another phone can check the signature with no internet.
     function isValidSignature(bytes32 digest, bytes calldata signature) external view returns (bytes4) {
-        bool good = SignatureChecker.isValidSignatureNow(carrier, digest, signature);
+        (address who, uint256 rent) = _terms();
+        uint256 end = signature.length;
+        bool good = end > 2 && uint16(bytes2(signature[end - 2:])) == rent
+            && SignatureChecker.isValidSignatureNowCalldata(who, digest, signature[:end - 2]);
         return good ? IERC1271.isValidSignature.selector : bytes4(0xffffffff);
     }
 
@@ -158,7 +176,7 @@ contract Pool is ERC20, EIP712, Nonces, ReentrancyGuardTransient, IERC1271 {
 
     /// @notice What the backers are owed right now, rent included.
     function owed() public view returns (uint256) {
-        return _owed + Math.mulDiv(_owed, rate * (block.timestamp - _since), 10_000 * 365 days);
+        return _owed + Math.mulDiv(_owed, rate() * (block.timestamp - _since), 10_000 * 365 days);
     }
 
     /// @notice The backers' part. They are paid before the carrier, but never more than there is.
@@ -189,6 +207,10 @@ contract Pool is ERC20, EIP712, Nonces, ReentrancyGuardTransient, IERC1271 {
 
     // ───────────────────────────── Internals ─────────────────────────────
 
+    function _terms() private view returns (address, uint256) {
+        return abi.decode(Clones.fetchCloneArgs(address(this)), (address, uint256));
+    }
+
     function _addRent() private {
         _owed = owed();
         _since = block.timestamp;
@@ -197,7 +219,9 @@ contract Pool is ERC20, EIP712, Nonces, ReentrancyGuardTransient, IERC1271 {
     function _tidy() private {
         if (staked()) {
             uint256 here = token.balanceOf(address(this));
-            if (here != 0) baton.depositBond(here);
+            if (here == 0) return;
+            token.forceApprove(address(baton), here);
+            baton.depositBond(here);
         } else {
             Baton.Account memory a = baton.account(address(this));
             if (a.bond != a.locked) baton.withdrawBond(address(this), a.bond - a.locked, "");
@@ -221,28 +245,39 @@ contract Pool is ERC20, EIP712, Nonces, ReentrancyGuardTransient, IERC1271 {
 
 /// @title Pools
 /// @notice Anyone can start a pool for a carrier. There is one for each carrier and rent.
+///
+/// The address of a pool follows from those two, so it is known before the pool exists, and it proves
+/// where the pool came from. Nobody can be tricked into backing a trap that only looks like one.
 contract Pools {
     Baton public immutable baton;
-    uint256 public immutable notice;
-
-    /// @notice Whether a pool was made here, so nobody can be tricked into backing a trap.
-    mapping(address pool => bool) public isPool;
-    mapping(address carrier => mapping(uint256 rate => Pool)) public poolOf;
+    Pool public immutable template;
 
     event Started(address indexed pool, address indexed carrier, uint256 rate);
 
     error RateTooHigh();
-    error AlreadyStarted();
 
-    constructor(Baton baton_, uint256 notice_) {
-        (baton, notice) = (baton_, notice_);
+    constructor(Baton baton_, uint256 notice) {
+        (baton, template) = (baton_, new Pool(baton_, notice));
     }
 
+    /// @notice Starting a pool twice does nothing.
     function start(address carrier, uint256 rate) external returns (Pool pool) {
         if (rate > 10_000) revert RateTooHigh();
-        if (address(poolOf[carrier][rate]) != address(0)) revert AlreadyStarted();
-        pool = poolOf[carrier][rate] = new Pool(baton, carrier, rate, notice);
-        isPool[address(pool)] = true;
+        pool = poolOf(carrier, rate);
+        if (address(pool).code.length != 0) return pool;
+        Clones.cloneDeterministicWithImmutableArgs(address(template), abi.encode(carrier, rate), 0);
         emit Started(address(pool), carrier, rate);
+    }
+
+    function poolOf(address carrier, uint256 rate) public view returns (Pool) {
+        bytes memory terms = abi.encode(carrier, rate);
+        return Pool(Clones.predictDeterministicAddressWithImmutableArgs(address(template), terms, 0));
+    }
+
+    /// @notice Whether a pool was made here.
+    function isPool(address who) external view returns (bool) {
+        if (who.code.length != 45 + 64) return false; // the size of a small copy with two words of its own
+        (uint256 carrier, uint256 rate) = abi.decode(Clones.fetchCloneArgs(who), (uint256, uint256));
+        return carrier <= type(uint160).max && address(poolOf(address(uint160(carrier)), rate)) == who;
     }
 }

@@ -24,12 +24,20 @@ export function useSeconds() {
   }, []);
 }
 
-/** Once an order is closed, what the chain says about it. */
+/** Once an order is closed, what the chain says about it. On a bad connection the first try may well fail. */
 export function useVerdict({ chain, id, openBlock, onchain }: Room): Loaded | null {
   const [end, setEnd] = useState<Loaded | null>(null);
   const closed = onchain?.state === "Closed";
   useEffect(() => {
-    if (closed && id && openBlock) readCase(chain, id, openBlock).then(setEnd, () => {});
+    if (!closed || !id) return;
+    let live = true;
+    void (async () => {
+      for (; live; await new Promise((r) => setTimeout(r, 2_000))) {
+        const read = await readCase(chain, id, openBlock || chain.net.deployBlock).catch(() => null);
+        if (read && live) return setEnd(read);
+      }
+    })();
+    return () => { live = false; };
   }, [chain, id, openBlock, closed]);
   return end;
 }

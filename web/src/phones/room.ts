@@ -4,7 +4,8 @@
 // has no screens in it, which lets the tests play all the devices at once.
 import { keccak256, type Address, type Hex, type LocalAccount } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { explain, type Chain } from "../../../shared/chain.ts";
+import { explain, type Account, type Chain } from "../../../shared/chain.ts";
+import { poolOf } from "../../../shared/passkey.ts";
 import {
   advanceAmount, advanceNonce, answerCase, calls, CONTENTS, itemHash, NO_HASH, NOBODY, orderId, pack, randomHash,
   signedHandover, signedPayment, signedTerms, tapped, unpack, validReceipt, type Call, type Handover, type Payment,
@@ -19,7 +20,7 @@ import { oops } from "../words.ts";
 
 export const ROLES: Place[] = ["seller", "warehouse", "courier", "buyer"];
 export const CARRIERS = ["warehouse", "courier"] as const;
-const carries = (r: Place) => r === "warehouse" || r === "courier";
+export const carries = (r: Place) => r === "warehouse" || r === "courier";
 
 export type Message = { n: number; kind: string; body: string };
 type Note = Omit<Message, "n">;
@@ -28,8 +29,10 @@ export type Mail = {
   listen(after: number, signal: AbortSignal): Promise<Message[]>;
 };
 export type Item = { product: string; serial: string; salt: Hex };
+/** Somebody takes a place at the table. `rent` says that the address is a pool, and what its carrier pays the
+ *  backers. `was` is the rent of the pool that a carrier leaves behind. */
+export type Seat = { role: Place; address: Address; rent?: number; was?: number };
 export type Onchain = Awaited<ReturnType<Chain["order"]>>;
-export type Account = Awaited<ReturnType<Chain["account"]>>;
 export type Moment = { label: string; hash?: Hex };
 
 /** The watchtower has to read terms and receipts to show them for people, and their signatures protect them. */
@@ -67,6 +70,8 @@ export class Room {
   readonly lock: Lock;
 
   people: Partial<Record<Place, Address>> = {};
+  /** Carriers who work with other people's money behind them. */
+  backed: Partial<Record<Place, boolean>> = {};
   funder?: Address;
   panel?: Terms["panel"];
   terms?: Terms;
@@ -482,8 +487,17 @@ export class Room {
         return;
       }
       case "join": {
-        const { role, address } = v as { role: Place; address: Address };
-        if (ROLES.includes(role) && !this.people[role] && !this.roleOf(address)) this.people[role] = address;
+        const { role, address, rent, was } = v as Seat;
+        if (!ROLES.includes(role) || this.roleOf(address)) return;
+        const had = this.people[role];
+        // Before the terms are out, a carrier may change over to the people who stand behind them, or back
+        // again. The address of a pool proves whose it is, so nobody can take somebody else's place.
+        const moved = had && carries(role) && !this.terms && (rent !== undefined
+          ? same(poolOf(net.pools, had, rent), address) : was !== undefined && same(poolOf(net.pools, address, was), had));
+        if (had && !moved) return;
+        this.people[role] = address;
+        this.backed[role] = rent !== undefined;
+        delete this.bonds[role];
         return;
       }
       case "terms": {
@@ -633,13 +647,13 @@ export class Room {
     const { chain, people, funder, terms } = this;
     if (!this.ready || !funder || !terms) return null;
     const p = people as Record<Place, Address>;
-    const [order, buyer, seller, funded, sellerBond, warehouse, courier] = await Promise.all([
+    const [order, buyer, seller, funded, sellerBond, warehouse, courier, spare, rest] = await Promise.all([
       chain.order(terms), chain.balance(p.buyer), chain.balance(p.seller), chain.balance(funder), chain.account(p.seller),
-      chain.account(p.warehouse), chain.account(p.courier),
+      chain.account(p.warehouse), chain.account(p.courier), chain.balance(p.warehouse), chain.balance(p.courier),
     ]);
     return {
       money: {
-        buyer, seller: seller + sellerBond.bond, warehouse: warehouse.bond, courier: courier.bond, funder: funded,
+        buyer, seller: seller + sellerBond.bond, warehouse: warehouse.bond + spare, courier: courier.bond + rest, funder: funded,
         contract: order.state === "Delivered" || (order.state === "Open" && !terms.cash) ? PRICE : 0n,
       },
       cover: { warehouse: warehouse.locked, courier: courier.locked },

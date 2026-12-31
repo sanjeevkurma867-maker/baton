@@ -4,12 +4,12 @@ import assert from "node:assert/strict";
 import { type Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import type { Chain } from "../shared/chain.ts";
-import type { Signer } from "../shared/passkey.ts";
+import { forPool, type Signer } from "../shared/passkey.ts";
 import { CONTENTS, pack, unpack, type Call } from "../shared/protocol.ts";
 import { NoRelay } from "../web/src/api.ts";
 import { Host } from "../web/src/phones/host.ts";
 import { lockFor, newSecret } from "../web/src/phones/lock.ts";
-import { Player, todo, type Seal } from "../web/src/phones/player.ts";
+import { Player, todo, type Lent, type Seal } from "../web/src/phones/player.ts";
 import { newSeed, Room, ROLES, sealFrom, type Mail, type Message, type Saved } from "../web/src/phones/room.ts";
 import { Reel } from "../web/src/phones/slip.ts";
 import type { Place } from "../web/src/story/world.ts";
@@ -40,7 +40,10 @@ export class Line {
 
 export const thousands = (list: bigint[]) => list.map((n) => Number(n / 1_000_000n));
 
-export async function table(own: Partial<Record<Place, Signer>> = {}, { cash = false } = {}) {
+/** Whom the others see when a carrier has people behind them. */
+export const face = (who: Signer | Lent): Signer => ("rent" in who ? forPool(env.net.pools, who.self, who.rent) : who);
+
+export async function table(own: Partial<Record<Place, Signer | Lent>> = {}, { cash = false } = {}) {
   const { id } = (await (await fetch(`${env.url}/api/rooms`, { method: "POST" })).json()) as { id: string };
   const at = `${env.url}/api/rooms/${id}`;
   const mail: Mail = {
@@ -54,7 +57,8 @@ export async function table(own: Partial<Record<Place, Signer>> = {}, { cash = f
   const host = new Host(device(), person(), [person(), person(), person()]);
   rooms.push(host.room);
   const cast = Object.fromEntries(ROLES.map((r) => {
-    const p = new Player(device(lines[r]), r, own[r] ?? person(), !!own[r]);
+    const who = own[r] ?? person();
+    const p = new Player(device(lines[r]), r, face(who), !!own[r], "rent" in who ? who : undefined);
     rooms.push(p.room);
     return [r, p];
   })) as Record<Place, Player>;

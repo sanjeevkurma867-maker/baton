@@ -5,7 +5,7 @@ import {
   size, toHex, type Address, type Hex, type LocalAccount,
 } from "viem";
 import { batchAbi, batonAbi, passkeysAbi, poolAbi, poolsAbi, testRupeeAbi } from "./abi.ts";
-import { checkPasskey, type Point, type Signer } from "./passkey.ts";
+import { checkPasskey, poolOf, split, walletIn, type Point, type Signer } from "./passkey.ts";
 
 export type Net = {
   chainId: number;
@@ -116,11 +116,15 @@ const tapOf = ({ order, from, to, at }: Pick<Handover, "order" | "from" | "to" |
 export const signTap = (net: Net, seal: LocalAccount, h: Pick<Handover, "order" | "from" | "to" | "at">) =>
   seal.signTypedData({ domain: domain(net), types, primaryType: "Tap", message: tapOf(h) });
 
-/** Checks a signature on this device: 65 bytes from a key in software, or a longer one from a fingerprint. */
+/** Checks a signature on this device: 65 bytes from a key in software, or a longer one from a fingerprint.
+ *  Either of them may sign for a pool. */
 export async function signedBy(net: Net, who: Address, digest: Hex, signature: Hex): Promise<boolean> {
   try {
-    if (size(signature) !== 65) return checkPasskey(net.passkeys, who, digest, signature);
-    return isAddressEqual(await recoverAddress({ hash: digest, signature }), who);
+    const { own, rent } = split(signature);
+    const plain = size(own) === 65;
+    const signer = plain ? await recoverAddress({ hash: digest, signature: own }) : walletIn(net.passkeys, own);
+    return isAddressEqual(rent === null ? signer : poolOf(net.pools, signer, rent), who)
+      && (plain || checkPasskey(net.passkeys, signer, digest, own));
   } catch {
     return false;
   }
@@ -246,15 +250,22 @@ export const pools = {
     pool(at, "stake", [from, amount, p.validBefore, salt, p.sig]),
   leave: (at: Address, who: Address, sig: Hex) => pool(at, "leave", [who, sig]),
   takeOut: (at: Address, who: Address) => pool(at, "takeOut", [who]),
+  unstake: (at: Address, amount: bigint, sig: Hex) => pool(at, "unstake", [amount, sig]),
   tidy: (at: Address) => pool(at, "tidy", []),
 };
 export const backNonce = (salt: Hex) => nonce("back", salt);
 export const stakeNonce = (salt: Hex) => nonce("stake", salt);
+const poolDomain = (net: Net, at: Address) => ({ name: "Baton pool", version: "1", chainId: net.chainId, verifyingContract: at }) as const;
+/** `used` is how many times this person has asked this pool for something before. */
 export const signLeave = (net: Net, who: LocalAccount, at: Address, used: bigint) =>
   who.signTypedData({
-    domain: { name: "Baton pool", version: "1", chainId: net.chainId, verifyingContract: at },
-    types: { Leave: [{ name: "who", type: "address" }, { name: "nonce", type: "uint256" }] }, primaryType: "Leave",
-    message: { who: who.address, nonce: used },
+    domain: poolDomain(net, at), types: { Leave: [{ name: "who", type: "address" }, { name: "nonce", type: "uint256" }] },
+    primaryType: "Leave", message: { who: who.address, nonce: used },
+  });
+export const signUnstake = (net: Net, carrier: LocalAccount, at: Address, amount: bigint, used: bigint) =>
+  carrier.signTypedData({
+    domain: poolDomain(net, at), types: { Unstake: [{ name: "amount", type: "uint256" }, { name: "nonce", type: "uint256" }] },
+    primaryType: "Unstake", message: { amount, nonce: used },
   });
 
 /** Several signed calls as one transaction. Whoever sends it pays the gas and can change nothing. */

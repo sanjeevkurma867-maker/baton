@@ -2,7 +2,7 @@ import encodeQR from "qr";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Gray } from "../../../shared/seal/find.ts";
 import { watch, type Watching } from "../seal/camera.ts";
-import { useWords } from "../useWords.ts";
+import { useWords } from "../useWords.tsx";
 import type { Sentence } from "../words.ts";
 
 /** A QR code drawn as one crisp shape, so it prints cleanly at any size. `screen` packs more into it,

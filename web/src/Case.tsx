@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Hex } from "viem";
 import type { Chain } from "../../shared/chain.ts";
 import { loadLang, loadPhoto } from "./phones/device.ts";
-import { Language, usePageLang, useWords } from "./useWords.ts";
+import { Language, usePageLang, useWords } from "./useWords.tsx";
 import { readCase, type Loaded } from "./verdict.ts";
 import type { Sentence } from "./words.ts";
 
@@ -57,7 +57,12 @@ function Case({ chain, id, block }: { chain: Chain; id?: string; block: number }
         </div>
         <div>
           <h2>{t("Everything public about this order")}</h2>
-          <dl>{data.facts.map(([k, v]) => <div key={k}><dt>{t(k)}</dt><dd>{typeof v === "string" ? known(v) : line(v)}</dd></div>)}</dl>
+          <dl>
+            {data.facts.map(([k, v, who]) => {
+              const said = typeof v === "string" ? known(v) : line(v);
+              return <div key={k}><dt>{t(k)}</dt><dd>{who ? <a href={`#/carriers/${who}`}>{said}</a> : said}</dd></div>;
+            })}
+          </dl>
           <p className="small">
             {t("Your browser read this page from {name} itself. There are no names, home addresses, product details or photos here, because none were ever put on the chain.", { name })}
           </p>

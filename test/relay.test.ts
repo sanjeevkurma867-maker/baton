@@ -58,8 +58,6 @@ test("a carrier can put up a bond and take it back without ever holding gas", as
 test("serves the pools our factory made, and no lookalikes", async () => {
   const { net, chain } = env;
   const [rider, backer] = [generatePrivateKey(), generatePrivateKey()].map((k) => privateKeyToAccount(k));
-  const started = await chain.receipt((await relay([pools.start(net, rider.address, 1_200)])).body.hash as `0x${string}`);
-  assert.equal(started.events.length, 0, "a pool is no event of Baton itself");
   const pool = await chain.client.readContract({ address: net.pools, abi: poolsAbi, functionName: "poolOf", args: [rider.address, 1_200n] });
   const salt = randomHash();
   const [own, theirs] = [rupees(100), rupees(1_000)];
@@ -68,10 +66,12 @@ test("serves the pools our factory made, and no lookalikes", async () => {
     pools.stake(pool, rider.address, own, salt, await signPayment(net, rider, own, stakeNonce(salt), pool)),
     pools.back(pool, backer.address, theirs, salt, await signPayment(net, backer, theirs, backNonce(salt), pool)),
   ];
-  const fake = await relay([{ ...list[3], to: rider.address }]);
-  assert.equal(fake.status, 400);
-  assert.match(fake.body.error!, /only forwards/);
-  const good = await relay(list);
+  for (const early of [list, [{ ...list[3], to: rider.address }], [pools.start(net, backer.address, 1_200), ...list]]) {
+    const fake = await relay(early);
+    assert.equal(fake.status, 400);
+    assert.match(fake.body.error!, /only forwards/);
+  }
+  const good = await relay([pools.start(net, rider.address, 1_200), ...list]); // made and filled at once
   assert.equal(good.status, 200, good.body.error);
   await chain.receipt(good.body.hash as `0x${string}`);
   assert.equal((await chain.account(pool)).bond, own + theirs, "all of it covers parcels now");

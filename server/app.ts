@@ -3,10 +3,11 @@
 // If this server lied or vanished, anyone could send the same signed messages themselves.
 import { Hono, type Context } from "hono";
 import {
-  createWalletClient, http, isAddressEqual, toFunctionSelector, type Address, type Hex, type LocalAccount,
+  createWalletClient, decodeFunctionData, http, isAddressEqual, toFunctionSelector, type Address, type Hex, type LocalAccount,
 } from "viem";
 import { batonAbi, passkeysAbi, poolAbi, poolsAbi } from "../shared/abi.ts";
 import { Chain, chainOf, explain } from "../shared/chain.ts";
+import { poolOf } from "../shared/passkey.ts";
 import {
   answerCase, asOne, orderId, unpack, validReceipt, type Call, type Net, type Receipt, type Terms,
 } from "../shared/protocol.ts";
@@ -94,8 +95,21 @@ export function createApp({ net, publicNet, relayer, log = console.log }: Option
     return yes;
   }
 
+  /** A pool can get its first money in the transaction that makes it, because its address is known before. */
+  function expect({ to, data }: { to?: unknown; data?: unknown }) {
+    if (typeof to !== "string" || typeof data !== "string" || to.toLowerCase() !== net.pools.toLowerCase()) return;
+    try {
+      const { args } = decodeFunctionData({ abi: poolsAbi, data: data as Hex });
+      const [carrier, rent] = args as unknown as [Address, bigint];
+      if (data.startsWith(startSelector)) known.add(poolOf(net.pools, carrier, Number(rent)).toLowerCase());
+    } catch {
+      // Not a call we know. The check below refuses it.
+    }
+  }
+
   async function check(list: unknown): Promise<Call[]> {
     if (!Array.isArray(list) || !list.length || list.length > MAX_CALLS) throw new Refused("Send between 1 and 12 calls.");
+    for (const c of list) if (c) expect(c);
     return Promise.all(list.map(async (c: { to?: unknown; data?: unknown }) => {
       const { to, data } = c ?? {};
       if (typeof to !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(to)) throw new Refused("Bad address.");

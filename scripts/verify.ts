@@ -3,6 +3,7 @@
 // Sourcify needs no account, and it passes what it verifies on to Blockscout and Etherscan's explorers.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { templateOf } from "../shared/passkey.ts";
 import type { Net } from "../shared/protocol.ts";
 
 const network = process.argv[2] ?? "base-sepolia";
@@ -12,15 +13,17 @@ if (network === "local" || !existsSync(file)) {
   process.exit(1);
 }
 const { net } = JSON.parse(readFileSync(file, "utf8")) as { net: Net };
+// Every wallet and every pool is a small copy that runs one of the two templates.
 const contracts = [
   ["Baton", net.baton], ["TestRupee", net.token], ["Batch", net.batch], ["Passkeys", net.passkeys], ["Pools", net.pools],
+  ["PasskeyWallet", templateOf(net.passkeys), "Passkeys"], ["Pool", templateOf(net.pools), "Pools"],
 ] as const;
 
 let failed = 0;
-for (const [name, address] of contracts) {
+for (const [name, address, file = name] of contracts) {
   console.log(`\n${name} ${address}`);
   const run = spawnSync("node_modules/.bin/forge", [
-    "verify-contract", address, `contracts/src/${name}.sol:${name}`, "--chain", String(net.chainId), "--verifier", "sourcify", "--watch",
+    "verify-contract", address, `contracts/src/${file}.sol:${name}`, "--chain", String(net.chainId), "--verifier", "sourcify", "--watch",
   ], { stdio: "inherit" });
   if (run.status) failed++;
   console.log(`  https://repo.sourcify.dev/${net.chainId}/${address}`);

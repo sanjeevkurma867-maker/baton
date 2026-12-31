@@ -1,5 +1,5 @@
 import { createContext, use, useEffect, useMemo } from "react";
-import { tell, type Lang, type Line, type Sentence, type Values } from "./words.ts";
+import { LANGS, tell, type Lang, type Line, type Sentence, type Values } from "./words.ts";
 
 export const Language = createContext<Lang>("en");
 
@@ -21,4 +21,13 @@ export function usePageLang(lang: Lang) {
     document.documentElement.lang = lang;
     return () => { document.documentElement.lang = "en"; };
   }, [lang]);
+}
+
+export function Tongues({ pick }: { pick: (l: Lang) => void }) {
+  const { lang, t } = useWords();
+  return (
+    <div role="group" aria-label={t("Language")}>
+      {LANGS.map(([code, name]) => <button key={code} lang={code} aria-pressed={code === lang} onClick={() => pick(code)}>{name}</button>)}
+    </div>
+  );
 }

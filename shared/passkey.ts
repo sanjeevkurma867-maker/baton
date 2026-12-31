@@ -4,7 +4,7 @@
 import { p256 } from "@noble/curves/p256.js";
 import {
   concatHex, decodeAbiParameters, encodeAbiParameters, getContractAddress, getCreate2Address, hashTypedData, hexToBytes,
-  isAddressEqual, sha256, size, sliceHex, toHex, type Address, type Hex, type LocalAccount,
+  hexToNumber, isAddressEqual, padHex, sha256, size, sliceHex, toHex, type Address, type Hex, type LocalAccount,
 } from "viem";
 import { toAccount } from "viem/accounts";
 
@@ -23,15 +23,21 @@ const base64url = (b: Uint8Array) => btoa(ascii(b)).replace(/\+/g, "-").replace(
 const challenge = (digest: Hex) => `"challenge":"${base64url(hexToBytes(digest))}"`;
 const TYPE = '"type":"webauthn.get"';
 
-/** Where the wallet for a key is, or will be. The same sum as in Passkeys.sol. */
-export function walletOf(factory: Address, { x, y }: Point): Address {
-  const template = getContractAddress({ from: factory, nonce: 1n });
-  const bytecode = concatHex([
-    "0x61", toHex(64 + 45, { size: 2 }), "0x3d81600a3d39f3363d3d373d3d3d363d73", template,
-    "0x5af43d82803e903d91602b57fd5bf3", x, y,
-  ]);
-  return getCreate2Address({ from: factory, salt: word(0n), bytecode });
-}
+/** The code that all the small copies made by one of our factories run. */
+export const templateOf = (factory: Address): Address => getContractAddress({ from: factory, nonce: 1n });
+/** Where a factory puts, or will put, the copy with these two words in it. The same sum as in the contracts. */
+const copyOf = (factory: Address, a: Hex, b: Hex): Address => getCreate2Address({
+  from: factory, salt: word(0n),
+  bytecode: concatHex([
+    "0x61", toHex(64 + 45, { size: 2 }), "0x3d81600a3d39f3363d3d373d3d3d363d73", templateOf(factory),
+    "0x5af43d82803e903d91602b57fd5bf3", a, b,
+  ]),
+});
+/** Where the wallet for a key is, or will be. */
+export const walletOf = (factory: Address, { x, y }: Point): Address => copyOf(factory, x, y);
+/** Where the pool of people who stand behind a carrier is, or will be. */
+export const poolOf = (factory: Address, carrier: Address, rent: number): Address =>
+  copyOf(factory, padHex(carrier, { size: 32 }), word(BigInt(rent)));
 
 /** The key travels at the end of its own signature, so the other phone can check it alone. */
 export function wrap({ x, y }: Point, digest: Hex, { authenticatorData, clientDataJSON, signature }: Assertion): Hex {
@@ -44,6 +50,25 @@ export function wrap({ x, y }: Point, digest: Hex, { authenticatorData, clientDa
       toHex(clientDataJSON),
     ]), x, y,
   ]);
+}
+
+/** The wallet that a fingerprint's signature says it comes from. */
+export function walletIn(factory: Address, signature: Hex): Address {
+  const end = size(signature);
+  return walletOf(factory, { x: sliceHex(signature, end - 64, end - 32), y: sliceHex(signature, end - 32) });
+}
+
+/** Whoever signs for a pool adds the rent in two bytes. Everything before that is their own signature. */
+export function split(signature: Hex): { own: Hex; rent: number | null } {
+  const end = size(signature);
+  let own = 65;
+  if (end > 67) {
+    // A fingerprint's signature says itself how long it is.
+    const at = hexToNumber(sliceHex(signature, 160, 192));
+    own = at + 32 + Math.ceil(hexToNumber(sliceHex(signature, at, at + 32)) / 32) * 32 + 64;
+  }
+  if (end !== own && end !== own + 2) throw new Error("That is not a signature.");
+  return { own: sliceHex(signature, 0, own), rent: end === own ? null : hexToNumber(sliceHex(signature, own)) };
 }
 
 export function checkPasskey(factory: Address, who: Address, digest: Hex, signature: Hex): boolean {
@@ -69,35 +94,49 @@ const CHALLENGE = 43; // letters in the name of a digest
 
 /** The same signature without what the other phone can work out. Two phones with no internet show it as a code. */
 export function thin(signature: Hex, digest: Hex): Hex {
-  const end = size(signature);
-  if (end === 65) return signature;
-  const [r, s, at, type, data, client] = decodeAbiParameters(parts, sliceHex(signature, 0, end - 64));
+  if (size(signature) < 68) return signature;
+  const { own, rent } = split(signature);
+  const end = size(own);
+  const [r, s, at, type, data, client] = decodeAbiParameters(parts, sliceHex(own, 0, end - 64));
   const from = Number(at) + challenge(digest).indexOf(base64url(hexToBytes(digest)));
+  const two = (n: number) => toHex(n, { size: 2 });
   return concatHex([
-    r, s, sliceHex(signature, end - 64), toHex(Number(at), { size: 2 }), toHex(Number(type), { size: 2 }), toHex(size(data), { size: 1 }),
-    data, sliceHex(client, 0, from), sliceHex(client, from + CHALLENGE),
+    r, s, sliceHex(own, end - 64), two(Number(at)), two(Number(type)), two(size(client) - CHALLENGE), toHex(size(data), { size: 1 }),
+    data, sliceHex(client, 0, from), sliceHex(client, from + CHALLENGE), ...(rent === null ? [] : [two(rent)]),
   ]);
 }
 
 export function fat(short: Hex, digest: Hex): Hex {
-  if (size(short) === 65) return short;
+  if (size(short) < 68) return short;
   const b = hexToBytes(short);
   const word = (i: number) => toHex(b.slice(i, i + 32));
-  const [at, type, data] = [b[128] * 256 + b[129], b[130] * 256 + b[131], b.slice(133, 133 + b[132])];
-  const rest = ascii(b.slice(133 + b[132]));
+  const two = (i: number) => b[i] * 256 + b[i + 1];
+  const [at, type, long, data] = [two(128), two(130), two(132), b.slice(135, 135 + b[134])];
+  const start = 135 + b[134];
+  const rest = ascii(b.slice(start, start + long));
   const from = at + '"challenge":"'.length;
   const client = rest.slice(0, from) + base64url(hexToBytes(digest)) + rest.slice(from);
   return concatHex([
     encodeAbiParameters(parts, [word(0), word(32), BigInt(at), BigInt(type), toHex(data), toHex(Uint8Array.from(client, (c) => c.charCodeAt(0)))]),
-    word(64), word(96),
+    word(64), word(96), toHex(b.slice(start + long)),
   ]);
+}
+
+const never = async (): Promise<never> => {
+  throw new Error("This account only signs receipts and payments.");
+};
+
+/** A carrier with other people's money behind them. To everybody else the pool is the carrier. */
+export function forPool(factory: Address, carrier: Signer, rent: number): Signer {
+  const account = toAccount({
+    address: poolOf(factory, carrier.address, rent), signMessage: never, signTransaction: never,
+    signTypedData: async (message) => concatHex([await carrier.signTypedData(message as never), toHex(rent, { size: 2 })]),
+  });
+  return Object.assign(account, { point: carrier.point });
 }
 
 /** Makes an account out of a key and a way to ask for a touch. */
 export function passkeyAccount(factory: Address, point: Point, ask: (digest: Hex) => Promise<Assertion>): Signer {
-  const never = async (): Promise<never> => {
-    throw new Error("This account only signs receipts and payments.");
-  };
   const account = toAccount({
     address: walletOf(factory, point), signMessage: never, signTransaction: never,
     signTypedData: async (message) => {

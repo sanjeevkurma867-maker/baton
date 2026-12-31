@@ -2,7 +2,7 @@
 import { createContext, use, useState, type ReactNode } from "react";
 import { explain } from "../../../shared/chain.ts";
 import { NoRelay } from "../api.ts";
-import { useWords } from "../useWords.ts";
+import { useWords } from "../useWords.tsx";
 import type { Sentence } from "../words.ts";
 import { shrink } from "./photo.ts";
 

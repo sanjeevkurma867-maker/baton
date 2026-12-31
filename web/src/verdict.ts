@@ -5,9 +5,9 @@ import { NO_HASH, showRupees } from "../../shared/protocol.ts";
 import { oops, type Line, type Sentence, type Values } from "./words.ts";
 
 export type Row = { n: number; time: string; hash: Hex; text: Line[]; strong?: boolean; evidence?: Hex };
-export type Loaded = {
-  rows: Row[]; verdict: Line; detail: Line; money: Line[]; facts: [Sentence, string | readonly [Sentence, Values]][];
-};
+/** A name for something, what it is, and the address behind it if that has a public record. */
+export type Fact = [Sentence, string | readonly [Sentence, Values], Address?];
+export type Loaded = { rows: Row[]; verdict: Line; detail: Line; money: Line[]; facts: Fact[] };
 
 const SEATS = ["warehouse", "courier", "third carrier", "fourth carrier"] as const;
 const REVIEWERS = ["first reviewer", "second reviewer", "third reviewer"] as const;
@@ -106,8 +106,8 @@ export async function readCase(chain: Chain, id: Hex, block: number): Promise<Lo
     facts: [
       ["Order", short(id)], ["Price", price], ["How it was paid", (t.cash ? "In cash, at the door" : "Into the contract, before it left") satisfies Sentence],
       ["Sealed weight", ["{g} g, give or take {off} g", { g: t.weight, off: t.tolerance }]],
-      ["Item", ["{hash}, a salted hash", { hash: short(t.item) }]], ["Seal", short(t.seal)], ["Seller", short(t.seller)],
-      ["Buyer", short(t.buyer)], ...t.route.map((a, i): [Sentence, string] => [(["Warehouse", "Courier", "Third carrier", "Fourth carrier"] as const)[i], short(a)]),
+      ["Item", ["{hash}, a salted hash", { hash: short(t.item) }]], ["Seal", short(t.seal)], ["Seller", short(t.seller), t.seller],
+      ["Buyer", short(t.buyer)], ...t.route.map((a, i): Fact => [(["Warehouse", "Courier", "Third carrier", "Fourth carrier"] as const)[i], short(a), a]),
       ["Status", STATUS[state]],
     ],
   };

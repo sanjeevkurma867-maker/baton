@@ -3,7 +3,8 @@ import type { Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { explain, type Chain } from "../../../shared/chain.ts";
 import { CONTENTS, NO_HASH } from "../../../shared/protocol.ts";
-import { rooms, where } from "../api.ts";
+import { rooms } from "../api.ts";
+import { invitation, useOrigin } from "../carriers/use.ts";
 import { BatonArt, Tick } from "../marks.tsx";
 import { Moves, NAMES, Scene, Trail } from "../Play.tsx";
 import type { Cover, Money, Place } from "../story/world.ts";
@@ -15,7 +16,7 @@ import { newSecret } from "./lock.ts";
 import { Shot } from "./parts.tsx";
 import { Phone } from "./Phone.tsx";
 import { isLate } from "./player.ts";
-import { newSeed, ROLES, type Room } from "./room.ts";
+import { CARRIERS, newSeed, ROLES, type Room } from "./room.ts";
 import { openRoom, useRoom, useSeconds, useVerdict } from "./useRoom.ts";
 
 export function Phones({ chain, route }: { chain: Chain; route: string[] }) {
@@ -86,13 +87,9 @@ function Watching({ chain, table, clear }: { chain: Chain; table: Table; clear: 
   const end = useVerdict(room);
   const [purse, setPurse] = useState<{ money: Money; cover: Cover } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const [origin, setOrigin] = useState(location.origin);
+  const origin = useOrigin();
   const [voting, setVoting] = useState(false);
 
-  useEffect(() => {
-    // A phone cannot open "localhost", so point it at this computer's address on the Wi-Fi.
-    if (/^(localhost|127\.)/.test(location.hostname)) where().then((url) => url && setOrigin(url), () => {});
-  }, []);
   useEffect(() => {
     room.start();
     const timer = setInterval(() => host.tick().then(() => setFailed(null), (e) => setFailed(explain(e))), 1000);
@@ -109,6 +106,7 @@ function Watching({ chain, table, clear }: { chain: Chain; table: Table; clear: 
   const { order, terms, due } = room;
   const cash = !!terms?.cash;
   const missing = ROLES.filter((r) => !room.people[r]);
+  const asking = terms ? undefined : CARRIERS.find((r) => room.backed[r] && room.short(r) !== false);
   const inCase = order?.stage === "Baton";
   const blamed = inCase ? room.roleOf(order.holder) : room.closer;
   const left = order ? Math.max(0, order.respondBy - room.now()) : 0;
@@ -116,6 +114,7 @@ function Watching({ chain, table, clear }: { chain: Chain; table: Table; clear: 
   const [title, body] = ((): [string, string] => {
     if (room.closed) return ["This table has been cleared", "Start again to get a new one."];
     if (missing.length) return ["Scan this with each phone", "Then choose who that phone is. One phone can be more than one person."];
+    if (asking) return [`Stand behind the ${asking}`, `The ${asking} does not have ₹20,500 for a bond. Scan this and put in play money of your own. You earn on every second of it, and you can lose it.`];
     if (!terms) return ["The seller is packing the box", "The seller's phone asks for the item, its weight and the seal."];
     if (!room.booked) return ["The carriers are looking at the job", `Each one has to lock ₹20,000 before the buyer can ${cash ? "order it" : "pay"}.`];
     if (!order || order.state === "None") return [cash ? "The buyer can order it now" : "The buyer can pay now", "The seller and both carriers have signed."];
@@ -169,6 +168,12 @@ function Watching({ chain, table, clear }: { chain: Chain; table: Table; clear: 
               </p>
             </>
           )}
+          {!missing.length && asking && !room.closed && (
+            <>
+              <div className="joincode"><Code text={invitation(origin, room.people[asking]!)} label={`Link to stand behind the ${asking}`} /></div>
+              <p className="small">No phone? <a href={invitation(location.origin, room.people[asking]!)} target="_blank" rel="noreferrer">Do it on this computer</a>.</p>
+            </>
+          )}
           {room.closed && <button className="go" onClick={clear}>Start again</button>}
           {order?.stage === "Panel" && (
             <>
@@ -194,7 +199,7 @@ function Watching({ chain, table, clear }: { chain: Chain; table: Table; clear: 
               <h3>People</h3>
               <ul className="checks">
                 {ROLES.map((r) => (
-                  <li key={r}>{room.people[r] ? <Tick ok /> : <span className="tick wait" />}<span>{NAMES[r]}</span><b>{room.people[r] ? "Joined" : "Waiting"}</b></li>
+                  <li key={r}>{room.people[r] ? <Tick ok /> : <span className="tick wait" />}<span>{NAMES[r]}</span><b>{!room.people[r] ? "Waiting" : r === asking ? "Needs backers" : "Joined"}</b></li>
                 ))}
               </ul>
             </div>

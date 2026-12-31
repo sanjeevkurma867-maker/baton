@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Tick } from "../marks.tsx";
-import { useWords } from "../useWords.ts";
+import { useWords } from "../useWords.tsx";
 import { oops, type Line, type Sentence } from "../words.ts";
 import { MovingCode, Scanner } from "./Code.tsx";
 import { canWatch } from "../seal/camera.ts";

@@ -1,31 +1,29 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { Hex } from "viem";
-import { privateKeyToAccount } from "viem/accounts";
 import type { Chain } from "../../../shared/chain.ts";
-import type { Signer } from "../../../shared/passkey.ts";
-import type { Net } from "../../../shared/protocol.ts";
 import { sendWith } from "../api.ts";
 import { BatonArt, Mark } from "../marks.tsx";
 import type { Place } from "../story/world.ts";
-import { Language, usePageLang, useWords } from "../useWords.ts";
+import { Language, Tongues, usePageLang, useWords } from "../useWords.tsx";
 import { LANGS, type Lang } from "../words.ts";
 import { Codes } from "./Codes.tsx";
 import {
-  loadKeys, loadLang, loadPhotos, loadSaved, save, saveKeys, saveLang, savePhotos, type Keys, type Own,
+  keepKey, loadKeys, loadLang, loadPhotos, loadSaved, save, saveKeys, saveLang, savePhotos, type Keys, type Own,
 } from "./device.ts";
-import { fingerAccount } from "./finger.ts";
 import { Join, ROLE } from "./Join.tsx";
 import { Act, GoAlone } from "./parts.tsx";
 import { isLate, Player, todo } from "./player.ts";
-import { ROLES } from "./room.ts";
+import { ROLES, type Room } from "./room.ts";
 import { CaseNote, Facts, Task } from "./tasks.tsx";
 import { openRoom, useRoom, useSeconds } from "./useRoom.ts";
-import { fromWallet, hasWallet, walletAccount } from "./wallet.ts";
+import { fromWallet, hasWallet } from "./wallet.ts";
+import { accountOf, selfOf } from "./ways.tsx";
 
-const accountOf = (net: Net, own: Own): Signer | null =>
-  own.way === "key" ? privateKeyToAccount(own.secret)
-    : own.way === "finger" ? fingerAccount(net.passkeys, own)
-      : hasWallet() ? walletAccount(net, own.address) : null;
+/** The person on this phone who signs with this key. Null when their wallet is not here. */
+function playerOf(room: Room, role: Place, own: Own): Player | null {
+  const [me, self] = [accountOf(room.net, own), selfOf(room.net, own)];
+  return me && self && new Player(room, role, me, own.way !== "key", own.rent === undefined ? undefined : { self, rent: own.rent });
+}
 
 export function Phone({ chain, id, seed }: { chain: Chain; id: string; seed?: string }) {
   const [lang, setLang] = useState(loadLang);
@@ -93,31 +91,36 @@ function Handset({ chain, id, seed, pick }: { chain: Chain; id: string; seed?: s
     savePhotos(room.photos);
   }, [kept, joined, asleep, room, id]);
 
-  const accounts = useMemo(() => ROLES.flatMap((r): [Place, Signer, boolean][] => {
-    const own = keys[r];
-    const account = own && accountOf(chain.net, own);
-    return account ? [[r, account, own.way !== "key"]] : [];
-  }), [keys, chain]);
+  const mine = useMemo(() => ROLES.flatMap((r) => (keys[r] && playerOf(room, r, keys[r])) || []), [keys, room]);
   // If two phones asked for the same part at once, only one of them got it.
-  const players = useMemo(
-    () => accounts.map(([r, account, asks]) => new Player(room, r, account, asks)).filter((p) => p.mine || !room.people[p.role]),
-    [accounts, room, version], // eslint-disable-line
-  );
+  const players = useMemo(() => mine.filter((p) => p.mine || !room.people[p.role]), [mine, room, version]); // eslint-disable-line
   const has = (...kinds: string[]) => players.find((p) => kinds.includes(todo(p).kind));
-  const busy = has("give", "bond", "sell", "take", "pay", "undo", "receive", "collect", "prove");
+  const busy = has("give", "bond", "pool", "sell", "take", "pay", "undo", "receive", "collect", "prove");
   const signal = busy ? `${busy.role}${todo(busy).kind}` : "";
   // When someone on this phone has something to do, show them.
   useEffect(() => { if (signal) setChosen(null); }, [signal]);
 
-  const join = async (role: Place, own: Own) => {
-    const account = accountOf(chain.net, own)!;
-    const other = room.roleOf(account.address);
-    if (other) throw new Error(t("That account is already the {other}. Choose another one in your wallet.", { other }));
-    await new Player(room, role, account).join();
+  const sit = (role: Place, own: Own) => {
     const next = { ...keys, [role]: own };
     saveKeys(id, next);
     setKeys(next);
     setAdding(false);
+  };
+  const join = async (role: Place, own: Own) => {
+    const player = playerOf(room, role, own)!;
+    const other = room.roleOf(player.me.address);
+    if (other) throw new Error(t("That account is already the {other}. Choose another one in your wallet.", { other }));
+    await player.join();
+    sit(role, own);
+  };
+  /** Changes over between a carrier's own money and the money of people who stand behind them. */
+  const change = async (role: Place, rent?: number) => {
+    const { rent: was, ...self } = keys[role]!;
+    const own: Own = rent === undefined ? self : { ...self, rent };
+    await playerOf(room, role, own)!.change(was);
+    keepKey(role, own);
+    sit(role, own);
+    void room.refresh().catch(() => {});
   };
 
   const card = useRef<HTMLDivElement>(null);
@@ -175,7 +178,7 @@ function Handset({ chain, id, seed, pick }: { chain: Chain; id: string; seed?: s
         </p>
       )}
       <div className="label" ref={card}>
-        <Task key={kind} me={me} room={room} scanned={scanned} used={() => setScanned(null)} />
+        <Task key={kind} me={me} room={room} scanned={scanned} used={() => setScanned(null)} change={(rent) => change(me.role, rent)} />
         {room.refusal && room.holder === me.role && order?.state !== "Closed" && (
           <p className="oops">{t("The {who} did not sign: {why}.", { who: room.refusal.role, why: room.refusal.why })}</p>
         )}
@@ -196,7 +199,7 @@ function Handset({ chain, id, seed, pick }: { chain: Chain; id: string; seed?: s
 }
 
 /** Pick a language, or let the phone read each screen aloud. */
-function Bar({ pick, card, reading }: { pick: (l: Lang) => void; card: RefObject<HTMLElement | null>; reading: string }) {
+export function Bar({ pick, card, reading }: { pick: (l: Lang) => void; card: RefObject<HTMLElement | null>; reading: string }) {
   const { lang, t } = useWords();
   const voice = useVoice(lang);
   const [aloud, setAloud] = useState(false);
@@ -213,9 +216,7 @@ function Bar({ pick, card, reading }: { pick: (l: Lang) => void; card: RefObject
   }, [aloud, voice, reading, card]);
   return (
     <div className="bar">
-      <div role="group" aria-label={t("Language")}>
-        {LANGS.map(([code, name]) => <button key={code} lang={code} aria-pressed={code === lang} onClick={() => pick(code)}>{name}</button>)}
-      </div>
+      <Tongues pick={pick} />
       {voice && reading && <button aria-pressed={aloud} onClick={() => setAloud(!aloud)}>{t(aloud ? "Stop reading" : "Read aloud")}</button>}
     </div>
   );

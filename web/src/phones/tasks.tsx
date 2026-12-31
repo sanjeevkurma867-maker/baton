@@ -4,26 +4,30 @@ import type { Hex } from "viem";
 import { CONTENTS, NOBODY, NO_HASH, showRupees } from "../../../shared/protocol.ts";
 import { Tick } from "../marks.tsx";
 import type { Place } from "../story/world.ts";
-import { useWords } from "../useWords.ts";
+import { useWords } from "../useWords.tsx";
 import type { Sentence } from "../words.ts";
 import { Act, clock, PhotoInput, Shot, useSpan } from "./parts.tsx";
 import { settle, todo, type Player } from "./player.ts";
 import { Receive } from "./Receive.tsx";
-import { ROLES, type Room } from "./room.ts";
+import { Backers, BehindMe } from "./Backers.tsx";
+import { ROLE } from "./Join.tsx";
+import { CARRIERS, carries, ROLES, type Room } from "./room.ts";
 import { Sell } from "./Sell.tsx";
 import { useVerdict } from "./useRoom.ts";
 
-export type TaskProps = { me: Player; room: Room; scanned: Hex | null; used: () => void };
+export type TaskProps = { me: Player; room: Room; scanned: Hex | null; used: () => void; change: (rent?: number) => Promise<void> };
 
-export function Task({ me, room, scanned, used }: TaskProps) {
+export function Task({ me, room, scanned, used, change }: TaskProps) {
   const { t, line } = useWords();
   const span = useSpan();
   const now = todo(me);
   const { terms, item, offer, order } = room;
   const cash = !!terms?.cash;
   switch (now.kind) {
-    case "wait": return <><h1>{line(now.title)}</h1><p>{line(now.body)}</p></>;
-    case "sell": return <Sell me={me} scanned={scanned} used={used} />;
+    case "wait":
+      return <><h1>{line(now.title)}</h1><p>{line(now.body)}</p>{!terms && carries(me.role) && <BehindMe me={me} room={room} change={change} />}</>;
+    case "pool": return <Backers me={me} room={room} change={change} />;
+    case "sell": return <Sell me={me} scanned={scanned} used={used} records={<Records room={room} />} />;
     case "receive": return <Receive me={me} room={room} scanned={scanned} used={used} />;
     case "collect": return <Receive me={me} room={room} scanned={scanned} used={used} collect />;
     case "done": return <Done me={me} room={room} />;
@@ -35,6 +39,7 @@ export function Task({ me, room, scanned, used }: TaskProps) {
             ? "You are paid when the box is delivered. If the buyer sends it back, the contract takes that money from this bond."
             : "The contract locks ₹20,000 of it for each parcel you carry. If one goes missing while you have it, the seller gets that money.")}</p>
           <Act run={() => me.bond()}>{t("Post the bond")}</Act>
+          {!terms && carries(me.role) && <BehindMe me={me} room={room} change={change} />}
         </>
       );
     case "take":
@@ -56,6 +61,7 @@ export function Task({ me, room, scanned, used }: TaskProps) {
           <p>{t(cash ? "₹20,000 in cash at the door, delivered by {time}." : "₹20,000, delivered by {time}.", { time: clock(terms!.deliverBy) })}{" "}
             {t("You can return it for {span} after that.", { span: span(terms!.returnWindow) })}{" "}
             {!cash && t("A contract holds your money, so neither the seller nor the warehouse can touch it.")}</p>
+          <Records room={room} />
           <Act run={() => me.pay()}>{t(cash ? "Order it" : "Pay ₹20,000")}</Act>
         </>
       );
@@ -146,6 +152,31 @@ export function Task({ me, room, scanned, used }: TaskProps) {
   }
 }
 
+/** What the contract remembers about the carriers, for the two people who have to trust them. */
+export function Records({ room }: { room: Room }) {
+  const { t } = useWords();
+  const seen = CARRIERS.filter((r) => room.people[r] && room.bonds[r]);
+  if (!seen.length) return null;
+  return (
+    <div>
+      <h3>{t("Who carries it")}</h3>
+      <ul className="checks">
+        {seen.map((r) => {
+          const { carried: n, faults: m } = room.bonds[r]!;
+          return (
+            <li key={r} className={m ? "gap" : undefined}>
+              {n || m ? <Tick ok={!m} /> : <span className="tick wait" />}<span>{t(ROLE[r])}</span>
+              <b><a href={`#/carriers/${room.people[r]}`} target="_blank" rel="noreferrer">
+                {m ? t("{n} arrived, found responsible {m} times", { n, m }) : n ? t("{n} arrived, never responsible", { n }) : t("No parcels yet")}
+              </a></b>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function Cancel({ me, cash }: { me: Player; cash: boolean }) {
   const { t } = useWords();
   const [sure, setSure] = useState(false);
@@ -201,7 +232,8 @@ function Done({ me, room }: { me: Player; room: Room }) {
       <h1>{end ? line(end.verdict) : t(due ? "Everyone has signed" : "This order is finished")}</h1>
       <p>{end ? end.money.map(line).join(" ") : t(due ? "The contract ends the order as soon as it knows." : "Reading the result from the blockchain.")}</p>
       {id && openBlock > 0 && !due && <a className="go" href={`#/case/${id}/${openBlock}`}>{t("See how it was decided")}</a>}
-      {me.role !== "buyer" && !due && <TakeOut me={me} />}
+      {me.lent && <a className="go quiet" href={`#/carriers/${me.me.address}`}>{t("See your record")}</a>}
+      {me.role !== "buyer" && !me.lent && !due && <TakeOut me={me} />}
     </>
   );
 }

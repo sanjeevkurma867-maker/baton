@@ -90,6 +90,8 @@ contract Baton is EIP712, ReentrancyGuardTransient, Multicall, Nonces {
 
     mapping(bytes32 id => Order) private _orders;
     mapping(address party => Account) private _accounts;
+    /// @dev Everyone who ever put up a bond, in the order they came. Nobody can be left out or taken off.
+    address[] private _parties;
     /// @notice How many early payments a seller's bond still stands behind.
     mapping(address seller => uint256) public funded;
     mapping(address device => Device) public devices;
@@ -448,17 +450,15 @@ contract Baton is EIP712, ReentrancyGuardTransient, Multicall, Nonces {
         external
         nonReentrant
     {
-        _accounts[party].bond += SafeCast.toUint96(amount);
+        _addBond(party, amount);
         _pull(party, amount, validBefore, bondNonce(salt), sig);
-        emit BondAdded(party, amount);
     }
 
     /// @notice The same for a contract that holds the bond of a carrier, such as a company wallet
     /// or a pool of backers. It approves the token and calls this.
     function depositBond(uint256 amount) external nonReentrant {
-        _accounts[msg.sender].bond += SafeCast.toUint96(amount);
+        _addBond(msg.sender, amount);
         token.safeTransferFrom(msg.sender, address(this), amount);
-        emit BondAdded(msg.sender, amount);
     }
 
     /// @notice Take out any part of a bond that is not covering a parcel or an early payment. It goes
@@ -531,6 +531,21 @@ contract Baton is EIP712, ReentrancyGuardTransient, Multicall, Nonces {
     /// @notice The public record of a carrier or a seller, and the money behind it.
     function account(address party) external view returns (Account memory) {
         return _accounts[party];
+    }
+
+    /// @notice Part of the list of everyone with a record, oldest first, and how long the whole list is.
+    /// A page can show it with no server in between. Somebody who took out a bond before carrying
+    /// anything, and came back, is on it twice.
+    function parties(uint256 from, uint256 count)
+        external
+        view
+        returns (address[] memory who, Account[] memory records, uint256 total)
+    {
+        total = _parties.length;
+        uint256 left = from < total ? total - from : 0;
+        if (count > left) count = left;
+        (who, records) = (new address[](count), new Account[](count));
+        for (uint256 i; i < count; ++i) records[i] = _accounts[who[i] = _parties[from + i]];
     }
 
     function advanceAmount(Terms calldata t) public pure returns (uint256) {
@@ -733,6 +748,13 @@ contract Baton is EIP712, ReentrancyGuardTransient, Multicall, Nonces {
         o.owed -= uint96(first);
         _pay(o.funder, first);
         _pay(t.seller, amount - first);
+    }
+
+    function _addBond(address party, uint256 amount) private {
+        Account storage a = _accounts[party];
+        if (a.bond == 0 && a.carried == 0 && a.faults == 0) _parties.push(party);
+        a.bond += SafeCast.toUint96(amount);
+        emit BondAdded(party, amount);
     }
 
     /// @dev Takes up to `amount` from the free part of a bond. The part that covers other parcels

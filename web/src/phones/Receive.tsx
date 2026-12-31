@@ -3,7 +3,7 @@ import type { Hex } from "viem";
 import { explain } from "../../../shared/chain.ts";
 import { CONTENTS } from "../../../shared/protocol.ts";
 import { Tick } from "../marks.tsx";
-import { useWords } from "../useWords.ts";
+import { useWords } from "../useWords.tsx";
 import type { Sentence } from "../words.ts";
 import { Act, PhotoInput } from "./parts.tsx";
 import type { Look, Player, Seal } from "./player.ts";

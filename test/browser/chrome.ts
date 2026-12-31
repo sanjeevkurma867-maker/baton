@@ -137,15 +137,17 @@ export class Page {
     }
   }
 
-  async type(label: string, value: string) {
-    const ok = await this.run<boolean>(`(() => {
+  async type(label: string, value: string, seconds = 10) {
+    const code = `(() => {
       const e = [...document.querySelectorAll("input, select")].find((e) => (e.closest("label")?.innerText ?? e.ariaLabel ?? "").includes(${JSON.stringify(label)}));
       if (!e) return false;
       Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), "value").set.call(e, ${JSON.stringify(value)});
       e.dispatchEvent(new Event(e.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
       return true;
-    })()`);
-    if (!ok) throw new Error(`There is no field called "${label}".`);
+    })()`;
+    for (const end = Date.now() + seconds * 1000; !(await this.run<boolean>(code)); await pause(80)) {
+      if (Date.now() > end) throw new Error(`There is no field called "${label}".`);
+    }
   }
 
   /** A picture of the screen, of the whole page, or of one thing on it. */

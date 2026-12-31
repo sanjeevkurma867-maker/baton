@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Chain } from "../../shared/chain.ts";
 import type { Net } from "../../shared/protocol.ts";
 import { getNet } from "./api.ts";
+import { Carriers } from "./carriers/Carriers.tsx";
 import { CasePage } from "./Case.tsx";
 import { How } from "./How.tsx";
 import { BatonArt } from "./marks.tsx";
@@ -35,7 +36,7 @@ export function App() {
   const chain = useMemo(() => (net ? new Chain(net, location.origin) : null), [net]);
   const page = route[0];
   // A phone in the middle of a handover needs the whole screen.
-  const bare = page === "p";
+  const bare = page === "p" || page === "back";
 
   return (
     <>
@@ -45,6 +46,7 @@ export function App() {
           <nav>
             <a href="#/" aria-current={page === "" ? "page" : undefined}>Play</a>
             <a href="#/phones" aria-current={page === "phones" ? "page" : undefined}>Use real phones</a>
+            <a href="#/carriers" aria-current={page === "carriers" ? "page" : undefined}>Carriers</a>
             <a href="#/seal" aria-current={page === "seal" || page === "label" ? "page" : undefined}>The seal</a>
             <a href="#/how" aria-current={page === "how" ? "page" : undefined}>How it works</a>
           </nav>
@@ -64,6 +66,8 @@ export function App() {
           <CasePage key={route[1]} chain={chain} id={route[1]} block={Number(route[2]) || net.deployBlock} />
         ) : page === "phones" || page === "p" ? (
           <Phones chain={chain} route={route} />
+        ) : page === "carriers" || page === "back" ? (
+          <Carriers chain={chain} route={route} />
         ) : page === "how" ? (
           <How net={net} />
         ) : (

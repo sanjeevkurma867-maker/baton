@@ -7,14 +7,17 @@ import {
   type Receipt, type Terms,
 } from "../../../shared/protocol.ts";
 import { NoRelay } from "../api.ts";
+import { stake } from "../backing.ts";
 import { BOND, PANEL_FEE, PRICE, type Place } from "../story/world.ts";
 import { oops, type Line, type Sentence } from "../words.ts";
-import { CARRIERS, same, soon, swallow, type Item, type Room } from "./room.ts";
+import { CARRIERS, same, soon, swallow, type Item, type Room, type Seat } from "./room.ts";
 
 /** The seal's own key, and its mark if it is made of seeds. */
 export type Seal = { key: LocalAccount; mark?: Hex };
 /** What a phone found when it looked at the seal. */
 export type Look = { at: number; tap: Hex; seal: Address; whole: boolean };
+/** A carrier with other people's money behind them: the person who signs, and the rent they pay. */
+export type Lent = { self: Signer; rent: number };
 export type Parcel = { product: string; serial: string; grams: number; seal: Seal; minutes: number; cash?: boolean };
 
 export class Player {
@@ -23,16 +26,24 @@ export class Player {
   readonly me: Signer;
   /** A finger or a wallet has to say yes each time, so ask for one signature at a time. */
   readonly asks: boolean;
+  readonly lent?: Lent;
 
-  constructor(room: Room, role: Place, me: Signer, asks = false) {
+  constructor(room: Room, role: Place, me: Signer, asks = false, lent?: Lent) {
     this.room = room;
     this.role = role;
     this.me = me;
     this.asks = asks;
+    this.lent = lent;
   }
 
   get mine() { return same(this.room.people[this.role], this.me.address); }
-  join = () => this.room.post("join", { role: this.role, address: this.me.address });
+  private seat = (was?: number): Seat => ({ role: this.role, address: this.me.address, rent: this.lent?.rent, was });
+  join = () => this.room.post("join", this.seat());
+  /** A carrier changes over between their own money and other people's. `was` is the rent of the pool they leave. */
+  async change(was?: number) {
+    await this.room.say("join", this.seat(was));
+    if (!this.mine) throw oops("The seller has made the offer already, so this cannot change now.");
+  }
 
   /** Play money goes into the bond with one signature. */
   async bond() {
@@ -44,7 +55,15 @@ export class Player {
   }
   private async bonded() {
     if (this.room.short(this.role) === null) await this.room.refresh();
-    if (this.room.short(this.role)) await this.bond();
+    if (!this.room.short(this.role)) return;
+    if (this.lent) throw oops("There is not enough money behind you yet.");
+    await this.bond();
+  }
+
+  /** The carrier's own part goes in first, and then others can add theirs. */
+  async stake(amount: bigint) {
+    const { self, rent } = this.lent!;
+    await this.room.send(`The ${this.role} puts in a part of their own`, ...(await stake(this.room.net, self, rent, amount)));
   }
 
   /** Lets the others check a seal made of seeds. */
@@ -207,13 +226,14 @@ export class Player {
 
 export type Todo =
   | { kind: "wait"; title: Line; body: Line }
-  | { kind: "bond" | "sell" | "take" | "pay" | "carry" | "undo" | "give" | "keep" | "collect" | "prove" | "receive" | "done" };
+  | { kind: "bond" | "pool" | "sell" | "take" | "pay" | "carry" | "undo" | "give" | "keep" | "collect" | "prove" | "receive" | "done" };
 
 /** What this person should do now. */
-export function todo({ room, role, asks }: Player): Todo {
+export function todo({ room, role, asks, lent }: Player): Todo {
   const { order, terms, offer, holder, next, asker, due } = room;
   const wait = (title: Line, body: Line): Todo => ({ kind: "wait", title, body });
   const begun = order && order.state !== "None";
+  if (!begun && lent && room.short(role)) return { kind: "pool" };
   if (!begun && asks && room.short(role)) return { kind: "bond" };
   if (!room.ready) return wait(["You are the {role}", { role }], "Waiting for everyone else to join.");
   if (!terms) return role === "seller" ? { kind: "sell" } : wait(["You are the {role}", { role }], "The seller is packing the box.");

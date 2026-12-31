@@ -2,6 +2,7 @@
 pragma solidity 0.8.30;
 
 import {Vm} from "forge-std/Vm.sol";
+import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {Base} from "./Base.t.sol";
 import {Baton} from "../src/Baton.sol";
 import {Pool, Pools} from "../src/Pools.sol";
@@ -41,6 +42,11 @@ abstract contract PoolBase is Base {
         pool.stake(rider.addr, amount, NEVER, salt, _sig(rider, d));
     }
 
+    /// The rider signs for the pool, and the rent goes behind the signature.
+    function _byPool(bytes32 digest) internal returns (bytes memory) {
+        return abi.encodePacked(_sig(rider, digest), uint16(RATE));
+    }
+
     function _poolDigest(bytes32 body) internal view returns (bytes32) {
         bytes32 domain = keccak256(
             abi.encode(
@@ -69,19 +75,26 @@ abstract contract PoolBase is Base {
         t.salt = bytes32(++salts);
         bytes32 id = current = baton.orderId(t);
         bytes[] memory sigs = new bytes[](1);
-        sigs[0] = _sig(rider, id);
+        sigs[0] = _byPool(id);
         token.mint(buyer.addr, price);
         baton.open(t, _sig(seller, id), sigs, NEVER, _pay(buyer, price, id));
     }
 
     function _toRider() internal returns (Signed memory) {
         _skip(60);
-        return _sign(_h(seller.addr, address(pool), GRAMS, 0), seal, seller, rider);
+        return _signPool(_h(seller.addr, address(pool), GRAMS, 0), seller);
     }
 
     function _toBuyer() internal returns (Signed memory) {
         _skip(60);
-        return _sign(_h(address(pool), buyer.addr, GRAMS, 0), seal, rider, buyer);
+        return _signPool(_h(address(pool), buyer.addr, GRAMS, 0), buyer);
+    }
+
+    function _signPool(Handover memory h, Vm.Wallet memory other) internal returns (Signed memory x) {
+        bytes32 d = baton.handoverDigest(h);
+        (bytes memory mine, bytes memory theirs) = (_byPool(d), _sig(other, d));
+        bool taking = h.to == address(pool);
+        x = Signed(h, _sig(seal, baton.tapDigest(h)), taking ? theirs : mine, taking ? mine : theirs);
     }
 
     /// The parcel reaches the rider and never arrives.
@@ -319,8 +332,11 @@ contract PoolsTest is PoolBase {
 
     function test_only_the_rider_signs_for_the_pool() public {
         bytes32 d = keccak256("a receipt");
-        assertEq(pool.isValidSignature(d, _sig(rider, d)), bytes4(0x1626ba7e));
-        assertEq(pool.isValidSignature(d, _sig(asha, d)), bytes4(0xffffffff));
+        assertEq(pool.isValidSignature(d, _byPool(d)), bytes4(0x1626ba7e));
+        assertEq(pool.isValidSignature(d, abi.encodePacked(_sig(asha, d), uint16(RATE))), bytes4(0xffffffff));
+        assertEq(pool.isValidSignature(d, abi.encodePacked(_sig(rider, d), uint16(RATE + 1))), bytes4(0xffffffff));
+        assertEq(pool.isValidSignature(d, _sig(rider, d)), bytes4(0xffffffff), "the rent has to follow");
+        assertEq(pool.isValidSignature(d, hex"04b0"), bytes4(0xffffffff), "the rent alone");
         assertEq(pool.isValidSignature(d, ""), bytes4(0xffffffff));
     }
 
@@ -349,19 +365,97 @@ contract PoolsTest is PoolBase {
         assertEq(pool.valueOf(ben.addr), 0);
     }
 
-    function test_pools_come_from_one_place() public {
-        assertTrue(pools.isPool(address(pool)));
-        assertFalse(pools.isPool(address(this)));
+    function test_a_pool_is_where_its_address_says() public {
         assertEq(address(pools.poolOf(rider.addr, RATE)), address(pool));
-        vm.expectRevert(Pools.AlreadyStarted.selector);
-        pools.start(rider.addr, RATE);
-        Pool other = pools.start(rider.addr, RATE + 1);
+        assertEq(pool.carrier(), rider.addr);
+        assertEq(pool.rate(), RATE);
+        assertEq(pool.notice(), NOTICE);
+        assertEq(address(pool.baton()), address(baton));
+        assertEq(string.concat(pool.name(), " ", pool.symbol()), "Baton pool BACK");
+        assertEq(pool.valueOf(asha.addr), 0, "nobody is here yet");
+
+        _stake(PRICE);
+        vm.recordLogs();
+        assertEq(address(pools.start(rider.addr, RATE)), address(pool), "starting it again does nothing");
+        assertEq(vm.getRecordedLogs().length, 0);
+        assertEq(pool.own(), PRICE);
+
+        Pool other = pools.start(rider.addr, 10_000);
         assertNotEq(address(other), address(pool));
+        assertEq(other.own(), 0, "each one has its own money");
         vm.expectRevert(Pools.RateTooHigh.selector);
         pools.start(rider.addr, 10_001);
-        assertEq(address(pools.start(rider.addr, 10_000).baton()), address(baton));
-        assertEq(pool.valueOf(asha.addr), 0, "nobody is here yet");
-        assertEq(pool.notice(), NOTICE);
+    }
+
+    /// Anyone can read who carries parcels here, straight from the contract, with nobody in between.
+    function test_everyone_with_a_bond_is_on_the_list() public {
+        (address[] memory who, Baton.Account[] memory records, uint256 total) = baton.parties(0, 100);
+        assertEq(total, 5, "four carriers and the seller");
+        assertEq(who.length, 5);
+        assertEq(who[1], carriers[1].addr);
+        assertEq(records[1].bond, BOND);
+
+        _stake(PRICE);
+        _stake(PRICE);
+        (who, records, total) = baton.parties(total, 100);
+        assertEq(total, 6, "a pool comes in like any other carrier, and once");
+        assertEq(who.length, 1);
+        assertEq(who[0], address(pool));
+        _loses(PRICE);
+        (who, records,) = baton.parties(5, 1);
+        assertEq(records[0].faults, 1);
+
+        // Taking the money out does not take anyone off it.
+        baton.confirmDelivery(_carriedBySecond(), _hand(carriers[1], buyer));
+        _withdraw(carriers[1], BOND);
+        _bond(carriers[1], 1);
+        (who, records, total) = baton.parties(1, 1);
+        assertEq(total, 6);
+        assertEq(who[0], carriers[1].addr);
+        assertEq(records[0].carried, 1);
+
+        // Any part of the list can be asked for, and a wrong question gets an empty answer.
+        (who,, total) = baton.parties(6, 100);
+        assertEq(who.length, 0);
+        assertEq(total, 6);
+        (who,,) = baton.parties(NEVER, NEVER);
+        assertEq(who.length, 0);
+        (who,,) = baton.parties(4, NEVER);
+        assertEq(who.length, 2);
+    }
+
+    function _carriedBySecond() internal returns (Terms memory t) {
+        t = _terms(1);
+        t.route[0] = carriers[1].addr;
+        t.salt = bytes32(++salts);
+        _open(t);
+    }
+
+    function test_only_our_own_pools_count() public {
+        assertTrue(pools.isPool(address(pool)));
+        assertFalse(pools.isPool(address(pools.poolOf(asha.addr, RATE))), "not started yet");
+        assertFalse(pools.isPool(address(pools.template())));
+        assertFalse(pools.isPool(address(this)));
+        assertFalse(pools.isPool(rider.addr));
+        // Copies of the same code from somewhere else, with the same words in them and with nonsense.
+        address copy = Clones.cloneWithImmutableArgs(address(pools.template()), abi.encode(rider.addr, RATE));
+        assertEq(Pool(copy).carrier(), rider.addr, "it looks like one");
+        assertFalse(pools.isPool(copy));
+        assertFalse(pools.isPool(Clones.cloneWithImmutableArgs(address(this), abi.encode(NEVER, NEVER))));
+        assertFalse(pools.isPool(Clones.clone(address(pools.template()))));
+    }
+
+    /// The code that every pool runs is no pool itself, so no money can get stuck in it.
+    function test_the_template_takes_no_money() public {
+        Pool t = pools.template();
+        token.mint(asha.addr, PRICE);
+        bytes memory toBack = _sig(asha, _payDigest(asha.addr, address(t), PRICE, t.backNonce("salt")));
+        bytes memory toStake = _sig(asha, _payDigest(asha.addr, address(t), PRICE, t.stakeNonce("salt")));
+        vm.expectRevert();
+        t.back(asha.addr, PRICE, NEVER, "salt", toBack);
+        vm.expectRevert();
+        t.stake(asha.addr, PRICE, NEVER, "salt", toStake);
+        assertEq(_has(asha), PRICE);
     }
 
     // ── Whatever happens, in any order ──

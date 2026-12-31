@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import type { Want, Why } from "../../../shared/seal/session.ts";
 import { Tick } from "../marks.tsx";
 import { SealCamera } from "../seal/SealCamera.tsx";
-import { useWords } from "../useWords.ts";
+import { useWords } from "../useWords.tsx";
 import { oops, type Sentence } from "../words.ts";
 import { Scanner, sealIn } from "./Code.tsx";
 import { canWatch } from "../seal/camera.ts";
@@ -83,7 +83,7 @@ export function SealInput({ want, got, torn }: { want: Want[] | null; got: (seal
   );
 }
 
-export function Sell({ me, scanned, used }: { me: Player; scanned: Hex | null; used: () => void }) {
+export function Sell({ me, scanned, used, records }: { me: Player; scanned: Hex | null; used: () => void; records: ReactNode }) {
   const { t } = useWords();
   const [draft, setDraft] = useState(loadDraft);
   const { product, serial, grams, minutes, cash } = draft;
@@ -116,6 +116,7 @@ export function Sell({ me, scanned, used }: { me: Player; scanned: Hex | null; u
       {seal
         ? <p className="got"><Tick ok />{t("The phone knows this seal.")} <button className="linkish" onClick={() => setSeal(null)}>{t("Use another")}</button></p>
         : <><p>{t("Close the box and stick a seal across the opening.")}</p><SealInput want={null} got={setSeal} /></>}
+      {records}
       <Act disabled={!ready} run={() => me.sell({ product: product.trim(), serial: serial.trim(), grams: n, seal: seal!, minutes, cash })}>
         {t("Offer it for ₹20,000")}
       </Act>

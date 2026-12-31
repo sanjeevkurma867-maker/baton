@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Gray } from "../../../shared/seal/find.ts";
 import type { Sealed } from "../../../shared/seal/seal.ts";
 import { Session, type Sight, type Want, type Why } from "../../../shared/seal/session.ts";
-import { useWords } from "../useWords.ts";
+import { useWords } from "../useWords.tsx";
 import type { Sentence } from "../words.ts";
 import { canWatch, film, watch, type Watching } from "./camera.ts";
 

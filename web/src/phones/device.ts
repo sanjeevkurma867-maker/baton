@@ -21,8 +21,9 @@ const write = (key: string, v: unknown) => {
   }
 };
 
-/** A key this page made, a key that only a fingerprint can use, or a wallet that holds its own. */
-export type Own = { way: "key"; secret: Hex } | ({ way: "finger" } & Finger) | { way: "wallet"; address: Address };
+/** A key this page made, a key that only a fingerprint can use, or a wallet that holds its own. `rent` is
+ *  there when a carrier works with other people's money behind them. */
+export type Own = ({ way: "key"; secret: Hex } | ({ way: "finger" } & Finger) | { way: "wallet"; address: Address }) & { rent?: number };
 export type Way = Own["way"];
 export type Keys = Partial<Record<Place, Own>>;
 export const loadKeys = (room: string) => read<Keys>(`baton:room:${room}`) ?? {};
@@ -30,13 +31,32 @@ export const saveKeys = (room: string, keys: Keys) => write(`baton:room:${room}`
 
 /** Sellers and carriers keep their key, so their public record grows with every parcel. A buyer gets a
  *  new one for each order, so nobody can see that two orders belong to the same person. */
-export async function ownFor(role: Place, way: Way, make: () => Promise<Own>): Promise<Own> {
-  const kept = read<Record<string, Own>>("baton:me") ?? {};
-  const name = `${role} ${way}`;
+export async function ownFor(role: Place | "backer", way: Way, make: () => Promise<Own>): Promise<Own> {
   if (role === "buyer" || way === "wallet") return make();
-  const own = kept[name] ?? (await make());
-  write("baton:me", { ...kept, [name]: own });
+  const own = kept()[`${role} ${way}`] ?? (await make());
+  keepKey(role, own);
   return own;
+}
+const kept = () => read<Record<string, Own>>("baton:me") ?? {};
+export const keptKeys = (): Own[] => Object.values(kept());
+export const keepKey = (role: Place | "backer", own: Own) => write("baton:me", { ...kept(), [`${role} ${own.way}`]: own });
+/** The key this device used before when it stood behind a carrier. */
+export const backerKey = (): Own | null => {
+  const keys = kept();
+  return (["finger", "wallet", "key"] satisfies Way[]).map((w) => keys[`backer ${w}`]).find(Boolean) ?? null;
+};
+/** What somebody has put behind a carrier, to compare with what it is worth now. */
+export const loadPut = (pool: Address): bigint => read<Record<Address, bigint>>("baton:put")?.[pool] ?? 0n;
+export const savePut = (pool: Address, amount: bigint) => write("baton:put", { ...read<object>("baton:put"), [pool]: amount });
+
+/** Names stay between people. They travel in a link, and the chain never sees them. */
+const NAME = 24;
+export const loadName = () => read<string>("baton:name") ?? "";
+export const saveName = (name: string) => write("baton:name", name.slice(0, NAME));
+export const nameOf = (who: Address): string | null => read<Record<Address, string>>("baton:names")?.[who.toLowerCase() as Address] ?? null;
+export function learnName(who: Address, name: string) {
+  const known = Object.entries(read<Record<string, string>>("baton:names") ?? {}).filter(([a]) => a !== who.toLowerCase()).slice(-40);
+  write("baton:names", Object.fromEntries([...known, [who.toLowerCase(), name.trim().slice(0, NAME)]]));
 }
 
 /** Storage is small, so a device forgets the tables it has not used for the longest time. */
