@@ -10,7 +10,7 @@ const BUYS = "Buyer pays into the contract", GETS = "Buyer's signature is record
 
 const cases: [string, string, string][] = [
   ["The box never arrives", "The last signature shows who had it", "That carrier, from its locked money"],
-  ["Someone opens it on the way", "The seeds moved, so the seal cannot sign and the next person refuses it", "Whoever has it"],
+  ["Someone opens it on the way", "The next phone sees that the seeds have moved, so nobody signs for the box", "Whoever has it"],
   ["The seal is whole but the item is wrong", "The buyer and the courier both sign for what they saw", "The seller, who closed the box"],
   ["The buyer says it never came", "The buyer's own signature", "Nobody. The seller keeps the money"],
   ["The courier keeps the buyer's cash", "The courier signed for the notes", "The courier. The same amount left its bond at that moment"],
@@ -48,7 +48,7 @@ export function How({ net }: { net: Net }) {
             <div><dt>Photo</dt><dd>0x7be1…c40a</dd></div>
           </dl>
           <ul>
-            <li><Tick ok /><div><b>The seal signs first</b><span>I am still whole.</span></div></li>
+            <li><Tick ok /><div><b>The seal signs first</b><span>I belong to this order, and I was here.</span></div></li>
             <li><Tick ok /><div><b>Then the courier</b><span>I have it, in good condition.</span></div></li>
             <li><Tick ok /><div><b>Then the warehouse</b><span>I gave it to the courier.</span></div></li>
           </ul>
@@ -88,6 +88,22 @@ export function How({ net }: { net: Net }) {
             <tbody>{cases.map(([what, shows, who]) => <tr key={what}><th scope="row">{what}</th><td>{shows}</td><td>{who}</td></tr>)}</tbody>
           </table>
         </div>
+      </section>
+
+      <section className="wrap compare">
+        <h2>Two trade-offs, and what we chose</h2>
+        <dl className="lies">
+          <Lie who="Fast money for the seller, and time for the buyer to return it">
+            The same money cannot do both. So the buyer's payment waits in the contract until the time to return is over,
+            and somebody else pays the seller at delivery, for a discount of 2%. If the item comes back, the contract
+            refunds the buyer, and the seller's bond repays whoever paid early.
+          </Lie>
+          <Lie who="No company as the judge, and still an end to every case">
+            Somebody has to decide the cases that no signature can settle, for example when a buyer opened the box alone.
+            Here that is three reviewers. Everyone accepts the same three before any money moves, and two have to agree.
+            They are asked for nothing else.
+          </Lie>
+        </dl>
       </section>
 
       <section className="ink">

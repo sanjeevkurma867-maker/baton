@@ -234,7 +234,7 @@ function Done({ me, room }: { me: Player; room: Room }) {
       <h1>{end ? line(end.verdict) : t(due ? "Everyone has signed" : "This order is finished")}</h1>
       <p>{end ? end.money.map(line).join(" ") : t(due ? "The contract ends the order as soon as it knows." : "Reading the result from the blockchain.")}</p>
       {id && openBlock > 0 && !due && <a className="go" href={`#/case/${id}/${openBlock}`}>{t("See how it was decided")}</a>}
-      {me.lent && <a className="go quiet" href={`#/carriers/${me.me.address}`}>{t("See your record")}</a>}
+      {carries(me.role) && !due && <a className="go quiet" href={`#/carriers/${me.me.address}`}>{t("See your record")}</a>}
       {me.role !== "buyer" && !me.lent && !due && <TakeOut me={me} />}
     </>
   );

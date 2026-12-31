@@ -6,7 +6,7 @@ export const te = {
   "Courier": "కొరియర్",
   "Buyer": "కస్టమర్",
   "With my fingerprint or face": "నా వేలిముద్రతో లేదా ముఖంతో",
-  "The key stays inside this phone's security chip, so nobody can copy it.": "కీ ఈ ఫోన్‌లోని సెక్యూరిటీ చిప్‌లోనే ఉంటుంది, కాబట్టి దాన్ని ఎవరూ కాపీ చేయలేరు.",
+  "Your phone keeps the key, so not even this page can read it.": "కీని మీ ఫోనే దాచుకుంటుంది, కాబట్టి ఈ పేజీ కూడా దాన్ని చదవలేదు.",
   "With a key this page keeps": "ఈ పేజీ దాచుకునే కీతో",
   "The quickest way to try it.": "ప్రయత్నించడానికి ఇదే అన్నిటికంటే త్వరగా అయ్యే పద్ధతి.",
   "With my own wallet": "నా సొంత వాలెట్‌తో",

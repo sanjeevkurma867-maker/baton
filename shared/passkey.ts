@@ -1,6 +1,6 @@
-// Accounts that a fingerprint or a face controls. The key is made inside the phone's security chip
-// and never leaves it. This file turns what a phone returns into a signature the contract accepts,
-// and checks such a signature without asking anyone, so it also works with no internet.
+// Accounts that a fingerprint or a face controls. The phone makes the key and keeps it, so no page can read
+// it. This file turns what a phone returns into a signature the contract accepts, and checks such a
+// signature without asking anyone, so it also works with no internet.
 import { p256 } from "@noble/curves/p256.js";
 import {
   concatHex, decodeAbiParameters, encodeAbiParameters, getContractAddress, getCreate2Address, hashTypedData, hexToBytes,

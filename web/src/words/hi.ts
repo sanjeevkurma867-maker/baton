@@ -7,7 +7,7 @@ export const hi: Record<Sentence, string> = {
   "Courier": "कूरियर",
   "Buyer": "ग्राहक",
   "With my fingerprint or face": "मेरे फ़िंगरप्रिंट या चेहरे से",
-  "The key stays inside this phone's security chip, so nobody can copy it.": "चाबी इसी फ़ोन की सिक्योरिटी चिप में रहती है, इसलिए कोई उसकी नक़ल नहीं कर सकता।",
+  "Your phone keeps the key, so not even this page can read it.": "चाबी आपका फ़ोन ही रखता है, इसलिए यह पेज भी उसे नहीं पढ़ सकता।",
   "With a key this page keeps": "इस पेज में रखी चाबी से",
   "The quickest way to try it.": "आज़माने का सबसे तेज़ तरीक़ा।",
   "With my own wallet": "मेरे अपने वॉलेट से",

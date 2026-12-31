@@ -29,7 +29,7 @@ export async function newOwn(net: Net, way: Way, what: string): Promise<Own> {
 }
 
 const WAYS: [Way, Sentence, Sentence][] = [
-  ["finger", "With my fingerprint or face", "The key stays inside this phone's security chip, so nobody can copy it."],
+  ["finger", "With my fingerprint or face", "Your phone keeps the key, so not even this page can read it."],
   ["key", "With a key this page keeps", "The quickest way to try it."],
   ["wallet", "With my own wallet", "Your wallet signs, and the relay still pays the gas."],
 ];

@@ -96,7 +96,7 @@ export function Front({ chain }: { chain: Chain }) {
             later.
           </Question>
           <Question sign="finger" ask="What if nobody has a wallet?">
-            A fingerprint is enough. The key stays inside the phone, and nobody pays for gas.
+            A fingerprint or a face is enough. The phone keeps the key, and our relay pays the network's fee.
           </Question>
           <Question sign="words" ask="What if somebody does not read English?">
             The phones speak Telugu, Hindi and English, and read every step aloud.
@@ -113,7 +113,7 @@ export function Front({ chain }: { chain: Chain }) {
               <tr><th scope="row">Who holds the money</th><td>The platform</td><td>A contract nobody controls</td></tr>
               <tr><th scope="row">Who keeps the records</th><td>The platform</td><td>Everyone who touched the parcel</td></tr>
               <tr><th scope="row">Who decides who pays</th><td>The platform, even when its own warehouse is at fault</td><td>The signatures, or a panel both sides chose</td></tr>
-              <tr><th scope="row">When the seller is paid</th><td>Days or weeks after delivery</td><td>In the same transaction as the delivery</td></tr>
+              <tr><th scope="row">When the seller is paid</th><td>Days or weeks after delivery</td><td>At delivery, if they give 2% to whoever waits instead</td></tr>
               <tr><th scope="row">When a return is refunded</th><td>After someone checks it</td><td>At the door, when the courier signs</td></tr>
             </tbody>
           </table>

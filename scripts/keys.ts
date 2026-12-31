@@ -31,5 +31,5 @@ for (const name of ["DEPLOYER_KEY", "RELAYER_KEY"]) {
   }
 }
 console.log("\nTest ETH is free. Paste the address above into a faucet: https://docs.base.org/chain/network-faucets");
-console.log("0.0001 is enough to deploy. 0.001 also pays for about 60 stories on the site.");
+console.log("0.0001 is enough to deploy. 0.001 also pays for about 100 stories on the site.");
 console.log("Then run: npm run deploy -- base-sepolia");

@@ -1,5 +1,5 @@
-// A key that only a fingerprint or a face can use. The phone makes it inside its security chip, so
-// not even this page can read it.
+// A key that only a fingerprint or a face can use. The phone makes it and keeps it, so not even this
+// page can read it. Some phones share it, locked, with their owner's other devices.
 import { hexToBytes, toHex, type Address, type Hex } from "viem";
 import { passkeyAccount, type Signer } from "../../../shared/passkey.ts";
 import { oops } from "../words.ts";

@@ -2,7 +2,7 @@
 // and writes the table in the README.
 //   npm run gas
 // Everything runs twice and the second run counts, because a carrier's first order pays extra to create its records.
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import type { LocalAccount } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { poolOf } from "../shared/passkey.ts";
@@ -13,6 +13,7 @@ import {
 import { finger } from "../test/finger.ts";
 import { setup } from "../test/setup.ts";
 import { back, leave, RENT, stake, takeOut } from "../web/src/backing.ts";
+import { fill, show } from "./fill.ts";
 
 type People = { seller: LocalAccount; warehouse: LocalAccount; courier: LocalAccount; buyer: () => LocalAccount };
 
@@ -141,8 +142,7 @@ for (const n of [OPEN, DELIVER, PAYOUT]) for (const what of [FINGERS, " (keys)"]
 console.table(table);
 writeFileSync("docs/gas.json", `${JSON.stringify(table, null, 2)}\n`);
 
-const show = (n: number) => n.toLocaleString("en-US");
-const rows = [
+fill("README.md", "gas", [
   "| Step | Gas |", "|---|---:|",
   `| The buyer pays | ${show(sum(OPEN))} |`,
   `| The delivery is recorded | ${show(sum(DELIVER))} |`,
@@ -155,9 +155,7 @@ const rows = [
   `| Each signature made with a fingerprint | + ${show(sum("Each fingerprint in place of a key"))} |`,
   `| A wallet for a fingerprint, once for each person | ${show(sum("A wallet for a fingerprint"))} |`,
   `| Putting money behind a carrier | ${show(sum("Somebody backs the carrier"))} |`,
-];
-writeFileSync("README.md", readFileSync("README.md", "utf8")
-  .replace(/(<!-- gas:start -->)[\s\S]*?(<!-- gas:end -->)/, (_, a, b) => `${a}\n${rows.join("\n")}\n${b}`));
+]);
 console.log(`An honest order: ${show(all(""))} gas in 3 transactions. Every handover on the way costs nothing.`);
 env.stop();
 process.exit(0);
