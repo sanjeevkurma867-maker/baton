@@ -74,7 +74,8 @@ export async function sit(chrome: Browser, url: string, { langs = {}, fingers = 
   await desk.press("Start");
   await desk.see("Scan this with each phone");
   const read = (what: string) => desk.run<string[]>(`[...document.querySelectorAll(${JSON.stringify(what)})].map((e) => e.dataset.text)`);
-  const [link] = await read(".joincode .code");
+  // The code on the table may hold this computer's Wi-Fi address, and there a phone lends no fingerprint and no camera.
+  const link = (await read(".joincode .code"))[0].replace(/^https?:\/\/[^/]+/, url);
   const codes = (await read(".seals .code")) as [string, string];
   const hands = await Promise.all((Object.keys(ROLE) as Place[]).map(async (role) => {
     const lang = langs[role] ?? "en";

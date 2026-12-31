@@ -7,6 +7,12 @@ const port = Number(process.env.CHAIN_PORT ?? 8545);
 const rpc = `http://127.0.0.1:${port}`;
 const KEY: Hex = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"; // published test key
 
+const client = createPublicClient({ transport: http(rpc, { retryCount: 0 }) });
+if (await client.getBlockNumber().then(() => true, () => false)) {
+  console.error(`A chain is already running on port ${port}, probably from another Baton. Open http://localhost:4600, or stop that one first.`);
+  process.exit(1);
+}
+
 const anvil = spawn(
   "node_modules/.bin/anvil", ["--port", String(port), "--block-time", "1", "--silent"], { stdio: "inherit" },
 );
@@ -22,7 +28,6 @@ anvil.on("exit", (code) => {
   process.exit(code ?? 0);
 });
 
-const client = createPublicClient({ transport: http(rpc) });
 for (let i = 0; ; ++i) {
   try {
     await client.getBlockNumber();
