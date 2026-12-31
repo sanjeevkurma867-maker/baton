@@ -98,9 +98,10 @@
   .cannot .icon { width: 44px; height: 44px; padding: 10px; }
 }
 @media print {
-  @page { margin: 8mm; }
+  @page { margin: 6mm 8mm; }
   .top, .foot, .lostline, .sheetbar { display: none !important; }
-  .labels { width: 182mm; max-width: none; margin: 0; padding: 0; border-radius: 0; box-shadow: none; }
+  /* Six of them fill one sheet of A4. */
+  .labels { width: 182mm; max-width: none; margin: 0; padding: 0; gap: 2mm 14mm; border-radius: 0; box-shadow: none; }
   .seallabel { width: 84mm; break-inside: avoid; }
   html, body { background: #fff; }
 }

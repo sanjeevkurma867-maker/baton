@@ -1,5 +1,7 @@
 # Baton
 
+![Baton's front page asks: Who swapped the phone? Next to it is an open parcel with a brick in it, and a torn seal.](docs/images/home.jpg)
+
 **When a parcel goes wrong, the company that runs the warehouse usually decides who pays. Baton gives that job to a smart contract.**
 
 One rule settles every case:
@@ -9,8 +11,6 @@ One rule settles every case:
 Each time the box changes hands, three signatures make a receipt: the seal on the box, the person taking it and the person giving it. The receipts stay on people's phones. They reach the blockchain only when money has to move. Whoever cannot show the next receipt pays, from money they locked before the parcel left the shop.
 
 Built for the Blockchain Hackathon at Elan, IIT Hyderabad. Theme: Trust in Centralized E-Commerce Fulfillment Networks. **Track 3, Returns and Disputes.**
-
-![A story on Baton's page. The courier has opened the box, and the buyer's phone shows which seeds of the seal have moved. The buyer does not sign.](docs/images/play.jpg)
 
 **It is designed for a real door in India:**
 
@@ -31,9 +31,11 @@ Built for the Blockchain Hackathon at Elan, IIT Hyderabad. Theme: Trust in Centr
 
 You need no wallet, no account and no test money.
 
+![A story on Baton's page. The courier has opened the box, and the buyer's phone shows which seeds of the seal have moved. The buyer does not sign.](docs/images/play.jpg)
+
 | The seal is checked, in Telugu | No internet: phones read each other's codes | Anyone can look up a courier |
 |:---:|:---:|:---:|
-| <img src="docs/images/seal.jpg" width="230" alt="A phone in Telugu. The camera sees the seal, and every seed is marked blue because it is where it should be."> | <img src="docs/images/codes.jpg" width="230" alt="A phone in Telugu with no internet. It shows its signature as a moving code for the other phone to read."> | <img src="docs/images/carrier.jpg" width="400" alt="A courier's public record: 22,500 rupees behind them, 2,500 of it their own, one parcel delivered, never found responsible."> |
+| <img src="docs/images/seal.jpg" width="230" alt="A phone in Telugu. The camera sees the seal, and every seed has a yellow mark because it is where it should be."> | <img src="docs/images/codes.jpg" width="230" alt="A phone in Telugu with no internet. It shows its signature as a moving code for the other phone to read."> | <img src="docs/images/carrier.jpg" width="400" alt="A courier's public record: 22,500 rupees behind them, 2,500 of it their own, one parcel delivered, never found responsible."> |
 
 <!-- contracts:start -->
 The contracts are not on a public test network yet. `npm run deploy -- base-sepolia` puts them there and fills in this table.
@@ -199,7 +201,7 @@ It covers routes with one to four carriers, paid in advance and in cash, with th
 
 **Broken on purpose.** `npm run test:mutants` damages the contracts in 464 ways, one at a time. It drops conditions, moves limits by one, skips steps and leaves fields out of what people sign. A test notices every one.
 
-**Whole journeys.** Another 152 contract tests include 39 attacks and random orders, with a check after every step that every rupee belongs to somebody. 85 app tests play up to five separate devices with their own keys and their own internet. 12 tests drive a real browser with a pretend camera and a pretend fingerprint reader. The same 12 also pass in WebKit, the engine that iPhones use (`npm run test:safari`, on a Mac).
+**Whole journeys.** Another 152 contract tests include 39 attacks and random orders, with a check after every step that every rupee belongs to somebody. 89 app tests play up to five separate devices with their own keys and their own internet. 12 tests drive a real browser with a pretend camera and a pretend fingerprint reader. The same 12 also pass in WebKit, the engine that iPhones use (`npm run test:safari`, on a Mac).
 
 **The basics.** Nobody has special rights, because there is no owner and no admin. Every function that moves money is protected against re-entry. A payment that cannot be delivered waits to be collected, so one bad address cannot freeze an order. A signature counts for one order, in one contract, on one chain.
 

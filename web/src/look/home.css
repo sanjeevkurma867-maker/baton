@@ -15,7 +15,7 @@
 .crime .one { --x: 47%; --from: 36px; --long: clamp(84px, 12.6vw, 182px); top: 0; }
 .crime .one::before { top: 100%; }
 .crime .one::after { top: calc(100% + var(--long)); }
-.crime .two { --x: 70%; --from: 76px; --long: clamp(30px, 5vw, 72px); bottom: -3%; animation-delay: 0.9s; }
+.crime .two { --x: 70%; --from: 140px; --long: clamp(14px, 2.6vw, 40px); bottom: 3%; animation-delay: 0.9s; }
 .crime .two::before { bottom: 100%; }
 .crime .two::after { bottom: calc(100% + var(--long)); }
 .figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 40px; padding-block: 24px 14px; }
@@ -50,6 +50,7 @@
   color: inherit; font-weight: 400; position: relative; display: grid; gap: 3px; align-content: start; min-height: 92px; padding: 15px 44px 17px 18px; background: var(--card); text-decoration: none; border-radius: 15px;
   box-shadow: var(--shade); transition: translate 0.2s var(--quick), box-shadow 0.2s, background 0.2s;
 }
+.cheat a :is(b, span) { text-wrap: balance; }
 .cheat a b { font-size: 17.5px; line-height: 1.22; }
 .cheat a span { font-size: 15.5px; line-height: 1.35; color: var(--soft); }
 .cheat a .icon { position: absolute; right: 16px; top: 17px; color: var(--line-strong); transition: color 0.2s, translate 0.2s var(--quick); }
@@ -129,7 +130,6 @@
 .table-call .lead { color: #d5e5dd; }
 
 @media (max-width: 1020px) {
-  .crime .two { --from: 140px; }
   .door > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {

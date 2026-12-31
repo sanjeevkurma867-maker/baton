@@ -166,5 +166,6 @@ legend { padding: 0 0 9px; font-weight: 650; line-height: 1.35; }
 @media print {
   .top, .foot, .lostline, .theatre, .desk > :not(:has(.seals)), .desk aside > :not(.seals), .seals > :not(.seal) { display: none !important; }
   .desk, .seals { display: block !important; margin: 0; border: 0; padding: 0; box-shadow: none; }
+  .desk { padding: 1mm; }
   .seals .seal { grid-template-columns: 62mm minmax(0, 1fr); margin: 0 0 12mm; break-inside: avoid; border: 0.4mm solid #000; border-radius: 0; }
 }

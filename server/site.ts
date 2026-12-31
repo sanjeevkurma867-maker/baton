@@ -31,6 +31,16 @@ export function addPages(app: Hono, { rpcUrl, backup }: Net) {
     await next();
     c.header("Cache-Control", "no-cache");
   });
+  // A shared link shows a picture, and whoever fetches it needs its whole address. Only the server knows that.
+  app.use("*", async (c, next) => {
+    await next();
+    if (!c.res.ok || !c.res.headers.get("Content-Type")?.startsWith("text/html")) return;
+    const { host, protocol } = new URL(c.req.url);
+    const at = `${c.req.header("X-Forwarded-Proto")?.startsWith("https") ? "https:" : protocol}//${host}`;
+    const page = (await c.res.text()).replace('content="/preview.jpg"', `content="${at}/preview.jpg"`);
+    // Asked for again each time, so that nobody is left with the page from before an update.
+    c.res = c.html(page, 200, { "Cache-Control": "no-cache" });
+  });
   app.use("*", serveStatic({ root: "./web/dist" }));
   // A page from before an update may ask for a file that is gone. The front page is not an answer to that.
   for (const files of ["/assets/*", "/art/*"]) app.get(files, (c) => c.notFound());

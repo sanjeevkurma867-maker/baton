@@ -1,5 +1,5 @@
 // The flat things that get stuck on the shapes: the screen of the phone, the ink on the box, and the seal.
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { dice, scatter } from "../../shared/seal/draw.ts";
 import { LABEL } from "../../shared/seal/find.ts";
@@ -55,12 +55,8 @@ function seal(seeds: boolean, big = 1) {
   </svg>`;
 }
 
-/** The app on the phone. It says what the real one says when somebody hands over a parcel. */
-const screen = () => `<div style="width:720px;height:1533px;background:#0b3b2e;color:#fff;font-family:'Archivo',Arial;display:flex;flex-direction:column;box-sizing:border-box;padding:96px 48px 60px">
-  <div style="font-size:34px;opacity:.8">Courier</div>
-  <div style="font-size:74px;font-weight:700;line-height:1.05;margin-top:14px">The seal is whole</div>
-  <div style="flex:1;margin:44px 0;border-radius:44px;background:#f2f5f1;display:grid;place-items:center">${seal(true, 1.4).replace('width="1260" height="1380"', 'width="600" height="657"')}</div>
-  <div style="background:#f5c518;color:#13201a;border-radius:32px;font-size:48px;font-weight:700;text-align:center;padding:38px">Sign for the parcel</div></div>`;
+/** The app on the phone, exactly as `npm run pictures -- screen` took it from the real one. */
+const screen = () => `<img src="data:image/png;base64,${readFileSync("scripts/studio/screen.png", "base64")}" style="display:block;width:720px;height:1533px">`;
 
 /** The phone that somebody ordered, fresh from the shop: a mustard field in the evening. */
 const wall = () => `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1533" viewBox="0 0 720 1533">
@@ -74,7 +70,7 @@ export async function prints(chrome: Browser, folder: string) {
   const take = async (name: string, html: string, width: number, height: number) => {
     await page.ask("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     await page.ask("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
-    await page.run(`document.documentElement.innerHTML = ${JSON.stringify(`<body style="margin:0">${html.replace("<svg ", '<svg style="display:block" ')}</body>`)}; document.fonts.ready.then(() => 1)`);
+    await page.run(`document.documentElement.innerHTML = ${JSON.stringify(`<body style="margin:0">${html.replace("<svg ", '<svg style="display:block" ')}</body>`)}; Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode())]).then(() => 1)`);
     const file = join(folder, `${name}.png`);
     writeFileSync(file, await page.shot());
     return file;
