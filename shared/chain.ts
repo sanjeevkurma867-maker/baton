@@ -131,12 +131,12 @@ export class Chain {
   }
 
   /** Looks for events between two blocks until `enough` have turned up, from the first block on or back from the
-   *  last. Public nodes refuse to search far in one go. Most take 2,000 blocks, and some only 200. */
+   *  last. Public nodes refuse to search far in one go. Some take 10,000 blocks or more, many 2,000, and some only 200. */
   private async search(
     topics: (Hex | null)[], [first, last]: [number, number], enough: (found: BatonEvent[]) => boolean, back = false,
   ): Promise<BatonEvent[]> {
     const found: Log[] = [];
-    let page = 2000;
+    let page = 10_000;
     for (let done = 0; done <= last - first && done < 1_000_000; ) {
       const parts = Array.from({ length: 10 }, (_, i) => done + i * page).filter((n) => first + n <= last);
       try {
@@ -150,7 +150,7 @@ export class Chain {
         found.push(...pages.flat().map((l) => formatLog(l)));
       } catch (e) {
         if (page <= 200) throw e;
-        page = 200;
+        page = page > 2000 ? 2000 : 200;
         continue;
       }
       if (enough(readEvents(found))) break;

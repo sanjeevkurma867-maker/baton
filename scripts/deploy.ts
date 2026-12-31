@@ -6,6 +6,7 @@ import { createPublicClient, createWalletClient, formatEther, http, type Hex } f
 import { privateKeyToAccount } from "viem/accounts";
 import { chainOf } from "../shared/chain.ts";
 import type { Net } from "../shared/protocol.ts";
+import { fill } from "./fill.ts";
 
 const networks: Record<string, Pick<Net, "chainId" | "name" | "rpcUrl" | "backup" | "explorer">> = {
   local: { chainId: 31337, name: "Local test chain", rpcUrl: "/rpc", explorer: null },
@@ -23,11 +24,13 @@ const networks: Record<string, Pick<Net, "chainId" | "name" | "rpcUrl" | "backup
 const MIN_WINDOW = 10;
 /** How long somebody who backs a carrier must wait before leaving. A real deployment would use a week. */
 const NOTICE = 60n;
+/** All five contracts together take a little less than this. */
+const GAS = 10_500_000n;
 
 type Placed = Record<string, { address: string; tx: Hex; gas: string }>;
 
-/** Puts the addresses into the README, between its two markers. */
-export function fillReadme(readme: string, net: Net, txs: Placed): string {
+/** Puts the addresses into the README. */
+function fillReadme(net: Net, txs: Placed) {
   const what: Record<string, string> = {
     Baton: "Holds the money and decides who pays", TestRupee: "Play money that anyone can make",
     Batch: "Sends several signed actions as one transaction",
@@ -37,11 +40,22 @@ export function fillReadme(readme: string, net: Net, txs: Placed): string {
     const { address, tx } = txs[name];
     return `| **${name}** | ${what[name]} | [\`${address}\`](${net.explorer}/address/${address}#code) | [${tx.slice(0, 10)}…](${net.explorer}/tx/${tx}) |`;
   });
-  const table = [
+  fill("README.md", "contracts", [
     `The contracts are live on **${net.name}** (chain ${net.chainId}).`, "",
     "| Contract | What it does | Address | Deployed in |", "|---|---|---|---|", ...rows,
-  ].join("\n");
-  return readme.replace(/(<!-- contracts:start -->)[\s\S]*?(<!-- contracts:end -->)/, (_, a, b) => `${a}\n${table}\n${b}`);
+  ]);
+}
+
+/** Asks a few times, because the next machine may know what this one has not heard yet. */
+async function patient<T>(ask: () => Promise<T>): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await ask();
+    } catch (e) {
+      if (i === 4) throw e;
+      await new Promise((r) => setTimeout(r, 2_000));
+    }
+  }
 }
 
 export async function deploy(network: string, key: Hex, rpc?: string, { save = true } = {}) {
@@ -57,13 +71,20 @@ export async function deploy(network: string, key: Hex, rpc?: string, { save = t
   if (seen !== base.chainId) throw new Error(`Expected chain ${base.chainId} but the node is on ${seen}.`);
   const balance = await client.getBalance({ address: account.address });
   console.log(`Deploying to ${base.name} from ${account.address} (${formatEther(balance)} ETH)`);
-  if (balance === 0n) throw new Error("This account has no test ETH. Get some from a faucet first.");
+  // Better to stop now than halfway, with the test ETH gone and nothing to show for it.
+  const need = GAS * (await client.estimateFeesPerGas()).maxFeePerGas;
+  if (balance < need) {
+    throw new Error(`This takes about ${Number(formatEther(need)).toFixed(5)} test ETH today, and the account has ${formatEther(balance)}. Get some more from a faucet, then run it again.`);
+  }
 
   const txs: Placed = {};
   let deployBlock = 0;
+  // A public node is many machines, and one of them can be a block behind. So the count is kept here.
+  let nonce = await client.getTransactionCount({ address: account.address, blockTag: "pending" });
   const put = async (name: string, args: unknown[] = []) => {
     const artifact = JSON.parse(readFileSync(`contracts/out/${name}.sol/${name}.json`, "utf8"));
-    const hash = await wallet.deployContract({ abi: artifact.abi, bytecode: artifact.bytecode.object, args } as never);
+    const hash = await patient(() => wallet.deployContract({ abi: artifact.abi, bytecode: artifact.bytecode.object, args, nonce } as never));
+    nonce++;
     const r = await client.waitForTransactionReceipt({ hash, timeout: 180_000 });
     if (r.status !== "success" || !r.contractAddress) throw new Error(`${name} did not deploy.`);
     txs[name] = { address: r.contractAddress, tx: hash, gas: r.gasUsed.toString() };
@@ -83,7 +104,7 @@ export async function deploy(network: string, key: Hex, rpc?: string, { save = t
   writeFileSync(`deployments/${network}.json`, `${JSON.stringify({ net, minWindow: MIN_WINDOW, txs }, null, 2)}\n`);
   console.log(`Saved deployments/${network}.json`);
   if (net.explorer) {
-    writeFileSync("README.md", fillReadme(readFileSync("README.md", "utf8"), net, txs));
+    fillReadme(net, txs);
     console.log("Wrote the addresses into README.md");
   }
   return net;
