@@ -1,8 +1,8 @@
 // What happens on the screen while each sentence is spoken. Nothing here is acted out: the clicks,
 // the seals, the signatures and the transactions are the same as for anyone who opens the site.
-import type { Camera } from "./camera.ts";
-import { pause } from "./camera.ts";
 import { sit } from "../../test/browser/hands.ts";
+import { pause, type Camera } from "./camera.ts";
+import type { Line } from "./lines.ts";
 
 /** `skip` lets a test chain jump ahead. On a public chain it does nothing, and the wait is cut out of the film. */
 export type Set = { url: string; live: boolean; skip: (seconds: number) => Promise<unknown>; links: string[] };
@@ -32,6 +32,7 @@ const problem: Scene = async (cam, { url }) => {
 const seal: Scene = async (cam, { url }) => {
   await cam.open(`${url}/#/seal`);
   await cam.see("What happens to it on the way?", 40);
+  await cam.note("These seals are drawn by a computer", "left");
   await cam.roll();
   await cam.say("2.1", [
     [0.36, () => cam.scroll(".drawn", 12)],
@@ -90,8 +91,9 @@ const door: Scene = async (cam, { url }) => {
   await cam.table([
     { ...phone, page: t.courier.page, title: "The courier's phone", x: 40 },
     { ...phone, page: t.buyer.page, title: "The buyer's phone", x: 382 },
-    { page: t.desk, title: "The contract", phone: false, x: 728, y: 16, width: 512, height: 566, zoom: 1 },
+    { page: t.desk, title: "The contract", phone: false, x: 728, y: 16, width: 512, height: 524, zoom: 1 },
   ]);
+  await cam.note("The real app, with a seal drawn by a computer", "right");
   // The money stays at the top of its screen, whatever the page above it does.
   await t.desk.run(`{ document.documentElement.style.scrollBehavior = "auto"; document.body.style.paddingBottom = "600px"; setInterval(() => scrollTo(0, document.querySelector(".moves").getBoundingClientRect().top + scrollY - 3), 50); }`);
   await pause(1200);
@@ -228,6 +230,25 @@ const limits: Scene = async (cam, { url, links }) => {
   await cam.card("You are responsible for a parcel until the next person signs for it.", links);
   await cam.say("8.2");
   await pause(2500);
+};
+
+/** Your own films, already as wide as the others, with the sentences of their part over them. */
+export type Clip = { seconds: number; lines: Line[] };
+export const yours = (address: string, clips: Clip[]): Scene => async (cam) => {
+  await cam.open(address);
+  await cam.page.run(`Promise.all([...document.querySelectorAll("video")].map((v) => v.readyState > 3 || new Promise((done) => { v.oncanplaythrough = () => done(true); })))`);
+  await cam.page.run("show(0)");
+  await cam.roll();
+  for (const [k, { seconds, lines }] of clips.entries()) {
+    await cam.page.run(`show(${k}).play()`);
+    const from = Date.now();
+    const until = (at: number) => pause(Math.max(0, from + at * seconds * 1000 - Date.now()));
+    for (const [i, line] of lines.entries()) {
+      await until(i / lines.length);
+      await cam.say(line);
+    }
+    await until(1);
+  }
 };
 
 export const scenes: Record<number, Scene> = { 1: problem, 2: seal, 3: rule, 4: door, 5: swap, 6: back, 7: parts, 8: limits };

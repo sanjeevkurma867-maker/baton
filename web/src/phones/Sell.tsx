@@ -105,7 +105,7 @@ export function Sell({ me, scanned, used, records }: { me: Player; scanned: Hex 
       <label>{t("Weight when closed, in grams")}<input inputMode="numeric" value={grams} onChange={(e) => set({ grams: e.target.value.replace(/\D/g, "") })} /></label>
       <label>{t("Deliver within")}
         <select value={minutes} onChange={(e) => set({ minutes: Number(e.target.value) })}>
-          {[2, 5, 15].map((m) => <option key={m} value={m}>{t("{min} minutes", { min: m })}</option>)}
+          {[2, 5, 15, 60].map((m) => <option key={m} value={m}>{t("{min} minutes", { min: m })}</option>)}
         </select>
       </label>
       <fieldset>

@@ -8,6 +8,9 @@ const css = `
   .top { position: fixed; pointer-events: none; z-index: 2147483647; }
   .band { inset: auto 0 0 0; height: ${BAND}px; padding: 0 60px 3px; background: #17130e; color: #fff; display: grid; place-items: center; text-align: center;
     font: 600 25px/1.28 "Archivo Variable", "Helvetica Neue", Arial, sans-serif; text-wrap: balance; }
+  .note { bottom: ${BAND + 12}px; padding: 5px 12px; background: #fff; color: #17130e; border: 2px solid #17130e; border-radius: 4px; display: none;
+    font: 600 16px/1.35 "Archivo Variable", "Helvetica Neue", Arial, sans-serif; }
+  .note.on { display: block; }
   .ring { border: 5px solid #1a3cf2; border-radius: 9px; opacity: 0; transition: opacity 0.25s; }
   .ring.on { opacity: 1; }
   .hand { left: 0; top: 0; width: 34px; height: 34px; opacity: 0; transition: opacity 0.25s; }
@@ -47,13 +50,13 @@ export const overlay = `(() => {
     const css = new CSSStyleSheet();
     css.replaceSync(${JSON.stringify(css)});
     top.adoptedStyleSheets = [css];
-    top.innerHTML = '<div class="top table"></div><div class="top ring"></div><div class="top code"></div><div class="top card"></div><div class="top band"></div>'
+    top.innerHTML = '<div class="top table"></div><div class="top ring"></div><div class="top code"></div><div class="top card"></div><div class="top band"></div><div class="top note"></div>'
       + '<svg class="top hand" viewBox="0 0 24 24"><path d="M4 2v17l4.6-4.3 3 6.9 3.2-1.4-3-6.7h6.4z"/></svg>';
     document.documentElement.append(root);
     const room = new CSSStyleSheet();
     room.replaceSync("body { padding-bottom: ${BAND}px !important; } html { scroll-behavior: auto !important; scrollbar-width: none; }");
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, room];
-    const [table, ring, code, card, band, hand] = top.children;
+    const [table, ring, code, card, band, note, hand] = top.children;
     const add = (to, tag, set) => { const e = Object.assign(document.createElement(tag), set); to.append(e); return e; };
     let at = null, idle;
     const hide = () => hand.classList.remove("on");
@@ -69,6 +72,8 @@ export const overlay = `(() => {
     });
     window.film = {
       say: (words) => { band.textContent = words; },
+      /** Small words that stay above the big ones, on one side. */
+      note: (words, side) => { note.textContent = words; note.style[side] = "40px"; note.classList.add("on"); },
       /** Moves the pointer, faster over short ways. The first time it comes in from the lower right.
           When there is nothing to do for it, it goes away, so that it does not cover any words. */
       move: async (x, y) => {

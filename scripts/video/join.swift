@@ -88,4 +88,4 @@ export.videoComposition = look
 export.shouldOptimizeForNetworkUse = true
 try await export.export(to: out, as: .mp4)
 try FileManager.default.removeItem(at: voice)
-print(Int(at.seconds.rounded()))
+print(at.seconds)

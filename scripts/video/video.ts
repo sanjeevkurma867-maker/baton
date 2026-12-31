@@ -6,15 +6,19 @@
 //   npm run video -- without 6       leaves part 6 out, if the video gets too long
 //   npm run video -- join            films nothing, and only joins what is there
 //
-// Your own films go into video/own. 2.mov takes the place of part 2, and 3+.mov comes after part 3.
+// Your own films go into video/own. 2.mov takes the place of part 2, with the sentences of that part
+// over it. So do 2a.mov, 2b.mov and so on, one for each sentence. 2-sound.mov takes its place as well,
+// but keeps its own sound, and so does 3+.mov, which comes after part 3.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { dice, draw, scatter } from "../../shared/seal/draw.ts";
 import { filmOf } from "../../test/browser/film.ts";
 import { setup } from "../../test/setup.ts";
 import { Camera } from "./camera.ts";
 import type { Line } from "./lines.ts";
-import { scenes, type Set } from "./scenes.ts";
+import { BAND } from "./overlay.ts";
+import { scenes, yours, type Clip, type Set } from "./scenes.ts";
 import { all, OUT, partOf, run, speak } from "./voice.ts";
 
 const CACHE = "node_modules/.cache";
@@ -34,7 +38,9 @@ process.setMaxListeners(0); // every browser wants to know when this ends
 
 mkdirSync(`${OUT}/own`, { recursive: true });
 const own = (name: string) => readdirSync(`${OUT}/own`).filter((f) => f.replace(/\.\w+$/, "") === name).map((f) => `${OUT}/own/${f}`)[0];
-const parts = args.includes("join") ? [] : chosen.length ? chosen : every.filter((n) => !own(String(n)));
+const quiet = (n: number) => readdirSync(`${OUT}/own`)
+  .filter((f) => new RegExp(`^${n}[a-z]?\\.\\w+$`, "i").test(f)).sort((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : 1));
+const parts = args.includes("join") ? [] : chosen.length ? chosen : every.filter((n) => !own(`${n}-sound`));
 
 const needed = all.filter((l) => parts.includes(partOf(l)));
 const sounds = new Map(await Promise.all(needed.map(async (l) => [l, await speak(l)] as const)));
@@ -53,17 +59,42 @@ const set: Set = {
 };
 // The phones at the door look at a seal that a computer drew, because there is no table here.
 const SEAL = `${CACHE}/seal.y4m`;
-if (parts.includes(4)) {
+if (parts.includes(4) && !quiet(4).length) {
   const roll = dice(7);
   filmOf(draw(scatter(roll, "mustard")), SEAL, roll, { pictures: 40 });
 }
 
+/** A page that shows nothing but your own films, turned and sized like the others. */
+async function stage(n: number, films: string[]) {
+  await made;
+  const lines = needed.filter((l) => partOf(l) === n);
+  // The letter of a film says with which sentence it begins. It goes on until the next one.
+  const first = films.map((f, k) => (k && f.toLowerCase().charCodeAt(1) - 97) || 0);
+  const clips: Clip[] = await Promise.all(films.map(async (film, k) => ({
+    seconds: Number((await run(`${CACHE}/join`, [`${CACHE}/own-${n}-${k}.mp4`, `${OUT}/own/${film}`])).stdout),
+    lines: lines.slice(first[k], first[k + 1]),
+  })));
+  // Chrome shows films a little too light on a Mac. We measured by how much, and the filter takes it back.
+  const darker = ["R", "G", "B"].map((c) => `<feFunc${c} type="gamma" exponent="1.15"/>`).join("");
+  const page = `${CACHE}/own-${n}.html`;
+  writeFileSync(page, `<!doctype html><title>Your films</title>
+<style>body { margin: 0; background: #d3a878; } video { width: 100vw; height: calc(100vh - ${BAND}px); filter: url(#true); } svg { position: absolute; }</style>
+<svg width="0" height="0"><filter id="true" color-interpolation-filters="sRGB"><feComponentTransfer>${darker}</feComponentTransfer></filter></svg>
+${films.map((_, k) => `<video muted preload="auto" src="own-${n}-${k}.mp4"></video>`).join("")}
+<script>
+  const all = [...document.querySelectorAll("video")];
+  const show = (k) => { all.forEach((v, i) => { v.style.display = i === k ? "block" : "none"; }); return all[k]; };
+</script>`);
+  return yours(pathToFileURL(page).href, clips);
+}
+
 async function make(n: number, again = true): Promise<void> {
   const from = Date.now();
-  const cam = new Camera((l: Line) => sounds.get(l)!, n === 4 ? SEAL : undefined);
+  const films = quiet(n);
+  const cam = new Camera((l: Line) => sounds.get(l)!, n === 4 && !films.length ? SEAL : undefined);
   try {
     await cam.start();
-    await scenes[n](cam, set);
+    await (films.length ? await stage(n, films) : scenes[n])(cam, set);
     const reel = await cam.stop();
     await made;
     const list = `${CACHE}/reel-${n}.json`;
@@ -85,9 +116,9 @@ await Promise.all([0, 1, 2].map(async () => { for (let n; (n = queue.shift()); )
 env?.stop();
 
 await made;
-const films = every.flatMap((n) => [own(String(n)) ?? `${OUT}/${n}.mp4`, own(`${n}+`)]).filter((f): f is string => !!f);
+const films = every.flatMap((n) => [own(`${n}-sound`) ?? `${OUT}/${n}.mp4`, own(`${n}+`)]).filter((f): f is string => !!f);
 if (!process.exitCode && films.every((f) => existsSync(f))) {
-  const seconds = Number((await run(`${CACHE}/join`, [`${OUT}/baton.mp4`, ...films])).stdout);
+  const seconds = Math.round(Number((await run(`${CACHE}/join`, [`${OUT}/baton.mp4`, ...films])).stdout));
   console.log(`${OUT}/baton.mp4: ${Math.floor(seconds / 60)} min ${seconds % 60} s`);
   if (seconds > 300) console.log("That is too long. The rules allow five minutes at most.");
 }
