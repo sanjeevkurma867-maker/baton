@@ -46,7 +46,7 @@
     "test:contracts": "forge test",
     "test:app": "node --test --test-force-exit test/*.test.ts",
     "test:browser": "vite build && node --test --test-force-exit test/browser/*.test.ts",
-    "test:safari": "vite build && mkdir -p node_modules/.cache && swiftc -O test/browser/safari.swift -o node_modules/.cache/safari && ENGINE=safari node --test --test-force-exit test/browser/*.test.ts",
+    "test:safari": "vite build && mkdir -p node_modules/.cache && swiftc -O test/browser/safari.swift -o node_modules/.cache/safari && ENGINE=safari node --test --test-force-exit --test-concurrency=5 test/browser/*.test.ts",
     "test:mutants": "node test/mutants.ts",
     "gas": "node scripts/gas.ts",
     "every": "node scripts/every.ts",

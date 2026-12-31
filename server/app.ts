@@ -6,7 +6,7 @@ import {
   createWalletClient, decodeFunctionData, http, isAddressEqual, toFunctionSelector, type Address, type Hex, type LocalAccount,
 } from "viem";
 import { batonAbi, passkeysAbi, poolAbi, poolsAbi } from "../shared/abi.ts";
-import { Chain, chainOf, explain } from "../shared/chain.ts";
+import { Chain, chainOf, explain, lineOf } from "../shared/chain.ts";
 import { poolOf } from "../shared/passkey.ts";
 import {
   answerCase, asOne, orderId, unpack, validReceipt, type Call, type Net, type Receipt, type Terms,
@@ -135,6 +135,7 @@ export function createApp({ net, publicNet, relayer, log = console.log }: Option
           gas = await chain.client.estimateGas({ account: relayer.address, ...one });
           break;
         } catch (e) {
+          if (lineOf(e)) throw e; // our own way to the chain, which says nothing about the call
           // Public nodes sit behind a balancer, and one can be a block behind the last transaction.
           if (!shared || Date.now() - lastSent > 8_000) throw new Refused(explain(e));
           await new Promise((r) => setTimeout(r, 1_500));

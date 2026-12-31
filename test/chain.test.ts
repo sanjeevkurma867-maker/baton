@@ -2,9 +2,11 @@
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import { after, before, test } from "node:test";
-import { Chain } from "../shared/chain.ts";
+import { HttpRequestError } from "viem";
+import { Chain, explain } from "../shared/chain.ts";
 import { World } from "../web/src/story/world.ts";
 import { readCase } from "../web/src/verdict.ts";
+import { BOOKS } from "../web/src/words.ts";
 import { setup } from "./setup.ts";
 
 type Ask = { id: number; method: string; params: { fromBlock?: string; toBlock?: string }[] };
@@ -63,4 +65,17 @@ test("a case is read to its end, however long the order takes", async () => {
   const { verdict, rows } = await readCase(env.chain, w.id, w.openBlock);
   assert.equal(verdict, "The order finished and the seller was paid");
   assert.equal(rows.length, 3);
+});
+
+test("a bad line is told in plain words, and nobody searches for long without one", async (t) => {
+  const url = "https://node.test";
+  const [gone, busy] = [new HttpRequestError({ url }), new HttpRequestError({ url, status: 429 })];
+  const chain = new Chain(env.net);
+  t.mock.method(chain.client, "getBlockNumber", async () => 5_000n);
+  const ask = t.mock.method(chain.client, "request", async () => { throw gone; });
+  await assert.rejects(chain.history(`0x${"1".repeat(64)}`, 1), gone);
+  assert.equal(ask.mock.callCount(), 1, "a shorter search would not help");
+  assert.equal(explain(gone), "No answer. Check your internet and try again.");
+  assert.equal(explain(busy), "The blockchain does not answer yet.");
+  for (const book of Object.values(BOOKS)) for (const e of [gone, busy]) assert.ok(explain(e) in book);
 });

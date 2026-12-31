@@ -5,7 +5,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import type { Hex } from "viem";
 import type { Net } from "../shared/protocol.ts";
 import { createApp } from "./app.ts";
-import { addLocalChain, addPages } from "./site.ts";
+import { addLocalChain, addPages, stayAwake } from "./site.ts";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 
@@ -50,6 +50,9 @@ server.on("error", (e: NodeJS.ErrnoException) => {
   console.error(e.code === "EADDRINUSE" ? `Port ${port} is in use. Stop the other copy, or start this one with PORT=${port + 1}.` : e.message);
   process.exit(1);
 });
+
+// Render sets this by itself, and nobody else does.
+if (process.env.RENDER_EXTERNAL_URL) stayAwake(process.env.RENDER_EXTERNAL_URL);
 
 (async function tower() {
   for (;;) {

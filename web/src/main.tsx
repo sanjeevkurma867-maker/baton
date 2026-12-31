@@ -27,14 +27,14 @@ window.addEventListener("vite:preloadError", (e) => {
 
 // Without internet some pictures stay away. An empty place looks better than a broken one, and they come back later.
 // The document has to listen, because browsers never tell the window that a picture has loaded.
-const pictures = (gone: boolean) => ({ target }: Event) => {
-  if (!(target instanceof HTMLImageElement)) return;
-  target.classList.toggle("gone", gone);
-  target.classList.toggle("here", !gone);
+const pictures = (state: "here" | "gone") => ({ target }: Event) => {
+  if (target instanceof HTMLImageElement) target.dataset.picture = state;
 };
-document.addEventListener("error", pictures(true), true);
-document.addEventListener("load", pictures(false), true);
-window.addEventListener("online", () => { for (const i of document.querySelectorAll<HTMLImageElement>("img.gone")) i.src = i.getAttribute("src")!; });
+document.addEventListener("error", pictures("gone"), true);
+document.addEventListener("load", pictures("here"), true);
+window.addEventListener("online", () => {
+  for (const i of document.querySelectorAll<HTMLImageElement>('img[data-picture="gone"]')) i.src = i.getAttribute("src")!;
+});
 
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
 

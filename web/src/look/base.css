@@ -45,7 +45,7 @@ h3 { font-size: 19px; font-weight: 650; line-height: 1.25; letter-spacing: -0.00
 p { text-wrap: pretty; }
 b { font-weight: 650; }
 img { display: block; max-width: 100%; height: auto; }
-img.gone { visibility: hidden; }
+img[data-picture="gone"] { visibility: hidden; }
 button, a, input, select { font: inherit; color: inherit; }
 /* A language that is only a name on a button uses the letters of the phone. Loading ours for that takes seconds on a weak signal. */
 :root:not(:lang(te)) button:lang(te), :root:not(:lang(hi)) button:lang(hi) { font-family: "Noto Sans Telugu", "Noto Sans Devanagari", "Kohinoor Telugu", "Kohinoor Devanagari", "Nirmala UI", system-ui, sans-serif; }
@@ -72,7 +72,7 @@ code { font: 500 14px/1.4 ui-monospace, "SF Mono", Menlo, monospace; overflow-wr
 .go {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 12px 24px; justify-self: start;
   background: var(--mustard); color: var(--ink); border: 0; border-radius: 13px; box-shadow: inset 0 -2px 0 rgb(80 50 0 / 0.16);
-  font-size: 17.5px; font-weight: 650; line-height: 1.2; text-align: center; text-decoration: none; font-variant-numeric: tabular-nums;
+  font-size: 17.5px; font-weight: 650; line-height: 1.2; text-align: center; text-wrap: pretty; text-decoration: none; font-variant-numeric: tabular-nums;
   transition: background 0.15s, transform 0.15s var(--quick), box-shadow 0.15s;
 }
 .go:hover:not(:disabled) { background: var(--mustard-up); }
@@ -82,6 +82,8 @@ code { font: 500 14px/1.4 ui-monospace, "SF Mono", Menlo, monospace; overflow-wr
 .go.quiet:hover:not(:disabled) { background: var(--wash); box-shadow: inset 0 0 0 1.5px #93a69c; }
 .go.quiet:disabled { background: transparent; color: var(--soft); }
 .go .icon { width: 20px; height: 20px; }
+/* When the words need two lines, they start next to the icon. Centred, they would leave it alone at the edge. */
+.go:has(> .icon:first-child) { text-align: start; }
 .field .go:disabled { background: var(--field-up); }
 .field > * .go.quiet, .field .go.quiet { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.38); }
 .field .go.quiet:hover:not(:disabled) { background: rgb(255 255 255 / 0.09); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.7); }

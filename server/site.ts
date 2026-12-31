@@ -48,6 +48,12 @@ export function addPages(app: Hono, { rpcUrl, backup }: Net) {
   app.get("*", serveStatic({ path: "./web/dist/index.html" }));
 }
 
+/**
+ * A free server falls asleep when nobody has called for 15 minutes. The next visitor then waits a minute, and until
+ * then the watchtower answers for nobody. So it calls its own public address before that.
+ */
+export const stayAwake = (url: string) => setInterval(() => void fetch(`${url}/api/config`).catch(() => {}), 10 * 60_000);
+
 /** A phone on the same Wi-Fi cannot reach a chain on this computer, so pass its reads through. */
 export function addLocalChain(app: Hono, rpc: string) {
   const reads = new Set([

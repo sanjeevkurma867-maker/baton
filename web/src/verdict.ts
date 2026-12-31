@@ -83,7 +83,7 @@ export async function readCase(chain: Chain, id: Hex, block: number): Promise<Lo
   let verdict: Line = STATUS[state];
   let detail: Line = state === "Closed"
     ? "It ended long after it began, and this page did not read that far. The explorer has the rest."
-    : "It has not finished yet. Reload the page to see what has changed.";
+    : "It has not finished yet. What happens next appears here by itself.";
   let money = rows.at(-1)?.text ?? [];
   if (settled) {
     verdict = ["The {who} was responsible", { who: who(settled.args.responsible) }];

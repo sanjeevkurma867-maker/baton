@@ -7,7 +7,7 @@
 .crime { position: relative; margin-right: clamp(-90px, -4vw, 0px); animation: appear 0.7s; }
 .crime img { width: 100%; }
 /* The labels point at things in the picture, so they come after it. */
-.crime:has(img:not(.here)) .tag { display: none; }
+.crime:has(img:not([data-picture="here"])) .tag { display: none; }
 .crime .tag { position: absolute; padding: 7px 14px 8px; white-space: nowrap; border-radius: 11px; background: #fff; color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.25; box-shadow: 0 12px 30px -8px rgb(3 24 17 / 0.6); animation: rise 0.5s 0.5s var(--quick) backwards; }
 /* A line from the words to the thing they are about, with a dot on it. */
 .crime .tag { left: calc(var(--x) - var(--from)); }

@@ -1,7 +1,7 @@
 import { ArrowRight, CircleAlert, CircleCheckBig, ExternalLink, FileImage, Hourglass } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Hex } from "viem";
-import type { Chain } from "../../shared/chain.ts";
+import { explain, lineOf, type Chain } from "../../shared/chain.ts";
 import { loadPhoto } from "./phones/device.ts";
 import { AddressTag, Bones, Icon } from "./ui.tsx";
 import { useWords } from "./useWords.tsx";
@@ -12,23 +12,49 @@ import type { Sentence } from "./words.ts";
 export function CasePage({ chain, id, block }: { chain: Chain; id?: string; block: number }) {
   const { t, line, known } = useWords();
   const [data, setData] = useState<Loaded | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
+  /** Why it could not be read, and whether that was only the line. */
+  const [failed, setFailed] = useState<{ why: string; line: boolean } | null>(null);
+  const [tries, setTries] = useState(0);
+  const real = /^0x[0-9a-f]{64}$/.test(id ?? "");
 
+  // It reads the case again until the order is finished, so a new receipt or a lost connection needs no reload.
   useEffect(() => {
-    if (!id || !/^0x[0-9a-f]{64}$/.test(id)) return setFailed("That is not an order number." satisfies Sentence);
-    let live = true;
-    readCase(chain, id as Hex, block).then((d) => live && setData(d), (e: Error) => live && setFailed(e.message));
-    return () => { live = false; };
-  }, [chain, id, block]);
+    if (!real) return setFailed({ why: "That is not an order number." satisfies Sentence, line: false });
+    let [live, timer] = [true, 0];
+    const read = async () => {
+      if (!document.hidden) {
+        try {
+          const now = await readCase(chain, id as Hex, block);
+          if (!live) return;
+          setFailed(null);
+          setData(now);
+          if (now.state === "Closed") return;
+        } catch (e) {
+          if (!live) return;
+          setFailed({ why: explain(e), line: !!lineOf(e) });
+        }
+      }
+      timer = setTimeout(read, 6_000) as unknown as number;
+    };
+    void read();
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [chain, id, real, block, tries]);
 
   const { explorer, name } = chain.net;
-  if (failed) {
+  if (failed && !data) {
     return (
       <section className="notice">
         <span className="sad"><Icon of={CircleAlert} size={28} /></span>
         <h1>{t("We could not read that case")}</h1>
-        <p>{known(failed)}</p>
-        <a className="go" href="#/">{t("Play a story")}</a>
+        <p>{known(failed.why)}</p>
+        {failed.line && <p className="small" role="status">{t("This page tries again by itself.")}</p>}
+        <div className="row">
+          {failed.line && <button className="go" onClick={() => { setFailed(null); setTries(tries + 1); }}>{t("Try again")}</button>}
+          <a className={failed.line ? "go quiet" : "go"} href="#/">{t("Play a story")}</a>
+        </div>
       </section>
     );
   }

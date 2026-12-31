@@ -7,6 +7,7 @@ import { batonAbi, poolsAbi, testRupeeAbi } from "../shared/abi.ts";
 import {
   backNonce, bondNonce, calls, CONTENTS, pack, pools, randomHash, rupees, signPayment, signWithdraw, stakeNonce,
 } from "../shared/protocol.ts";
+import { createApp } from "../server/app.ts";
 import { World } from "../web/src/story/world.ts";
 import { setup } from "./setup.ts";
 
@@ -83,6 +84,16 @@ test("passes on the contract's reason when it refuses", async () => {
   const r = await relay([calls.finalize(env.net, w.terms)]);
   assert.equal(r.status, 400);
   assert.equal(r.body.error, "The order is not at that stage.");
+});
+
+test("a relay that cannot reach the chain says so, and does not blame the call or the caller", async () => {
+  const net = { ...env.net, rpcUrl: "http://127.0.0.1:1" }; // nobody listens there
+  const { app } = createApp({ net, publicNet: net, relayer: privateKeyToAccount(generatePrivateKey()), log: () => {} });
+  const w = new World(env.net, env.chain, env.relay);
+  await w.open();
+  const r = await app.request("/api/relay", { method: "POST", body: JSON.stringify({ calls: [calls.finalize(env.net, w.terms)] }) });
+  assert.equal(r.status, 500);
+  assert.deepEqual(await r.json(), { error: "The relay could not do that just now. Please try again." });
 });
 
 test("many people at once each get their own transaction", async () => {

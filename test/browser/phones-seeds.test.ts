@@ -11,6 +11,8 @@ import { launch, skip, type Browser } from "./browser.ts";
 import { filmOf } from "./film.ts";
 import { sit } from "./hands.ts";
 
+/** Reading a seal takes a few seconds, and much longer when other tests keep the computer busy. */
+const WAIT = 60;
 const home = mkdtempSync(join(tmpdir(), "baton-film-"));
 let env: Awaited<ReturnType<typeof setup>>;
 let [chrome, other]: Browser[] = [];
@@ -31,23 +33,23 @@ after(() => {
   rmSync(home, { recursive: true, force: true });
 });
 
-test("a printed photo of the seal does not get past the buyer", { skip, timeout: 150_000 }, async () => {
+test("a printed photo of the seal does not get past the buyer", { skip, timeout: 240_000 }, async () => {
   const t = await sit(chrome, env.url, { phones: other });
   await t.seller.press("Make a seal with mustard seeds");
-  await t.seller.see("The phone knows this seal.", {}, 30);
+  await t.seller.see("The phone knows this seal.", {}, WAIT);
   await t.seller.press("Offer it for ₹20,000");
   await Promise.all([t.warehouse.press("Take the job"), t.courier.press("Take the job")]);
   await t.buyer.press("Pay ₹20,000");
   for (const [from, to] of [["seller", "warehouse"], ["warehouse", "courier"]] as const) {
     await t[to].press("Check the seal");
-    await t[to].see("Now run a finger over it", {}, 30);
+    await t[to].see("Now run a finger over it", {}, WAIT);
     await t[to].press("It feels right");
     await t[to].press("No scale? Use the packed weight");
     await t[to].press("Sign: I have it, in good condition");
     await t[from].press("Sign: I gave it to the {to}", { to });
   }
   await t.buyer.press("Check the seal");
-  await t.buyer.see("This is a photo of the seal", {}, 30);
+  await t.buyer.see("This is a photo of the seal", {}, WAIT);
   await t.buyer.press("Do not accept");
   await t.buyer.see("Do not accept this box");
   await t.buyer.press("Do not accept");

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { Hono } from "hono";
-import { addPages } from "../server/site.ts";
+import { addPages, stayAwake } from "../server/site.ts";
 import type { Net } from "../shared/protocol.ts";
 
 const skip = existsSync("web/dist/index.html") ? false : "the site is not built";
@@ -49,6 +49,18 @@ test("a shared link shows a picture with its whole address", { skip }, async () 
   const r = await app.request("http://baton.test/preview.jpg");
   assert.equal(r.headers.get("Content-Type"), "image/jpeg");
   assert.ok((await r.arrayBuffer()).byteLength < 300_000, "chat apps leave out big pictures");
+});
+
+test("a free server calls itself before its 15 minutes are over, and a call that fails does no harm", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const call = t.mock.method(globalThis, "fetch", async () => { throw new Error("no line"); });
+  stayAwake("https://baton.test");
+  for (const times of [1, 2, 3]) {
+    t.mock.timers.tick(14 * 60_000);
+    await new Promise(setImmediate); // an error that nobody catches would stop the server here
+    assert.ok(call.mock.callCount() >= times);
+  }
+  assert.deepEqual(call.mock.calls[0].arguments, ["https://baton.test/api/config"]);
 });
 
 test("no page lets in a script, or a frame, from anywhere else", { skip }, async () => {

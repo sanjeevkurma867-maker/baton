@@ -1,5 +1,6 @@
 // What the tests that play stories share: a chain, a browser, and the few things a visitor does.
 import { after, before } from "node:test";
+import { World } from "../../web/src/story/world.ts";
 import { setup } from "../setup.ts";
 import { launch, skip, type Browser, type Page } from "./browser.ts";
 
@@ -19,8 +20,10 @@ export function stage(port: number) {
     if (seconds) await env.chain.until((await env.chain.now()) + seconds);
   };
   return {
-    visit: (path = "") => browser.device(env.url + path),
+    visit: (path = "", script = "") => browser.device(env.url + path, { script }),
     wait,
+    /** An order that this test plays itself, without a page. */
+    world: () => new World(env.net, env.chain, env.relay, { deliverIn: 600 }),
     /** Goes on to the next step. Some stories wait for a deadline there. */
     on: async (page: Page, button: string, title: string, seconds = 0) => {
       await page.press(button, 20);

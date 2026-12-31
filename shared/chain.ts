@@ -1,8 +1,8 @@
 // Everything the app reads comes straight from the contract through a public node.
 import {
   BaseError, ContractFunctionRevertedError, createPublicClient, decodeErrorResult, defineChain, fallback, http,
-  encodeEventTopics, formatLog, parseEventLogs, toHex, type Address, type Hex, type Log,
-  type PublicClient,
+  encodeEventTopics, formatLog, HttpRequestError, LimitExceededRpcError, parseEventLogs, TimeoutError,
+  toHex, WaitForTransactionReceiptTimeoutError, type Address, type Hex, type Log, type PublicClient,
 } from "viem";
 import { batchAbi, batonAbi, poolAbi, poolsAbi, testRupeeAbi } from "./abi.ts";
 import { orderId, STAGE, STATE, type Call, type Net, type Terms } from "./protocol.ts";
@@ -152,7 +152,8 @@ export class Chain {
         }));
         found.push(...pages.flat().map((l) => formatLog(l)));
       } catch (e) {
-        if (page <= 200) throw e;
+        // Without a line a shorter search does not help either.
+        if (page <= 200 || lineOf(e) === "gone") throw e;
         page = page > 2000 ? 2000 : 200;
         continue;
       }
@@ -208,13 +209,24 @@ const said: Record<string, (a: readonly unknown[]) => string> = {
   LossesFirst: () => "This carrier owes the backers more than there is, so nobody new can join.",
 };
 
-/** Turns a revert into a sentence. */
+/** Whether an error is about the way to the chain: `gone` if nothing came back, `busy` if a node could not answer. */
+export function lineOf(e: unknown): "gone" | "busy" | null {
+  if (!(e instanceof BaseError)) return null;
+  const http = e.walk((x) => x instanceof HttpRequestError) as HttpRequestError | null;
+  if (http) return http.status ? "busy" : "gone";
+  const slow = [TimeoutError, LimitExceededRpcError, WaitForTransactionReceiptTimeoutError];
+  return e.walk((x) => slow.some((kind) => x instanceof kind)) ? "busy" : null;
+}
+
+/** Turns a revert, or a bad line, into a sentence. */
 export function explain(e: unknown): string {
   if (e instanceof BaseError) {
     const reverted = e.walk((x) => x instanceof ContractFunctionRevertedError) as ContractFunctionRevertedError | null;
     if (reverted?.data) return sentence(reverted.data.errorName, reverted.data.args ?? []);
     const withData = e.walk((x) => typeof (x as { data?: unknown }).data === "string") as { data?: Hex } | null;
     if (withData?.data && withData.data.length >= 10) return explainData(withData.data);
+    const line = lineOf(e);
+    if (line) return line === "gone" ? "No answer. Check your internet and try again." : "The blockchain does not answer yet.";
     return e.shortMessage;
   }
   return e instanceof Error ? e.message : String(e);

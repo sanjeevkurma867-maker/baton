@@ -2,7 +2,7 @@
 import { ArrowLeft, ArrowRight, CircleAlert, FileText, RotateCw, Timer } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Hex } from "viem";
-import type { Chain } from "../../shared/chain.ts";
+import { explain, type Chain } from "../../shared/chain.ts";
 import { relay } from "./api.ts";
 import { fetchBoxes, Mark, Tick } from "./marks.tsx";
 import { Moves, NAMES, PhoneArt, Scene, Trail } from "./scene.tsx";
@@ -61,7 +61,7 @@ export function Stage({ chain, story, again, leave }: { chain: Chain; story: Sto
         requestAnimationFrame(() => label.current?.focus({ preventScroll: true }));
       }
     } catch (e) {
-      setFailed((e as Error).message);
+      setFailed(explain(e));
       setLook(null);
     } finally {
       setBusy(false);

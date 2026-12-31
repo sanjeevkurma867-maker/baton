@@ -51,7 +51,7 @@ details.seen > :not(summary) { margin-top: 12px; }
 .inner.alone { margin-top: 22px; gap: 16px; }
 .handset h1 { font-size: clamp(29px, 8.2vw, 36px); line-height: 1.06; }
 .handset .label { padding: 24px 20px 22px; gap: 15px; border-radius: 22px; box-shadow: var(--shade-up); }
-.handset .go { justify-self: stretch; min-height: 58px; font-size: 18px; border-radius: 15px; }
+.handset .go { justify-self: stretch; min-height: 58px; padding-inline: 14px; font-size: clamp(16px, 4.6vw, 18px); border-radius: 15px; }
 
 .bar { display: flex; align-items: center; gap: 8px; min-height: 46px; }
 .bar .brand { font-size: 22px; gap: 9px; margin-right: auto; }

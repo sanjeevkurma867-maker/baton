@@ -37,9 +37,9 @@ const BUSY = `{
 test("the camera learns a seal and knows it again", { skip, timeout: 150_000 }, async () => {
   const page = await chrome.device(`${env.url}/#/seal`, { script: BUSY });
   await page.press("Use my camera");
-  await page.see("It knows your seal", 30);
+  await page.see("It knows your seal", 60);
   await page.press("Check a seal");
-  await page.see("The seal is whole", 30);
+  await page.see("The seal is whole", 60);
   assert.deepEqual(page.errors, []);
 });
 

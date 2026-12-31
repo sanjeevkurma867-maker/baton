@@ -53,7 +53,9 @@ export function App() {
   useEffect(() => {
     let timer = 0;
     getNet().then((n) => {
-      setNet(n);
+      // Whoever presses "Try again" twice gets two answers. Only the first one counts, because a story that is
+      // running already would lose its chain with the second one.
+      setNet((first) => first ?? n);
       setFailed(null);
     }, (e: Error) => {
       setFailed(e.message);

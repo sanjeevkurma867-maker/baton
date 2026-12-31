@@ -6,6 +6,30 @@ import { choose, stage } from "./stage.ts";
 
 const { visit, on } = stage(8692);
 
+/** The server is just waking up. The first question gets no answer, and the third gets one when the story is running already. */
+const WAKING = `{
+  const [real, pause] = [window.fetch, (ms) => new Promise((r) => setTimeout(r, ms))];
+  let asked = 0;
+  window.fetch = async (...what) => {
+    if (String(what[0]).endsWith("/api/config")) {
+      const n = ++asked;
+      if (n === 1) throw new TypeError("nobody is there");
+      if (n === 2) await pause(400);
+      else while (!document.body.innerText.includes("It learns where every seed fell")) await pause(20);
+    }
+    return real(...what);
+  };
+}`;
+
+test("a visitor who presses twice while the server wakes up still gets the whole story", { skip, timeout: 60_000 }, async () => {
+  const page = await visit("/#/play/courier-steals", WAKING);
+  await page.see("Baton is not reachable");
+  await page.run(`{ const press = () => [...document.querySelectorAll("button")].find((b) => b.innerText === "Try again").click(); press(); setTimeout(press, 100); }`);
+  await page.see("Seller's phone");
+  await on(page, "Send it to the warehouse", "The warehouse signs for the box");
+  assert.deepEqual(page.errors, []);
+});
+
 test("a printed copy of the seal does not get past the courier", { skip, timeout: 150_000 }, async () => {
   const page = await visit();
   // The labels come with their picture. A picture that stayed away comes back with the internet.
