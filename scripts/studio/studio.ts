@@ -92,7 +92,6 @@ const SHOTS: Record<string, Shot> = {
   sealed: { make: "CLOSED WITH_PHONE", size: [1700, 1700], tries: 500, from: [-23, 42, 56], to: [2.6, 11.5, 1.5], angle: 33, sharp: { open: 0.3, at: [2, 14, 6] }, low: [-14, 0, -10], high: [19, 31, 14], seeds: pinch(10.42, 0.05, 0.75), film: [3.7, 2.75, 10.62, 0.03], behind: [-44, 40, -46] },
   close: { make: "CLOSED", size: [1700, 1200], tries: 500, from: [-6.5, 22.5, 11.5], to: [0.1, 10.4, -0.1], angle: 27, sharp: { open: 0.32, at: [0.1, 10.5, 0.2] }, low: [-14, 0, -10], high: [14, 11.2, 10], seeds: pinch(10.42, 0.05, 0.9), film: [3.9, 2.95, 10.62, 0.06], behind: [54, 50, -34] },
   kit: { make: "KIT", size: [1600, 1200], tries: 500, from: [-9, 25, 27], to: [0.2, 1.2, 0.4], angle: 32, low: [-11.5, 0, -7], high: [8, 9.2, 7], k: 0.5, seeds: heap(190, -4.6, 4.2, 2.1) },
-  baton: { make: "BATON", size: [900, 620], tries: 700, from: [0, 9, 40], to: [0, 5.2, 0], flat: 47, low: [-9.5, 0.2, -3], high: [9.5, 12, 3], k: 0.6 },
   shop: model("SHOP"), warehouse: model("WAREHOUSE"), van: model("VAN"), house: model("HOUSE"),
   "parcel-closed": parcel(0, false), "parcel-phone": parcel(1, false), "parcel-brick": parcel(2, false), "parcel-fake": parcel(3, false), "parcel-nothing": parcel(4, false),
   "parcel-phone-torn": parcel(1, true), "parcel-brick-torn": parcel(2, true), "parcel-fake-torn": parcel(3, true), "parcel-nothing-torn": parcel(4, true), "parcel-closed-torn": parcel(0, true),
@@ -134,8 +133,8 @@ let done = 0;
 for await (const line of createInterface(studio.stdout)) {
   const [name] = chosen[done++];
   const png = readFileSync(join(work, `${name}.png`)).toString("base64");
-  // Chrome turns it into a small file that keeps its soft shadow, and into half of it for small screens.
-  for (const [end, part] of [["", 1], ...(SHOTS[name].size[0] > 1000 && !quick ? [["-half", 0.5]] : [])] as [string, number][]) {
+  // Chrome turns it into a small file that keeps its soft shadow, and into one half as wide, which is enough most of the time.
+  for (const [end, part] of [["", 1], ...(quick ? [] : [["-half", 0.5]])] as [string, number][]) {
     const webp = await desk.run<string>(`(async () => {
       const i = new Image(); i.src = "data:image/png;base64,${png}"; await i.decode();
       const c = new OffscreenCanvas(i.width * ${part}, i.height * ${part}), p = c.getContext("2d"); p.imageSmoothingQuality = "high"; p.drawImage(i, 0, 0, c.width, c.height);

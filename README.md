@@ -160,7 +160,7 @@ The seal has to sign **before** anyone opens the box, because opening it moves t
 
 **The courier has no money for a bond.** Then people who trust them put it up. The carrier has to keep at least a tenth as much of their own at stake, and that part is lost first. The backers earn rent from it, every second, and hold shares in the pool as ordinary tokens. They have to give notice before they leave, so nobody can run from a loss they see coming. Each pool is its own small contract, and to the main contract it is simply the carrier. Covering a ₹1,000 parcel for four days at 12% a year costs about ₹1.30.
 
-**There is no internet.** The two phones show each other moving codes, and each keeps the signed receipt. The app opens without a signal too. The contract hears about it when either phone is online again, which has to be before the deadline.
+**There is no internet.** The two phones show each other moving codes, and each keeps the signed receipt. The app opens without a signal too, and on a weak one (3G, simulated) its words are there after about four seconds. The contract hears about the receipt when either phone is online again, which has to be before the deadline.
 
 **Nobody has a wallet.** A fingerprint or a face signs. The phone keeps the key, so not even our page can read it, and the contract checks the signature itself. The relay pays the gas. Anyone who has a wallet can use that instead.
 

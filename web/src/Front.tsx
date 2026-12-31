@@ -3,12 +3,12 @@ import { ArrowRight, Check, FingerprintPattern, Minus, Play as Triangle } from "
 import { useEffect, useState, type ReactNode } from "react";
 import every from "../../docs/every.json";
 import type { Chain } from "../../shared/chain.ts";
-import { BoxArt, Mark, type Seen } from "./marks.tsx";
+import { BoxArt, fetchBoxes, Mark, type Seen } from "./marks.tsx";
 import { Code } from "./phones/Code.tsx";
 import { NAMES, PLACES, spot } from "./scene.tsx";
 import { stories, type Story } from "./story/stories.ts";
 import type { Place } from "./story/world.ts";
-import { Art, Icon } from "./ui.tsx";
+import { Art, Icon, useNear } from "./ui.tsx";
 import { LANGS, tell } from "./words.ts";
 
 type Peek = Seen & { at: Place };
@@ -25,17 +25,19 @@ function Street({ peek }: { peek: Peek | null }) {
   const [still] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [at, setAt] = useState(still ? TRIP.length - 1 : 0);
   const [round, setRound] = useState(0);
+  const [ref, near] = useNear<HTMLDivElement>();
+  useEffect(() => { if (near) fetchBoxes(TRIP.map(([box]) => box)); }, [near]);
   useEffect(() => {
-    if (peek || still) return;
+    if (peek || still || !near) return;
     const timer = setTimeout(() => {
       if (at === TRIP.length - 1) setRound(round + 1);
       setAt((at + 1) % TRIP.length);
     }, TRIP[at][1]);
     return () => clearTimeout(timer);
-  }, [at, round, peek, still]);
+  }, [at, round, peek, still, near]);
   const box = peek ?? TRIP[at][0];
   return (
-    <div className="street" aria-hidden="true">
+    <div className="street" aria-hidden="true" ref={ref}>
       {PLACES.map((p) => <Mark key={p} place={p} />)}
       <div key={round} className="walker" style={spot(PLACES.indexOf(box.at))}><BoxArt box={box} /></div>
     </div>
@@ -211,6 +213,8 @@ const TwoPhones = () => (
   </div>
 );
 
-const Voices = () => (
-  <ul className="voices">{LANGS.map(([l]) => <li key={l} lang={l}>{tell(l, "You are responsible")}</li>)}</ul>
-);
+/** Telugu and Hindi letters are the biggest files of this page, so they come when somebody gets here. */
+function Voices() {
+  const [ref, near] = useNear<HTMLUListElement>();
+  return <ul className="voices" ref={ref}>{LANGS.map(([l]) => <li key={l} lang={l}>{near || l === "en" ? tell(l, "You are responsible") : "…"}</li>)}</ul>;
+}

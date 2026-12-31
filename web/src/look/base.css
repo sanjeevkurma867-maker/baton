@@ -47,6 +47,8 @@ b { font-weight: 650; }
 img { display: block; max-width: 100%; height: auto; }
 img.gone { visibility: hidden; }
 button, a, input, select { font: inherit; color: inherit; }
+/* A language that is only a name on a button uses the letters of the phone. Loading ours for that takes seconds on a weak signal. */
+:root:not(:lang(te)) button:lang(te), :root:not(:lang(hi)) button:lang(hi) { font-family: "Noto Sans Telugu", "Noto Sans Devanagari", "Kohinoor Telugu", "Kohinoor Devanagari", "Nirmala UI", system-ui, sans-serif; }
 button { cursor: pointer; }
 a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a:not([class]) { color: var(--leaf); font-weight: 550; }

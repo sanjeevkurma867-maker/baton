@@ -279,15 +279,6 @@ static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints
 }
 #endif
 
-#if defined(BATON)
-constant float SIZE = 1, STRIDE = 1;
-static float2 things(float3 p) { p.y -= 6.0; p.xy = turn(p.xy, -0.42); return float2(pill(p, 6.6, 2.5), BAR); }
-static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints) {
-  p.y -= 6.0; p.xy = turn(p.xy, -0.42);
-  return { abs(p.x) < 2.6 ? float3(0.86, 0.85, 0.80) : YELLOW, 0.16, 0.05, 0, 0 };
-}
-#endif
-
 // ───────────────────────────── The four places, as models on a table ─────────────────────────────
 
 #if defined(SHOP) || defined(WAREHOUSE) || defined(VAN) || defined(HOUSE)

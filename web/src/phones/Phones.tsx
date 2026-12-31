@@ -85,7 +85,7 @@ function TableTop({ chain }: { chain: Chain }) {
       <section className="wrap cast">
         <h2>Who does what</h2>
         <ul>
-          {PLACES.map((p) => <li key={p}><Mark place={p} /><h3>{NAMES[p]}</h3><p>{CAST[p]}</p></li>)}
+          {PLACES.map((p) => <li key={p}><Mark place={p} sizes="(max-width: 760px) 44vw, 300px" /><h3>{NAMES[p]}</h3><p>{CAST[p]}</p></li>)}
         </ul>
       </section>
     </>

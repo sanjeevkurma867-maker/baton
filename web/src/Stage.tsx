@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import type { Hex } from "viem";
 import type { Chain } from "../../shared/chain.ts";
 import { relay } from "./api.ts";
-import { Mark, Tick } from "./marks.tsx";
+import { fetchBoxes, Mark, Tick } from "./marks.tsx";
 import { Moves, NAMES, PhoneArt, Scene, Trail } from "./scene.tsx";
 import { Lens, LensView, type Drawn } from "./seal/lens.tsx";
 import type { Step, Story } from "./story/stories.ts";
@@ -68,6 +68,7 @@ export function Stage({ chain, story, again, leave }: { chain: Chain; story: Sto
     }
   }, []);
 
+  useEffect(() => fetchBoxes([{ inside: "phone", seal: "whole" }, { inside: "phone", seal: "broken" }, { inside: "closed", seal: "whole" }, story.peek]), [story]);
   useEffect(() => {
     const start = () => {
       const slow = chain.net.chainId === 11155111;

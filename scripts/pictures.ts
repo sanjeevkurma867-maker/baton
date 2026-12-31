@@ -93,11 +93,15 @@ const jobs: Record<string, () => Promise<unknown>> = {
     const page = await chrome.device(`${env.url}/#/how`);
     await size(page, 1280, 900, 2);
     await page.see("How the parts fit together");
-    // The picture is about the parts, and not about the chain that it happened to run on.
-    await page.run(`{ const w = document.createTreeWalker(document.querySelector(".onchain h3"), NodeFilter.SHOW_TEXT); w.nextNode().data = "Blockchain"; }`);
+    // The picture is about the parts, and not about the chain that it happened to run on. The menus stay where they are
+    // while the page moves, so they would lie over it.
+    await page.run(`{
+      const w = document.createTreeWalker(document.querySelector(".onchain h3"), NodeFilter.SHOW_TEXT); w.nextNode().data = "Blockchain";
+      for (const menu of document.querySelectorAll(".top, .jump")) menu.style.display = "none";
+    }`);
     await page.run(`{ document.querySelector(".map").scrollIntoView({ behavior: "instant" }); Promise.all([...document.querySelectorAll(".map img")].map((i) => i.complete || i.decode())); }`);
     await pause(900);
-    await take(page, "docs/images/parts.jpg", ".map");
+    await take(page, "docs/images/parts.jpg", ".map", ".map", 14);
   },
   async carrier() {
     const t = await sit(chrome, env.url);

@@ -1,6 +1,6 @@
 // Small parts that many pages use.
 import { Check, CircleAlert, Copy, ExternalLink, type LucideIcon } from "lucide-react";
-import { Component, useEffect, useState, type ContextType, type CSSProperties, type ReactNode } from "react";
+import { Component, useEffect, useRef, useState, type ContextType, type CSSProperties, type ReactNode } from "react";
 import { Language, useWords } from "./useWords.tsx";
 import { tell, type Sentence } from "./words.ts";
 
@@ -31,6 +31,18 @@ export function AddressTag({ at, explorer, full = false, what }: { at: string; e
       {explorer && <a href={`${explorer}/address/${at}`} target="_blank" rel="noreferrer" aria-label={about("See it on the explorer")} title={t("See it on the explorer")}><Icon of={ExternalLink} /></a>}
     </span>
   );
+}
+
+/** True from the moment this comes near the screen. Until then a slow phone has less to load. */
+export function useNear<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const eye = new IntersectionObserver((seen) => { if (seen.some((s) => s.isIntersecting)) setNear(true); }, { rootMargin: "600px" });
+    eye.observe(ref.current!);
+    return () => eye.disconnect();
+  }, []);
+  return [ref, near] as const;
 }
 
 /** Grey bars where words will be in a moment. */

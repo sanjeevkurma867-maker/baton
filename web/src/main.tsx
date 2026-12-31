@@ -26,12 +26,23 @@ window.addEventListener("vite:preloadError", (e) => {
 });
 
 // Without internet some pictures stay away. An empty place looks better than a broken one, and they come back later.
-const pictures = (gone: boolean) => (e: Event) => { if (e.target instanceof HTMLImageElement) e.target.classList.toggle("gone", gone); };
+const pictures = (gone: boolean) => ({ target }: Event) => {
+  if (!(target instanceof HTMLImageElement)) return;
+  target.classList.toggle("gone", gone);
+  target.classList.toggle("here", !gone);
+};
 window.addEventListener("error", pictures(true), true);
 window.addEventListener("load", pictures(false), true);
 window.addEventListener("online", () => { for (const i of document.querySelectorAll<HTMLImageElement>("img.gone")) i.src = i.getAttribute("src")!; });
 
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
 
-// From the second visit on, the app opens without internet. Only the finished build has this worker.
-if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+// From the second visit on, the app opens without internet. It keeps a copy of itself for that, once the page that
+// somebody is waiting for is complete. Only the finished build has this worker.
+const began = Date.now();
+const keepCopy = () => {
+  const busy = [...document.images].some((i) => i.loading !== "lazy" && !i.complete);
+  if (Date.now() - began < (busy ? 20_000 : 2_000)) setTimeout(keepCopy, 500);
+  else navigator.serviceWorker.register("/sw.js").catch(() => {});
+};
+if (import.meta.env.PROD && "serviceWorker" in navigator) keepCopy();

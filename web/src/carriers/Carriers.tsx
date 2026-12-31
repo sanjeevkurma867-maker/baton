@@ -38,7 +38,7 @@ function Top({ pick, back = false, art = true, children }: Pick & { back?: boole
       <div className="wrap">
         <div className="bar">{back && <a className="back" href="#/carriers"><Icon of={ArrowLeft} />{t("All carriers")}</a>}<Tongues pick={pick} /></div>
         <div className="text">{children}</div>
-        {art && <div className="art"><Mark place="courier" /></div>}
+        {art && <div className="art"><Mark place="courier" sizes="430px" /></div>}
       </div>
     </div>
   );

@@ -35,6 +35,8 @@ self.addEventListener("fetch", (e) => {
   } else if (request.mode === "navigate") {
     e.respondWith(fresh(request, 4).catch(async () => (await caches.match("/")) ?? Response.error()));
   } else if (!pathname.startsWith("/api/")) {
-    e.respondWith(caches.match(request).then((kept) => kept ?? fetch(request)));
+    // The big pictures are not kept, but there is a small one of the same thing.
+    e.respondWith(caches.match(request).then((kept) => kept ?? fetch(request).catch(async () =>
+      (await caches.match(pathname.replace(".webp", "-half.webp"))) ?? Response.error())));
   }
 });
