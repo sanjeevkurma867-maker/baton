@@ -23,10 +23,11 @@ const css = `
   .on { animation: in 0.45s; }
   .card, .code { background: #0a3a2d; color: #fff; align-content: center; justify-items: start; padding: 0 110px; }
   .card.on, .code.on { display: grid; }
-  .card { gap: 22px; background: radial-gradient(70% 90% at 78% 20%, #1a6650 0, #0a3a2d00 72%), #0a3a2d; }
+  .card { gap: 10px; background: radial-gradient(70% 90% at 78% 20%, #1a6650 0, #0a3a2d00 72%), #0a3a2d; }
   .card svg { width: 190px; transform: rotate(-22deg); margin-bottom: 26px; overflow: visible; }
   .card b { font-size: 66px; font-weight: 700; letter-spacing: -0.028em; line-height: 1; max-width: 8.7em; text-wrap: balance; }
-  .card p { position: relative; color: #d5e5dd; }
+  .card p { position: relative; color: #d5e5dd; font-size: 24px; }
+  .card b + p { margin-top: 8px; }
   .card img { position: absolute; right: -26px; top: 22px; width: 590px; }
   .code { padding: 0 60px; background: #062a20; }
   .code p { font-size: 19px; color: #a9c4b8; padding-bottom: 20px; }

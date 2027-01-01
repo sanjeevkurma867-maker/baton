@@ -57,7 +57,7 @@ const set: Set = {
   links: [
     // Nobody else can open a site on this computer, so it is not in the last picture.
     ...(net && new URL(live!).hostname !== "localhost" ? [new URL(live!).host] : []),
-    ...(net ? [`${net.name}: ${net.baton}`] : []),
+    ...(net ? [`The contract on ${net.name}:`, net.baton] : []),
     execFileSync("git", ["remote", "get-url", "origin"], { encoding: "utf8" }).trim().replace(/^https:\/\/|\.git$/g, ""),
   ],
 };
