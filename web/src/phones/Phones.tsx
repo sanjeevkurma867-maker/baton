@@ -5,6 +5,7 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { explain, type Chain } from "../../../shared/chain.ts";
 import { CONTENTS, NO_HASH } from "../../../shared/protocol.ts";
 import { NoRelay, rooms } from "../api.ts";
+import { Reach } from "../carriers/pieces.tsx";
 import { invitation, useOrigin } from "../carriers/use.ts";
 import { BatonArt, Mark, Tick } from "../marks.tsx";
 import { Moves, NAMES, PLACES, Scene, Trail } from "../scene.tsx";
@@ -111,7 +112,7 @@ function Watching({ chain, table, clear }: { chain: Chain; table: Table; clear: 
   const end = useVerdict(room);
   const [purse, setPurse] = useState<{ money: Money; cover: Cover } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const origin = useOrigin();
+  const reach = useOrigin(), origin = reach ?? location.origin;
   const [voting, setVoting] = useState(false);
 
   useEffect(() => {
@@ -189,7 +190,7 @@ function Watching({ chain, table, clear }: { chain: Chain; table: Table; clear: 
           {missing.length > 0 && !room.closed && (
             <>
               <div className="joincode"><Code text={`${origin}/#/p/${linkTo(table)}`} label="Link to join with a phone" /></div>
-              {origin !== location.origin && <p className="small">The phone has to be on the same Wi-Fi as this computer.</p>}
+              <Reach origin={reach} />
               <p className="small">
                 Still needed: {and(missing.map((r) => `the ${r}`))}. No phone?{" "}
                 <a href={`${location.origin}/#/p/${linkTo(table)}`} target="_blank" rel="noreferrer">Join from this computer</a>.
@@ -199,6 +200,7 @@ function Watching({ chain, table, clear }: { chain: Chain; table: Table; clear: 
           {!missing.length && asking && !room.closed && (
             <>
               <div className="joincode"><Code text={invitation(origin, room.people[asking]!)} label={`Link to stand behind the ${asking}`} /></div>
+              <Reach origin={reach} />
               <p className="small">No phone? <a href={invitation(location.origin, room.people[asking]!)} target="_blank" rel="noreferrer">Do it on this computer</a>.</p>
             </>
           )}

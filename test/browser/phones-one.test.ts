@@ -15,11 +15,26 @@ after(() => {
   env?.stop();
 });
 
+/** The laptop is in one network, and `wifi` changes when somebody carries it to another one. */
+const CARRIED = `{
+  const real = window.fetch;
+  window.wifi = "http://10.0.0.5:4600";
+  window.fetch = (...what) => String(what[0]).endsWith("/api/where") ? Promise.resolve(Response.json({ url: window.wifi })) : real(...what);
+}`;
+
 test("one computer can play everyone, with a wrong item at the end", { skip, timeout: 150_000 }, async () => {
-  const desk = await chrome.device(`${env.url}/#/phones`);
+  const desk = await chrome.device(`${env.url}/#/phones`, { script: CARRIED });
   await desk.press("Start");
   await desk.see("Scan this with each phone");
-  const link = await desk.run<string>(`document.querySelector(".joincode .code").dataset.text`);
+  await desk.see("The phone has to be on the same Wi-Fi as this computer.");
+  const code = () => desk.run<string>(`document.querySelector(".joincode .code").dataset.text`);
+  assert.match(await code(), /^http:\/\/10\.0\.0\.5:4600\/#\/p\//);
+  const carry = (to: string | null) => desk.run(`(window.wifi = ${JSON.stringify(to)}, dispatchEvent(new Event("online")))`);
+  await carry("http://192.168.0.9:4600");
+  await desk.run(`(async () => { while (!document.querySelector(".joincode .code").dataset.text.startsWith("http://192.168.0.9:4600/")) await new Promise((r) => setTimeout(r, 50)); })()`);
+  await carry(null);
+  await desk.see("This computer is not on Wi-Fi, so other phones cannot open this code yet.");
+  const link = await code(); // and now it is for this computer
   const cut = await chrome.device(link.slice(0, link.lastIndexOf(".")));
   await cut.see("This link is not complete");
   const first = await chrome.tab(link, desk.device);

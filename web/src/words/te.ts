@@ -429,6 +429,8 @@ export const te = {
   "The name is only in the link. It never goes to the blockchain.": "పేరు లింక్‌లో మాత్రమే ఉంటుంది. బ్లాక్‌చెయిన్‌కు ఎప్పుడూ వెళ్లదు.",
   "Send the link": "లింక్ పంపండి",
   "Open the link on this device": "లింక్‌ను ఈ డివైస్‌లోనే తెరవండి",
+  "The phone has to be on the same Wi-Fi as this computer.": "ఫోన్ కూడా ఈ కంప్యూటర్ ఉన్న వైఫైలోనే ఉండాలి.",
+  "This computer is not on Wi-Fi, so other phones cannot open this code yet.": "ఈ కంప్యూటర్ వైఫైకి కనెక్ట్ కాలేదు. అందుకే వేరే ఫోన్లు ఈ కోడ్‌ను ఇప్పుడు తెరవలేవు.",
   "That is not an address": "అది సరైన అడ్రస్ కాదు",
   "An address begins with {start}, and 40 letters and numbers follow.": "అడ్రస్ {start} తో మొదలవుతుంది, ఆ తర్వాత 40 అక్షరాలు, అంకెలు ఉంటాయి.",
   "Ask them to send it again.": "దాన్ని మళ్లీ పంపమని వాళ్లను అడగండి.",

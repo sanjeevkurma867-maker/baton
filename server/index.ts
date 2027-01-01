@@ -1,11 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
-import { networkInterfaces } from "node:os";
 import { serve } from "@hono/node-server";
 import { privateKeyToAccount } from "viem/accounts";
 import type { Hex } from "viem";
 import type { Net } from "../shared/protocol.ts";
 import { createApp } from "./app.ts";
-import { addLocalChain, addPages, stayAwake } from "./site.ts";
+import { addLocalChain, addPages, stayAwake, wifi } from "./site.ts";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 
@@ -29,21 +28,24 @@ const LOCAL_RPC = process.env.LOCAL_RPC ?? "http://127.0.0.1:8545";
 const net: Net = { ...publicNet, rpcUrl: process.env.RPC_URL ?? (local ? LOCAL_RPC : publicNet.rpcUrl) };
 
 const port = Number(process.env.PORT ?? 4600);
-const lan = Object.values(networkInterfaces()).flat().find((a) => a?.family === "IPv4" && !a.internal)?.address;
+/** "localhost" on a phone means the phone, so its QR code needs this computer's own address. */
+const nearby = () => {
+  const at = wifi();
+  return at ? `http://${at}:${port}` : null;
+};
 
 const { app, watch, relayer } = createApp({ net, publicNet, relayer: privateKeyToAccount(key as Hex) });
 
 if (local) addLocalChain(app, LOCAL_RPC);
 
-// "localhost" on a phone means the phone, so its QR code needs this computer's own address.
-app.get("/api/where", (c) => c.json({ url: lan ? `http://${lan}:${port}` : null }));
+app.get("/api/where", (c) => c.json({ url: nearby() }));
 
 addPages(app, publicNet);
 
 const server = serve({ fetch: app.fetch, port, hostname: "0.0.0.0" }, () => {
   console.log(`Baton is running on ${publicNet.name}`);
   console.log(`  this computer  http://localhost:${port}`);
-  if (lan) console.log(`  same Wi-Fi     http://${lan}:${port}`);
+  if (nearby()) console.log(`  same Wi-Fi     ${nearby()}`);
   console.log(`  relay account  ${relayer.address}`);
 });
 server.on("error", (e: NodeJS.ErrnoException) => {

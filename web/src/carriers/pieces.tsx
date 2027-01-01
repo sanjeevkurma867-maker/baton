@@ -75,18 +75,27 @@ export function Growing({ value, rent, read }: { value: bigint; rent: number; re
   return <p className="sum fine">{fine(shown.current)}</p>;
 }
 
+/** Under a code for other phones: what they need to open it. On a public address they need nothing. */
+export function Reach({ origin }: { origin: string | null }) {
+  const { t } = useWords();
+  if (origin === location.origin) return null;
+  return origin ? <p className="small">{t("The phone has to be on the same Wi-Fi as this computer.")}</p>
+    : <p className="oops" role="alert">{t("This computer is not on Wi-Fi, so other phones cannot open this code yet.")}</p>;
+}
+
 /** The code and the link that bring people to a carrier. */
 export function Invite({ pool }: { pool: Address }) {
   const { t } = useWords();
   const origin = useOrigin();
   const [name, setName] = useState(loadName);
-  const link = invitation(origin, pool, name);
+  const link = invitation(origin ?? location.origin, pool, name);
   const send = () => navigator.share({ url: link }).catch((e: Error) => {
     if (e.name !== "AbortError") throw e;
   });
   return (
     <>
       <div className="joincode"><Code text={link} label={t("Code for people who want to stand behind you")} /></div>
+      <Reach origin={origin} />
       <p>{t("They scan it with their phone and put in play money.")}</p>
       <label>
         {t("Your name, if you want them to see it")}

@@ -1,5 +1,6 @@
 // The pages, and the rules that keep other people's code out of them. A phone keeps its key in the
 // page, so a script from anywhere else must never run there.
+import { networkInterfaces } from "node:os";
 import { serveStatic } from "@hono/node-server/serve-static";
 import type { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
@@ -53,6 +54,15 @@ export function addPages(app: Hono, { rpcUrl, backup }: Net) {
  * then the watchtower answers for nobody. So it calls its own public address before that.
  */
 export const stayAwake = (url: string) => setInterval(() => void fetch(`${url}/api/config`).catch(() => {}), 10 * 60_000);
+
+/** Where phones next to this computer find it. This looks each time, because people carry a laptop to another network. */
+export function wifi(all = networkInterfaces()) {
+  const found = Object.entries(all).flatMap(([name, list]) => (list ?? []).map((a) => ({ ...a, name })))
+    // A computer that no network has given an address makes one up, and it begins like this.
+    .filter((a) => a.family === "IPv4" && !a.internal && !a.address.startsWith("169.254."));
+  // A VPN has an address too, and no phone is in there.
+  return (found.find((a) => /^(en|eth|wl|wi-?fi)/i.test(a.name)) ?? found[0])?.address;
+}
 
 /** A phone on the same Wi-Fi cannot reach a chain on this computer, so pass its reads through. */
 export function addLocalChain(app: Hono, rpc: string) {

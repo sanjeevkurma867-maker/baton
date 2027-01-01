@@ -430,6 +430,8 @@ export const hi: Record<Sentence, string> = {
   "The name is only in the link. It never goes to the blockchain.": "नाम सिर्फ़ लिंक में रहता है। ब्लॉकचेन पर कभी नहीं जाता।",
   "Send the link": "लिंक भेजें",
   "Open the link on this device": "लिंक इसी डिवाइस पर खोलें",
+  "The phone has to be on the same Wi-Fi as this computer.": "फ़ोन भी उसी वाई-फ़ाई पर होना चाहिए, जिस पर यह कंप्यूटर है।",
+  "This computer is not on Wi-Fi, so other phones cannot open this code yet.": "यह कंप्यूटर वाई-फ़ाई से जुड़ा नहीं है, इसलिए दूसरे फ़ोन अभी यह कोड नहीं खोल सकते।",
   "That is not an address": "यह सही अड्रेस नहीं है",
   "An address begins with {start}, and 40 letters and numbers follow.": "अड्रेस {start} से शुरू होता है, और उसके बाद 40 अक्षर और अंक होते हैं।",
   "Ask them to send it again.": "उनसे इसे दोबारा भेजने को कहें।",

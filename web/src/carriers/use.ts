@@ -49,11 +49,20 @@ export const timeOf = ({ now, read }: Carrier) => now + (Date.now() - read) / 10
 /** Sends signed calls and waits until they have happened. */
 export const settle = async (chain: Chain, list: Call[]) => void (await chain.receipt(await relay(list)));
 
-/** Where other phones find this site. They cannot open "localhost", so they need this computer's address on the Wi-Fi. */
-export function useOrigin(): string {
-  const [origin, setOrigin] = useState(location.origin);
+/** Where other phones find this site, or null when they cannot. They cannot open "localhost", so they need this
+ *  computer's address on the Wi-Fi. People carry a laptop to another network, so this keeps asking. */
+export function useOrigin(): string | null {
+  const [origin, setOrigin] = useState<string | null>(location.origin);
   useEffect(() => {
-    if (/^(localhost|127\.)/.test(location.hostname)) where().then((url) => url && setOrigin(url), () => {});
+    if (!/^(localhost|127\.)/.test(location.hostname)) return;
+    const look = () => void where().then(setOrigin, () => {});
+    look();
+    const timer = setInterval(look, 5_000);
+    addEventListener("online", look);
+    return () => {
+      clearInterval(timer);
+      removeEventListener("online", look);
+    };
   }, []);
   return origin;
 }

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { Hono } from "hono";
-import { addPages, stayAwake } from "../server/site.ts";
+import { addPages, stayAwake, wifi } from "../server/site.ts";
 import type { Net } from "../shared/protocol.ts";
 
 const skip = existsSync("web/dist/index.html") ? false : "the site is not built";
@@ -61,6 +61,14 @@ test("a free server calls itself before its 15 minutes are over, and a call that
     assert.ok(call.mock.callCount() >= times);
   }
   assert.deepEqual(call.mock.calls[0].arguments, ["https://baton.test/api/config"]);
+});
+
+test("phones find a laptop in the network where it is now", () => {
+  const at = (address: string) => [{ address, family: "IPv4", internal: address.startsWith("127.") }] as never;
+  const lo0 = at("127.0.0.1");
+  assert.equal(wifi({ lo0, utun3: at("10.8.0.2"), en0: at("192.168.0.130") }), "192.168.0.130", "and not in its VPN");
+  assert.equal(wifi({ lo0, bridge100: at("192.168.2.1") }), "192.168.2.1", "it may be the hotspot itself");
+  assert.equal(wifi({ lo0, en0: at("169.254.7.7") }), undefined, "nobody is in that network");
 });
 
 test("no page lets in a script, or a frame, from anywhere else", { skip }, async () => {
