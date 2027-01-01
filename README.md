@@ -201,7 +201,7 @@ It covers routes with one to four carriers, paid in advance and in cash, with th
 
 **Broken on purpose.** `npm run test:mutants` damages the contracts in 464 ways, one at a time. It drops conditions, moves limits by one, skips steps and leaves fields out of what people sign. A test notices every one.
 
-**Whole journeys.** Another 152 contract tests include 39 attacks and random orders, with a check after every step that every rupee belongs to somebody. 94 app tests play up to five separate devices with their own keys and their own internet. 17 tests drive a real browser with a pretend camera and a pretend fingerprint reader. The same 17 also pass in WebKit, the engine that iPhones use (`npm run test:safari`, on a Mac).
+**Whole journeys.** Another 152 contract tests include 39 attacks and random orders, with a check after every step that every rupee belongs to somebody. 94 app tests play up to five separate devices with their own keys and their own internet. 18 tests drive a real browser with a pretend camera and a pretend fingerprint reader. The same 18 also pass in WebKit, the engine that iPhones use (`npm run test:safari`, on a Mac).
 
 **The basics.** Nobody has special rights, because there is no owner and no admin. Every function that moves money is protected against re-entry. A payment that cannot be delivered waits to be collected, so one bad address cannot freeze an order. A signature counts for one order, in one contract, on one chain.
 

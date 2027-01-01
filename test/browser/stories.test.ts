@@ -55,15 +55,26 @@ test("the home page opens without the server, and a story leads back to the othe
   assert.deepEqual(page.errors, []);
 });
 
+/** The server answers when somebody is looking at the page already. */
+const SLOW = `{
+  const real = window.fetch;
+  window.fetch = async (...what) => {
+    if (String(what[0]).endsWith("/api/config")) while (!window.looking) await new Promise((r) => setTimeout(r, 50));
+    return real(...what);
+  };
+}`;
+
 /** Opens the menu and everything that folds out, and returns what reaches over the side of the screen. */
 const OVER = `(async () => {
+  window.looking = true;
   const nap = (ms) => new Promise((r) => setTimeout(r, ms));
-  while (!document.querySelector("main > *") || document.querySelector(".waiting, .bones")) await nap(50);
+  // Some pages open before the server has answered, and the light in the menu comes later.
+  while (!document.querySelector("main > *") || document.querySelector(".waiting, .bones, .top:not(:has(.net))")) await nap(50);
   const wide = document.documentElement.clientWidth, over = new Set();
   const look = (what) => {
     for (const e of document.querySelectorAll(what)) {
       const { left, right, width } = e.getBoundingClientRect();
-      if (width && (left < -1 || right > wide + 1)) over.add((e.getAttribute("class") || e.nodeName) + " from " + Math.round(left) + " to " + Math.round(right));
+      if (width && e.checkVisibility() && (left < -1 || right > wide + 1)) over.add((e.getAttribute("class") || e.nodeName) + " from " + Math.round(left) + " to " + Math.round(right));
     }
   };
   for (const d of document.querySelectorAll("details")) d.open = true;
@@ -84,7 +95,7 @@ test("nothing reaches over the side of a small phone, in any language", { skip, 
   const [nobody, spoken] = [`0x${"0".repeat(36)}dEaD`, ["carriers", "carriers/new", "case/12", "back/none", "p/none"]];
   const pages = { en: ["", "how", "phones", "seal", "label", "play/honest"], te: [...spoken, `carriers/${nobody}`], hi: [...spoken, `carriers/${nobody}`] };
   await Promise.all(Object.entries(pages).map(async ([lang, paths]) => {
-    const page = await visit(`/#/${paths[0]}`, `localStorage.setItem("baton:lang", '"${lang}"');`);
+    const page = await visit(`/#/${paths[0]}`, `localStorage.setItem("baton:lang", '"${lang}"'); ${SLOW}`);
     await page.ask("Emulation.setDeviceMetricsOverride", { width: 320, height: 640, deviceScaleFactor: 1, mobile: true });
     for (const path of paths) {
       await page.run(`(location.hash = "#/${path}", new Promise((r) => setTimeout(r, 300)))`);
@@ -92,6 +103,26 @@ test("nothing reaches over the side of a small phone, in any language", { skip, 
     }
     assert.deepEqual(page.errors, []);
   }));
+});
+
+test("the parcel on the home page stays on the screen, even when somebody turns the phone", { skip, timeout: 60_000 }, async () => {
+  const page = await visit();
+  await page.see("Choose who cheats");
+  await page.run(`{ window.most = 0; setInterval(() => { most = Math.max(most, document.documentElement.scrollWidth - document.documentElement.clientWidth); }, 16); }`);
+  for (const [width, height] of [[740, 360], [360, 740], [320, 640]]) {
+    await page.ask("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
+    // In this story the box stands at the last house. It slides there for a second.
+    await page.run(`document.querySelector('a[href="#/play/honest"]').dispatchEvent(new PointerEvent("pointerover", { bubbles: true }))`);
+    await new Promise((r) => setTimeout(r, 1300));
+    const [at, over] = await page.run<[string, string[]]>(`(() => {
+      const walker = document.querySelector(".walker"), wide = document.documentElement.clientWidth;
+      return [walker.style.getPropertyValue("--at"), [walker, ...walker.querySelectorAll("span")].filter((e) => e.getBoundingClientRect().right > wide).map((e) => e.innerText)];
+    })()`);
+    assert.equal(at, "3", "it is at the last house");
+    assert.deepEqual(over, [], `on a screen that is ${width} wide`);
+  }
+  assert.equal(await page.run("most"), 0, "the page was never wider than the screen");
+  assert.deepEqual(page.errors, []);
 });
 
 test("a printed copy of the seal does not get past the courier", { skip, timeout: 150_000 }, async () => {

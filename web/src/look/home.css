@@ -24,8 +24,9 @@
 .figures dt { font-size: clamp(23px, 2.2vw, 30px); font-weight: 680; letter-spacing: -0.022em; line-height: 1.15; }
 .figures dd { padding-top: 4px; color: var(--soft); font-size: 16px; line-height: 1.4; max-width: 19em; }
 
-/* Choosing a cheat. The four places stand on one road, and their tricks hang below them. */
-.cheats { padding-block: clamp(48px, 6vw, 88px) clamp(40px, 5vw, 70px); scroll-margin-top: -52px; }
+/* Choosing a cheat. The four places stand on one road, and their tricks hang below them. The parcel slides to its new
+   place when somebody turns the phone, and it may not make the page wider until it is there. */
+.cheats { overflow-x: clip; padding-block: clamp(48px, 6vw, 88px) clamp(40px, 5vw, 70px); scroll-margin-top: -52px; }
 .cheats .head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 40px; padding-bottom: 22px; }
 .cheats .head p { color: var(--soft); max-width: 27em; }
 .chooser { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto repeat(3, auto); gap: 10px 14px; }
@@ -144,9 +145,12 @@
   .figures { grid-template-columns: 1fr 1fr; gap: 18px 22px; }
   .chooser { grid-template-columns: 1fr 1fr; grid-template-rows: none; gap: 22px 12px; }
   .chooser .cheat { grid-row: auto; grid-template-rows: none; align-content: start; }
-  .street { margin-inline: -8px; }
+  .street { margin-inline: -8px; padding-top: 50px; }
   .street .mark { width: 100%; }
-  .walker { transform: translateX(calc(var(--at) * 25cqw + 7cqw)); bottom: -4px; }
+  .walker { width: 15.6cqw; transform: translateX(calc(var(--at) * 25cqw + 9.6cqw)); bottom: -3px; }
+  /* Its labels float above the roofs, and move in as far as they have to, so that they end where the road ends. */
+  .walker .boxart figcaption { bottom: calc(100% + 4.5cqw); translate: calc(-50% + min(0px, 82.6cqw - var(--at) * 25cqw - 50%)) 0; transition: translate 1s var(--slow); }
+  .walker .boxart figcaption span { font-size: 13px; padding: 2px 8px 3px; }
   .cheat.wide { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .cheat a:not([class]) { min-height: 0; padding: 13px 34px 14px 15px; }
   .cheat a span { margin-right: -19px; }

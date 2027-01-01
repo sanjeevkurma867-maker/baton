@@ -138,8 +138,8 @@ kbd { display: inline-block; min-width: 28px; margin-left: 3px; padding: 2px 7px
   .place span { font-size: 14px; }
   .mover { bottom: 16px; transform: translateX(calc(var(--at) * 25cqw + 11.4cqw)); }
   .mover .boxart figcaption span { font-size: 12.5px; padding: 2px 7px 3px; }
-  /* At the last house its labels would touch the edge of the screen. */
-  .mover .boxart figcaption { translate: calc(-50% - max(0px, (var(--at) - 2) * 16px)) 0; }
+  /* At the last house its labels move in as far as they have to, so that they end where the houses end. They take as long as the box. */
+  .mover .boxart figcaption { translate: calc(-50% + min(0px, 81.3cqw - var(--at) * 25cqw - 50%)) 0; transition: translate 0.9s var(--slow); }
   .scene .tag { font-size: 14.5px; padding: 4px 11px 5px 8px; gap: 6px; transform: translateX(clamp(0px, calc(var(--at) * 25cqw + var(--in) + var(--mark) * 0.5 - 50%), calc(100cqw - 100%))); }
   .scene .tag .batonart { width: 24px; }
   .desk { grid-template-columns: minmax(0, 1fr); gap: 14px; padding-bottom: 48px; }
