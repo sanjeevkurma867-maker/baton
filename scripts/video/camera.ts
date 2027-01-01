@@ -211,7 +211,8 @@ export class Camera {
     await click(page, x, y);
   }
 
-  note = (words: string, side: "left" | "right") => this.page.run(`film.note(${js(words)}, ${js(side)})`);
+  /** A few words in a corner, or none at all. */
+  note = (words = "", side: "left" | "right" = "left") => this.page.run(`film.note(${js(words)}, ${js(side)})`);
   see = (words: string | RegExp, seconds = 20) => this.page.see(words, seconds);
   card = (title: string, more: string[]) => this.page.run(`film.card(${js(title)}, ${js(more)})`);
 

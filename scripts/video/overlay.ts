@@ -77,7 +77,7 @@ export const overlay = `(() => {
     window.film = {
       say: (words) => { band.textContent = words; },
       /** Small words that stay above the big ones, on one side. */
-      note: (words, side) => { note.textContent = words; note.style[side] = "40px"; note.classList.add("on"); },
+      note: (words, side) => { note.textContent = words; note.style[side] = "40px"; note.classList.toggle("on", !!words); },
       /** Moves the pointer, faster over short ways. The first time it comes in from the lower right.
           When there is nothing to do for it, it goes away, so that it does not cover any words. */
       move: async (x, y) => {
