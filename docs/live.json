@@ -5,27 +5,27 @@
   "explorer": "https://sepolia.basescan.org",
   "played": "2027-01-01",
   "transactions": 55,
-  "gas": 12184653,
-  "eth": "0.000073108140352446",
+  "gas": 12183258,
+  "eth": "0.000073099575102246",
   "stories": [
     {
       "id": "honest",
       "title": "Everyone is honest",
       "end": "The return window ends quietly",
-      "seconds": 44,
-      "case": "#/case/0xdf4a65491083356061347a52e56ca03ee8e3030b4052078a6e5d6e9f6af7cf1c/79465588",
+      "seconds": 41,
+      "case": "#/case/0x5820a522400ed2b22aaef57c08f246b68fc9e71653dc7e2ea7c024d8dd0171f6/79486240",
       "txs": [
         {
           "what": "The buyer pays into the contract",
-          "hash": "0xb06300b37ac89cb3af91fa539c22dac1b936574dcda8a08d0f5c7d3b5603e6e8"
+          "hash": "0x61d84708e1c1e3bc6fc65619c988d09f1fbc5a08d4bad3ffced4ba4e975fdea8"
         },
         {
           "what": "Delivery is recorded and the seller is paid",
-          "hash": "0xb128e052b6a00655fee385f0daed1952d888ca31bd6358daa65412ad29fbe523"
+          "hash": "0xb84f65defc9a878dec9fe171488b2a37db76d9adbe4f1d33aa07840fc8b75fa4"
         },
         {
           "what": "The contract pays out",
-          "hash": "0x71687a034d26b14602b1b7b6b0c64d0a941464d15f61ee791840eec9d4b51103"
+          "hash": "0x2daf73d6c1585ea5abf8a0916cc923380dbe5cf916b454a52ca2d0cdf193a4ec"
         }
       ]
     },
@@ -34,23 +34,23 @@
       "title": "Nobody knows the courier",
       "end": "The seller still gets ₹20,000",
       "seconds": 73,
-      "case": "#/case/0x3f56848c6c947415dec2721b1df29fa5cb40e2dbf75d5305982174204490e7cc/79465607",
+      "case": "#/case/0x3438eea875461583671fff7943368c698e792a686842fa17104b1b5cb519a617/79486268",
       "txs": [
         {
           "what": "Three people put money behind the courier",
-          "hash": "0x646b2106cb484e106b3331476ba6437586e783e284f84c3de07d52495a6765d7"
+          "hash": "0x8f5035d6c576ac752b24063470a112850b2a48f28b9538b5b15a5843ff3eb71e"
         },
         {
           "what": "The buyer pays into the contract",
-          "hash": "0x5d681bf746b84006158bbb392a3b19e6febc7513f9c56c45872d5565682d1d28"
+          "hash": "0x09f0740e92619225358a4a15874fca01317f9af4162f7a5bea7bc90b3f3bdbf6"
         },
         {
           "what": "The case opens and receipts move the baton",
-          "hash": "0xa199985a5d5004382e9c24afbd8b7814ac15d2fb0a414daadbd86348931626fb"
+          "hash": "0xa3c116670b48ffcf81bfe4d7fa874873e1f34b9cff371a6ea9893946d15bcd02"
         },
         {
           "what": "The contract settles the case",
-          "hash": "0x6158b70e7b37746d439a0c4db25fc6fe2553bb831528442efa71cbf8eb583b6f"
+          "hash": "0x845c0e9c4418d50d41550f94d198f21e29ebdee98bc88c295aea5b00d5d206b3"
         }
       ]
     },
@@ -58,24 +58,24 @@
       "id": "two-liars",
       "title": "The courier and the buyer lie together",
       "end": "Two of three reviewers name the courier",
-      "seconds": 24,
-      "case": "#/case/0x6bfa605f33f0bfbf7044e8a8d3fd7e351c5d11e6c00bdf9d7d344582a7c18555/79465583",
+      "seconds": 25,
+      "case": "#/case/0xa630a6067848931c934e1dc737e51d99dcc4013ff501a6343c7d50e8e2cb0ef8/79486253",
       "txs": [
         {
           "what": "The buyer agrees to pay at the door",
-          "hash": "0xb3490b89ef1bbd79bb78c743fd01cbf03942edd7818c17289f0315989aa3c9b5"
+          "hash": "0xa8869ff282d6d37dc055898ef0aaab9dd045c8ac9db89dc1e114b0b29cf36706"
         },
         {
           "what": "Two signatures say the item is wrong",
-          "hash": "0x91cf80cc2a66d9a0488606e30d520aa90f23d546f713c6497ad6b47e61d4b8ed"
+          "hash": "0x44e4b9c672f0984ee463d1949054c2cd63ca5ef0bde6517e3d34030aec7e0f30"
         },
         {
           "what": "The seller asks the panel",
-          "hash": "0x81394e9054f67edd19da68ee5f66bed7399353e45332308a4b6987825a3592cf"
+          "hash": "0xf4de91255c803c4a82957f8209da3de8f595dd066243383501d6ecbc62fdc2b7"
         },
         {
           "what": "Two reviewers vote",
-          "hash": "0x766c3f96143a05f6759c33f41bea8ef0dcdbbae4c36d5a850b23cc89026c0b59"
+          "hash": "0x8fe1cd4be6231580193ba58dfea5d3821fd15731116ef8d713c8750e9bd47dd0"
         }
       ]
     },
@@ -83,20 +83,20 @@
       "id": "seller-brick",
       "title": "The seller ships a brick",
       "end": "The buyer gets ₹20,000 back",
-      "seconds": 56,
-      "case": "#/case/0x57dbd2351ba0aeef0281417e623fe2d2d57c357ec7a42bc14a981bcd45aeeb03/79465596",
+      "seconds": 55,
+      "case": "#/case/0x3ecdb1196987517dda62ce0702cc5bee988c2704d5d829fdb2b7f39bb4c85138/79486258",
       "txs": [
         {
           "what": "The buyer pays into the contract",
-          "hash": "0xbdc882826905f35424dfbfa5f83d28d6dc88c862755aa4072548711cdd21e8b5"
+          "hash": "0xd315c8e86b150286348ce99cc1d69b563c39504ece0a4b405de02bb23745b654"
         },
         {
           "what": "Two signatures say the item is wrong",
-          "hash": "0x1fae7aaf1bf0d8fb7ad434c1c4e7d08fad343f0f5b3ef7b957e9a99711e0791e"
+          "hash": "0x45fd060eda1e203a4f6fba2d1dbc04dfd4163a2cba3dd94c639e97a6829cee69"
         },
         {
           "what": "The contract settles the case",
-          "hash": "0xecd061e9566e3b1a15e4a3f4ae8bd112a755ef65e4b26a033013c64a9654cf89"
+          "hash": "0x85b7edb4278c8070b1da1859dbecd6dfae858156158dcccd4a270b3aa1c2a38a"
         }
       ]
     },
@@ -105,23 +105,23 @@
       "title": "The seller ships a brick, and nobody sees it opened",
       "end": "Two of three reviewers name the seller",
       "seconds": 24,
-      "case": "#/case/0xdf85551c5f8de78c054184dcf13fc4bfb42c6f5d17d5096ec6921affb65260c5/79465585",
+      "case": "#/case/0xd9a484b1e5fda0506968ffff8446d8a73eb8d59008a864ae2514deabb667f40d/79486248",
       "txs": [
         {
           "what": "The buyer pays into the contract",
-          "hash": "0x4ad146b09948aa2ee305b9a114f9c3d6813d284f6cd423f3076f700f1df8dec4"
+          "hash": "0x05bf4ce6205de18f2abef9c0526757ae825bb6017b98b8200ae62984cbb96d0c"
         },
         {
           "what": "The buyer's signature reaches the contract",
-          "hash": "0x24a63d7f06d7b867c1ae29784ea63792fe67de6e45e40a5ced6717e7b4f65f17"
+          "hash": "0x0f788eaa2ee03361506eea68668cb1855f20cd806f4908c52105a79b54be0e20"
         },
         {
           "what": "The buyer asks the panel",
-          "hash": "0x073924a49244e7ff6c287e36273f8184280d50b7388cfee7c632f242c81dbbe8"
+          "hash": "0xa8396aedb3caf696a20dae7da43f724003a44f4e0c5c690a43917f7c0aa20baa"
         },
         {
           "what": "Two reviewers vote",
-          "hash": "0x2a55c8d80d012af2270a02d5906e8e15cc77794e6acb612e75a74bca0e6a6444"
+          "hash": "0xf7f971d21f3f26c22ee978235e311c23fd821f7c291ca34857780ebb26836b7b"
         }
       ]
     },
@@ -129,20 +129,20 @@
       "id": "warehouse-fake",
       "title": "The warehouse sends a look-alike from another shelf",
       "end": "The warehouse pays the seller ₹20,000",
-      "seconds": 68,
-      "case": "#/case/0xeb8d5c07d00ccd3a273e607a2d97269c28055c1a2258813779efa9222b710b2a/79465587",
+      "seconds": 69,
+      "case": "#/case/0x8dfce5086856852fee64897bedcde381a56b0d33097a26c841289d8f244c4312/79486254",
       "txs": [
         {
           "what": "The buyer pays into the contract",
-          "hash": "0xc648c39e8210ac6ef8e2d4e226c83021840456e03165123c60069848987a974c"
+          "hash": "0x2945f638a8be433c8c428d3758fb3a81974962df3d12a4bc51d3d0e1f7908313"
         },
         {
           "what": "The case opens and receipts move the baton",
-          "hash": "0xf01eebb40887b11e37100bceb80adf0981e9a5135708acd037aaad1d9afb17cc"
+          "hash": "0xda0e8e9067a266d021559f66e6f6f8d1248676dbe85a7905dd246ec75f0813e3"
         },
         {
           "what": "The contract settles the case",
-          "hash": "0xca893a8bc1607fbc8154b5d6a0ee485b1cea92949fcfd45ddc7b19d0055cfe6e"
+          "hash": "0x28d6f9001ddbd750d4d8bca02be713df0d13dc4ded5e0bcf49051fbb3e3ee3ab"
         }
       ]
     },
@@ -150,20 +150,20 @@
       "id": "warehouse-copy",
       "title": "The warehouse prints a copy of the seal",
       "end": "The warehouse pays the seller ₹20,000",
-      "seconds": 67,
-      "case": "#/case/0x907047f6ff0abe73b23c8393355f0143b1b08d364100bb4de3791102b1a53166/79465591",
+      "seconds": 69,
+      "case": "#/case/0x51b0e258e57eb634ceff6096e1b9c05271887918528f03d56a71d0d3275daba8/79486256",
       "txs": [
         {
           "what": "The buyer pays into the contract",
-          "hash": "0x11145d384c080739221080bd3e2280cbcc1ec3ed389c8b249fe3cea976ebaa35"
+          "hash": "0x539d718e3204e77a4aefc01b789937121621acebc2ffa562773742d0bbd26209"
         },
         {
           "what": "The case opens and receipts move the baton",
-          "hash": "0xce100d87ca32602527680fa81119bb5b96a6f9394739f83f63c77f2798aa3e51"
+          "hash": "0x237517d6b9ce634bf50037b7f835fa3a57f21316f4209ee1bcd60879ee0ba42a"
         },
         {
           "what": "The contract settles the case",
-          "hash": "0x39675398430ad720ab2ac3d37db9ab34744cfcfeef08545e10befa483a7c5209"
+          "hash": "0x937455617c373048b7041c6feab55f09dc74048a7353398c2b7fd4c5c960c1e5"
         }
       ]
     },
@@ -171,28 +171,28 @@
       "id": "warehouse-return",
       "title": "The warehouse loses a return",
       "end": "The warehouse pays the seller ₹20,000",
-      "seconds": 72,
-      "case": "#/case/0x483f0f451e4266d80b0124d9c851e2b2383c95eb36df505bd226f549bc7f7392/79465597",
+      "seconds": 71,
+      "case": "#/case/0x69cf266eed0a4921d32cc6d47a1fee74e7c216f2bfa8e594850f8513a1d76baf/79486250",
       "txs": [
         {
           "what": "The buyer pays into the contract",
-          "hash": "0x4e70b84e435c74ca3ae00ba81aa272e535f6d61dbb792b11f669de8193e31052"
+          "hash": "0x312ab05e83bb5b240bc38544b286e6f59112c44650a39441a0a657a61046cf1f"
         },
         {
           "what": "The buyer's signature reaches the contract",
-          "hash": "0x6e124703aa7c95135bea416b231a4d6fd42f3a017d7406147c54b0caf691d5e1"
+          "hash": "0xa0dee6207523be87b642c6b5b47fe0424de2dc8bfe5dd9125d9d3342dadb8fbd"
         },
         {
           "what": "The contract refunds the buyer",
-          "hash": "0xd4445dd05d5a439152826f9bcc27dea1ef4c372efe061175d81e6972a0df63f9"
+          "hash": "0x00870987031e2c713e5ea3e49211c501e42109f8a3700b69b5d69907286353ce"
         },
         {
           "what": "The case opens and receipts move the baton",
-          "hash": "0xda75b5185e24775891c1355d26565cdfea6505a8a25c3b8c8c766468861f6595"
+          "hash": "0x657ea512ca7c52bb50fdc0be236fa986f374fb7ccdac020a08b03ea475d6ec7f"
         },
         {
           "what": "The contract settles the case",
-          "hash": "0x8713978fd6d95678c35e0ac54a2e7995199e1fa50772aed144d81f08eb5719c7"
+          "hash": "0xceb907fc675de415a1697b7fcbfeb89692b7dd34d0130aa7d7c064cd333d31dc"
         }
       ]
     },
@@ -201,19 +201,19 @@
       "title": "The courier swaps the phone on the way",
       "end": "The courier pays the seller ₹20,000",
       "seconds": 68,
-      "case": "#/case/0x203843e4f35cec674789a989d3c2927c3dfe49ebe6f7ed2e204776262cb0769a/79465603",
+      "case": "#/case/0xba040bf9357e2ddbe2382ce7c34a10e8a4ff4e16762d9313c54c3a145a7489aa/79486242",
       "txs": [
         {
           "what": "The buyer pays into the contract",
-          "hash": "0x218371f66d0426ab5f03706faaaeaa3017904372e2a72e2669979444840cb7b1"
+          "hash": "0x85f32f133a22068951fd678f39d01104b05741a1bb917bf0e6417508a390531a"
         },
         {
           "what": "The case opens and receipts move the baton",
-          "hash": "0x86e95c7e0fe2c72749f304cdf2a51a9c2a4cf160dde16f3695d9088ba7f7edcb"
+          "hash": "0x4b55d5abe79709595c2c0f4f100d488843f218abf686c584bf53e9411d1f45a9"
         },
         {
           "what": "The contract settles the case",
-          "hash": "0xfc9252a0be89d96ecd86e126ddc2d8ec20fee279454fbaac3bdf2f2f99528710"
+          "hash": "0x677664f129639e1aa50d26038a77d65f5e69a636fca84fe46707fb2c534d20c7"
         }
       ]
     },
@@ -222,19 +222,19 @@
       "title": "The courier keeps the buyer's cash",
       "end": "The courier keeps the cash, and that is fine",
       "seconds": 53,
-      "case": "#/case/0x9968c0c13d1f86fb52967610222fcab4ee0ba323a6bb1b84b788b3cc85c90fb7/79465590",
+      "case": "#/case/0xf633c80f3bef2d373044c24984d1ebed2186e0246aa06c8c6865be1433cb6a6d/79486246",
       "txs": [
         {
           "what": "The buyer agrees to pay at the door",
-          "hash": "0x8732d725983467bc766448861312aadc4694a194ca397c057106f8111d697e44"
+          "hash": "0xa1bfb9d5ccdacca91a9d8919199e98af7328f3479b1d80474874c57a8bc53c97"
         },
         {
           "what": "Delivery is recorded and the seller is paid",
-          "hash": "0x24d6c6da18fded94aa0a8bf98524c584da28bac9efbd0e6d2c934a948fb6fd45"
+          "hash": "0x3021d59f41332aa2a8c622bd32b30bff52d6d97253186d07d46bc4dcce784f34"
         },
         {
           "what": "The contract pays out",
-          "hash": "0xf738d2e3e1da7671ac8bbb9d1267d6c6f89c32ad298cdb21b49fbac8ae75ce31"
+          "hash": "0x798089fcab922b86ca884e87c271a712102511f9c20cdad9d5713b0707e1dda7"
         }
       ]
     },
@@ -242,28 +242,28 @@
       "id": "courier-careless",
       "title": "The courier signs for a return without looking",
       "end": "The courier pays the seller ₹20,000",
-      "seconds": 65,
-      "case": "#/case/0xe9cd7d8a9ed2f6e50b3d34e5e06b2ea42d606748fe6548769609efe9b74d17dd/79465600",
+      "seconds": 60,
+      "case": "#/case/0xbc3ca3c0be1680cae45e9e0e833e9f502e454464bfa81919a05961843de0334c/79486238",
       "txs": [
         {
           "what": "The buyer pays into the contract",
-          "hash": "0x03760ec3f1d94313626d819287a4ed5199ea711f07b01f8474576e5675ee1725"
+          "hash": "0x137d9c94ada66fc82ca3ca9dfbccad46a81bddf663c270742b3458268cf90b1b"
         },
         {
           "what": "The buyer's signature reaches the contract",
-          "hash": "0x5d3a6ad32b234bcb90a293c97b553e29ac552ccf4bb89b9990c77c59aeada686"
+          "hash": "0x77fe2d8b308a4f16952d057a6e3cfce1f8958277c858641724caaddeeba06c89"
         },
         {
           "what": "The contract refunds the buyer",
-          "hash": "0x4d015877a9a14b2b80c8c11efbb7b9512594dc91869fbb79359dd6d131635685"
+          "hash": "0x9518f2025e4e1b5ad5f67bf1360891703a884049ae7a286a9b7d3520578e173a"
         },
         {
           "what": "Two signatures say the item is wrong",
-          "hash": "0x9efa2425b1dfbe96005e2691a1c013d47a40dd8b28814060b2c3407985155125"
+          "hash": "0x3d5be1707b0a3261f736ed14122fc298f661b8fae636182e469cafa0179fe55f"
         },
         {
           "what": "The contract settles the case",
-          "hash": "0x0dea9a2e1999bab89710225d11b6d91b9f173f9dc18a9c9d987d8f5108e66060"
+          "hash": "0xf926fc8be5b95364222a5d1ab076987969b17a8ca6c4a5c9536b2167cc9376c4"
         }
       ]
     },
@@ -271,20 +271,20 @@
       "id": "buyer-brick",
       "title": "The buyer returns a brick",
       "end": "The seller keeps the money",
-      "seconds": 85,
-      "case": "#/case/0x0077e72bace14ed09e8e26dd007825fe5930b532789bee3cd050f3a68a6be856/79465594",
+      "seconds": 83,
+      "case": "#/case/0xff29dfdcb946fe5b3beab92c7cea59f84b2b6bea687222727398f4973aaa7084/79486251",
       "txs": [
         {
           "what": "The buyer pays into the contract",
-          "hash": "0xc213e18403d7a3211c48f80a0606b2aa49fa61ddb873fa70c1efcead95c17447"
+          "hash": "0x73e9cd71a88a4b520e2d7b465bc48e64b8864d5103da1b80026a64108326066f"
         },
         {
           "what": "Delivery is recorded and the seller is paid",
-          "hash": "0x1968a811da4ffbe8abec9489a406600c1942ac28555822b40071d2002ca3f9e3"
+          "hash": "0x1ff6b1d3b0ab3ee5d163f68ea9c690280cb0e1d9e5b646f415918219dfc16d1a"
         },
         {
           "what": "The contract pays out",
-          "hash": "0x86fea5eafab69a2398004216a532cdf21e173b25ffea968ae5e5cb60ea6b942d"
+          "hash": "0x786deb840dafc34bbb650bba251a1d7e369919cb32c108dabdd94ddc4f975d81"
         }
       ]
     },
@@ -292,24 +292,24 @@
       "id": "buyer-denies",
       "title": "The buyer says it never came",
       "end": "The seller is paid ₹20,000",
-      "seconds": 53,
-      "case": "#/case/0x96cbe32cdf58f50e85ed0e56f10894c33637b350f1ba1b83eac8492a8ced20d7/79465581",
+      "seconds": 54,
+      "case": "#/case/0xed7fd7c3f26d6842a382304c0dc18bd79feb41a26a3a9b8cba2276dbeadfd390/79486244",
       "txs": [
         {
           "what": "The buyer pays into the contract",
-          "hash": "0x4ebca55854a02437f7242d142a9fbe0cf919e7b143cadef2c07a256aa0496698"
+          "hash": "0xbc1e4fe139e1cfd9fbe2a7afcdc7991cfc3c049aeec8aa2226d31cc54c7e87e2"
         },
         {
           "what": "The case opens",
-          "hash": "0x15a3c01d6c21ebaf70e0f00f164b5e39382f6bc9944e397d96289b2988d5e9bd"
+          "hash": "0xf286e1ffc5d4784a97ed1b0f44a39b07b2ced1789133b3f891c1896cb184e1a9"
         },
         {
           "what": "The buyer's signature reaches the contract",
-          "hash": "0x4d2b50a3e81ab49959879ccb6ea86e998e305ab20af2f3cfe384312df57b6a03"
+          "hash": "0x3497d9e65127fc5f2de8dbd655719deccb9f8e71e4ba6916e26c7a0e6f567ec4"
         },
         {
           "what": "The contract pays out",
-          "hash": "0x98bdc4db56eefc715b82ac54c5a54e11e2c15b5d938a26493a798447cc5b1c4e"
+          "hash": "0xbaf403304d68abc34561e003f9c21dcd504530bdb34f7a6918825dda77fc32ec"
         }
       ]
     }
@@ -318,40 +318,40 @@
     "id": "phones",
     "title": "Cash at the door, and the buyer sends it back",
     "end": "The item went back to the seller",
-    "seconds": 19,
-    "case": "#/case/0x4287e8d1226af42ec6a045970df86658c5a7f3215f39964df1e3221bd2f76a0d/79466389",
+    "seconds": 38,
+    "case": "#/case/0x590a7d2eff487471d8a7bacb2889c57aed12e260424e1179798e885a32aa19d8/79486337",
     "txs": [
       {
         "what": "The funder gets test money",
-        "hash": "0x6340f6a04663a4b92effcaf1ec358769b6ad62c2d5d281cdf0339f73427c5f71"
-      },
-      {
-        "what": "The courier posts a bond",
-        "hash": "0x83a4e6b76fcefe923140222d0d44eef4ff03f232962c0b67e0b160ed0a0400fc"
-      },
-      {
-        "what": "The warehouse posts a bond",
-        "hash": "0xa7807640181a5617d8967265d9696e79e2a5506636d7603fed31cd9056b3dbf0"
+        "hash": "0xb337b6d04714740a7e9bf6bd5e5218d83f4253e1922ffb2111109f4291d00b16"
       },
       {
         "what": "The seller posts a bond",
-        "hash": "0xf3e8c8eabfc75575b5e856e25bfb084756d29b49144227925625ef45929f268a"
+        "hash": "0xed2d03d7d58188684b3570f3c3b2ba348ec743c5735e42afbc36c34160a16747"
+      },
+      {
+        "what": "The warehouse posts a bond",
+        "hash": "0xf339f2bb0a7256de74c294e4f00efaa0f674d4c372b2ecea9b0fc3c7b8b21cae"
+      },
+      {
+        "what": "The courier posts a bond",
+        "hash": "0xb48c391521a111518fb60e30d571938d7838c0f826e5590aba7fec06e016113b"
       },
       {
         "what": "The buyer orders and will pay in cash",
-        "hash": "0xe9ecd23bcd56a1f7b6fec656263ab108d3409ba4672a1e9c91700367d324443e"
+        "hash": "0x74e7e771e1e68b604d6804a0eef8f77c38653e8fe3600c87260d5ca08099d468"
       },
       {
         "what": "Delivery is recorded and the seller is paid",
-        "hash": "0x7eca07d5ab112cc9f2a852940c076963f1578e816458b7e4b28a49ba950ab901"
+        "hash": "0xd330ba2342780265a626c8663ddd951d04d21145bd69db8bda44254d57a47857"
       },
       {
         "what": "The return is collected and the buyer is refunded",
-        "hash": "0xa1ec6a99b8c23a41018fab9cdb2fb151a670f2fba360c69a21a735e4a4fdc134"
+        "hash": "0x6de73e14ff394b36ad04c1cf8698c6fa510f8c6275df9b01ffb87c8e0a624f73"
       },
       {
         "what": "The seller has the return",
-        "hash": "0x74070a2a522dd372a261943b2b8eaab41eb9288d3637954f11de585615828375"
+        "hash": "0xd7ce1c21419afc8dc7cd3ecc22e6476a2e9f463f3b1c3dbc58e053bcf559e5c5"
       }
     ]
   }

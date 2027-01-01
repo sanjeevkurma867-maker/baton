@@ -111,7 +111,7 @@ try {
     const link = (x: Tx, i: number) => `[${i + 1}](${net.explorer}/tx/${x.hash})`;
     const line = ({ title, end, txs }: Played) => `| ${title} | ${end} | ${txs.map(link).join(" ")} |`;
     fill("README.md", "live", [
-      `**All thirteen stories have been played on ${net.name}**, on ${day}, in a real browser, with real clicks, and all of them at the same time.`,
+      `**All thirteen stories have been played on ${net.name}**${url.startsWith("https") ? ` through the [live site](${url})` : ""}, on ${day}, in a real browser, with real clicks, and all of them at the same time.`,
       "Then the pages of four phones took one order to the door and back. The computer pressed their buttons and pretended their fingerprints, and everything after that was real:",
       `${all.length} transactions, and together they cost ${Number(formatEther(fees)).toFixed(6)} test ETH. \`npm run live\` plays them again.`,
       "", "<details><summary><b>Open any of the transactions</b></summary>", "",
