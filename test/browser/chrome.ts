@@ -110,6 +110,8 @@ export class Chrome implements Browser {
 }
 
 export class Page {
+  /** How many seconds to wait for something, unless a test says otherwise. A public network needs more than our own. */
+  static patience = 10;
   private readonly browser: Browser;
   readonly session: string;
   readonly device: string;
@@ -130,7 +132,7 @@ export class Page {
 
   /** Waits for some words to show up on the page. The page watches for them itself, a second at a time. Some words
    *  are only there for a moment, and a busy computer can take longer than that to answer a question. */
-  async see(words: string | RegExp, seconds = 10): Promise<string> {
+  async see(words: string | RegExp, seconds = Page.patience): Promise<string> {
     const there = typeof words === "string" ? `text.toLowerCase().includes(${JSON.stringify(words.toLowerCase())})` : `${words}.test(text)`;
     const watch = `(async () => {
       for (const end = performance.now() + 1000; ; await new Promise((r) => setTimeout(r, 40))) {
@@ -147,7 +149,7 @@ export class Page {
   }
 
   /** Presses the first button, link or choice with these words on it. */
-  async press(words: string, seconds = 10) {
+  async press(words: string, seconds = Page.patience) {
     const code = `(() => {
       const all = [...document.querySelectorAll("button, a, label, summary")].filter((e) => e.checkVisibility() && !e.disabled);
       const e = all.find((e) => e.innerText.trim() === ${JSON.stringify(words)}) ?? all.find((e) => e.innerText.trim().startsWith(${JSON.stringify(words)}));
@@ -159,7 +161,7 @@ export class Page {
     }
   }
 
-  async type(label: string, value: string, seconds = 10) {
+  async type(label: string, value: string, seconds = Page.patience) {
     const code = `(() => {
       const e = [...document.querySelectorAll("input, select")].find((e) => (e.closest("label")?.innerText ?? e.ariaLabel ?? "").includes(${JSON.stringify(label)}));
       if (!e) return false;

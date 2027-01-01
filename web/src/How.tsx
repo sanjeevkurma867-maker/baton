@@ -5,6 +5,7 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 import every from "../../docs/every.json";
 import gas from "../../docs/gas.json";
+import live from "../../docs/live.json";
 import type { Net } from "../../shared/protocol.ts";
 import { Tick } from "./marks.tsx";
 import { Parts } from "./Parts.tsx";
@@ -300,6 +301,7 @@ export function How({ net }: { net: Net | null }) {
           <Address net={net} name="Test rupee" at={net?.token}>Play money that anyone can make</Address>
           <Address net={net} name="Batch" at={net?.batch}>Sends several signed actions as one transaction</Address>
         </dl>
+        {net && net.chainId === live.chainId && net.baton.toLowerCase() === live.baton.toLowerCase() && <Decided />}
       </section>
 
       <section className="field glow last">
@@ -308,6 +310,23 @@ export function How({ net }: { net: Net | null }) {
     </div>
   );
 }
+
+/** Cases that the contract on this network has decided, for everybody who would rather read one than play one. */
+const Decided = () => (
+  <div className="decided">
+    <h3>Cases this contract has decided</h3>
+    <p>
+      On {new Date(live.played).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })} a
+      computer played every story on {live.network}. It also took one order to the door and back on the pages of four
+      phones. Open a case to read what the contract recorded, with a link to every transaction.
+    </p>
+    <ul>
+      {[...live.stories, live.phones].map((c) => (
+        <li key={c.id}><a className="lit" href={c.case}><b>{c.title}</b><span>{c.end}</span><Icon of={ArrowRight} /></a></li>
+      ))}
+    </ul>
+  </div>
+);
 
 const Lie = ({ icon, who, children }: { icon: LucideIcon; who: string; children: ReactNode }) => (
   <div><Icon of={icon} size={26} /><dt>{who}</dt><dd>{children}</dd></div>

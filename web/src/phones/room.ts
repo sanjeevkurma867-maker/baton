@@ -122,6 +122,8 @@ export class Room {
   private refused = { at: 0, times: 0, again: 0 };
   /** Seconds this phone gives the giver's phone to tell the contract. Phones differ, so they do not all try at once. */
   patience = 5 + Math.random() * 4;
+  /** When this phone gave the box away. It is the one that should tell the contract, and it waits for nobody. */
+  readonly gave = new Set<number>();
   private stopper = new AbortController();
   private readonly listeners = new Set<() => void>();
 
@@ -245,8 +247,9 @@ export class Room {
       this.changed();
     }
     const x = this.due;
-    // The giver's phone tells the contract at once. Everyone else gives it a few seconds first.
-    if (x && this.auto && this.now() - x.h.at >= this.patience && Date.now() >= this.refused.again) await this.record(x);
+    // The giver's phone tells the contract as soon as it can. Everyone else gives it a few seconds first.
+    const turn = x && (this.gave.has(x.h.at) || this.now() - x.h.at >= this.patience);
+    if (turn && this.auto && Date.now() >= this.refused.again) await this.record(x);
   }
 
   // ───────────────────────────── Talking ─────────────────────────────

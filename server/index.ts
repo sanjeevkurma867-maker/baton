@@ -16,10 +16,11 @@ if (!existsSync(file)) {
 }
 const publicNet = (JSON.parse(readFileSync(file, "utf8")) as { net: Net }).net;
 
-// The first account of every local test chain. It is published and only ever holds play money.
+// The first account of every local test chain. It is published and only ever holds play money. The key in .env belongs
+// to an account on the public test network, which has nothing here.
 const LOCAL_KEY = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
 const local = publicNet.chainId === 31337;
-const key = process.env.RELAYER_KEY ?? (local ? LOCAL_KEY : undefined);
+const key = local ? LOCAL_KEY : process.env.RELAYER_KEY;
 if (!key) {
   console.error("Set RELAYER_KEY in .env to a test-network account that holds a little test ETH.");
   process.exit(1);

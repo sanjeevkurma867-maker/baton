@@ -229,7 +229,7 @@ Each phone makes a key the first time it takes a part, or uses a fingerprint or 
 
 It is a small Node server. It holds one key. That key has no rights in the contract, and all it does is pay gas.
 
-- **Forwarding.** It accepts Baton and pool actions and play-money minting, checks each with a dry run, limits how many each visitor can send, and sends them one at a time so two never clash.
+- **Forwarding.** It accepts Baton and pool actions and play-money minting, checks each with a dry run, and limits how many each visitor can send. The dry runs of all visitors happen at the same time. Only numbering and sending go one after the other, so two transactions never clash. If one gets lost, the relay asks the chain for its next number again.
 - **Rooms.** A room is a mailbox. Phones lock what they say with XChaCha20-Poly1305, using a key that is only in the scanned link after the `#`, which browsers never send. The room and the kind of message are bound into the lock, so the relay cannot read, change, relabel or invent a message. Terms and receipts are readable, because the watchtower needs them, and they are protected by their signatures.
 - **Watchtower.** When a case opens, it shows the receipts in the room, so a courier whose phone is off is not blamed for silence. It can repeat a receipt. It cannot make one.
 

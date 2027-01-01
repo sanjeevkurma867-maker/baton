@@ -1,6 +1,6 @@
 // One story, step by step. The phones really read the seal, and every signature and rupee is real too.
 import { ArrowLeft, ArrowRight, CircleAlert, FileText, RotateCw, Timer } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Hex } from "viem";
 import { explain, type Chain } from "../../shared/chain.ts";
 import { relay } from "./api.ts";
@@ -90,8 +90,8 @@ export function Stage({ chain, story, again, leave }: { chain: Chain; story: Sto
     };
   }, [chain, story, next, lens]);
 
-  // Presenters can use the arrow key or a clicker.
-  useEffect(() => {
+  // Presenters can use the arrow key or a clicker. It works from the moment when they see the step, and not a little later.
+  useLayoutEffect(() => {
     const on = (e: KeyboardEvent) => {
       if ((e.key === "ArrowRight" || e.key === "PageDown") && !busy && !failed && shown?.step.next) void next();
     };

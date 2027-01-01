@@ -27,17 +27,27 @@ test("a courier nobody knows loses other people's money, and the seller is paid"
 test("cash at the door, played with a clicker", { skip, timeout: 150_000 }, async () => {
   const page = await visit();
   await choose(page, "Keeps the buyer's cash", 700);
+  // Presses at the very moment when the words appear, which is sooner than any hand could.
   const click = async (title: string, seconds = 0) => {
-    await page.run(`dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown" }))`);
+    await page.run(`new Promise((done, fail) => {
+      const look = () => {
+        if (document.querySelector(".stage .label h2")?.textContent !== ${JSON.stringify(title)}) return;
+        seen.disconnect();
+        dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown" }));
+        done(true);
+      };
+      const seen = new MutationObserver(look);
+      seen.observe(document.body, { childList: true, characterData: true, subtree: true });
+      setTimeout(() => fail(new Error("Never saw " + ${JSON.stringify(title)} + ". The page says:\\n" + document.body.innerText)), 20_000);
+      look();
+    })`);
     await wait(seconds);
-    await page.see(title, 20);
-    for (const end = Date.now() + 5_000; Date.now() < end && await page.run(`document.querySelector(".stage").ariaBusy === "true"`);) await new Promise((r) => setTimeout(r, 50));
   };
-  await page.see("The buyer will pay ₹20,000 at the door", 20);
+  await click("The buyer will pay ₹20,000 at the door");
   await click("The warehouse signs for the box");
   await click("The courier signs for the box");
-  await click("The courier takes ₹20,000 in cash and signs for it");
-  await click("The courier keeps the cash, and that is fine", 35);
+  await click("The courier takes ₹20,000 in cash and signs for it", 35);
+  await page.see("The courier keeps the cash, and that is fine", 20);
   await on(page, "Read this case from the blockchain", "took ₹20,000 in cash");
   assert.deepEqual(page.errors, []);
 });

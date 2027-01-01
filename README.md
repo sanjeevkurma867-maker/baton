@@ -49,15 +49,50 @@ The contracts are live on **Base Sepolia** (chain 84532).
 | **Pools** | Lets people stand behind a carrier with their money | [`0x138ca4afb6449ab804ef06289f8d33d6086a01d1`](https://sepolia.basescan.org/address/0x138ca4afb6449ab804ef06289f8d33d6086a01d1#code) | [0x4e51872d…](https://sepolia.basescan.org/tx/0x4e51872da001171d4431d760a9eb1d95840aa74a1d5aac05bf725f802349d62a) |
 <!-- contracts:end -->
 
-| If you want to know | Read |
-|---|---|
-| Whether this needs a blockchain at all | [Why this needs a blockchain](#why-this-needs-a-blockchain) |
-| How a cardboard box is tied to a record on a chain | [How the box is tied to its record](#how-the-box-is-tied-to-its-record) |
-| Whether it would work outside a demo | [It has to work at a real door](#it-has-to-work-at-a-real-door) |
-| How safe it is, and what can go wrong | [How we know that it works](#how-we-know-that-it-works), [What Baton cannot do](#what-baton-cannot-do), [Security](docs/SECURITY.md) |
-| What it costs, and who can see what | [What it costs](#what-it-costs), [What stays private](#what-stays-private) |
-| How the parts fit together | [Architecture](docs/ARCHITECTURE.md) |
-| What is new about it | [What is new](#what-is-new) |
+### Played on the public network
+
+<!-- live:start -->
+**All thirteen stories have been played on Base Sepolia**, on 1 January 2027, in a real browser, with real clicks, and all of them at the same time.
+Then the pages of four phones took one order to the door and back. The computer pressed their buttons and pretended their fingerprints, and everything after that was real:
+55 transactions, and together they cost 0.000073 test ETH. `npm run live` plays them again.
+
+<details><summary><b>Open any of the transactions</b></summary>
+
+| Who cheats | How it ended | Transactions |
+|---|---|---|
+| Everyone is honest | The return window ends quietly | [1](https://sepolia.basescan.org/tx/0xb06300b37ac89cb3af91fa539c22dac1b936574dcda8a08d0f5c7d3b5603e6e8) [2](https://sepolia.basescan.org/tx/0xb128e052b6a00655fee385f0daed1952d888ca31bd6358daa65412ad29fbe523) [3](https://sepolia.basescan.org/tx/0x71687a034d26b14602b1b7b6b0c64d0a941464d15f61ee791840eec9d4b51103) |
+| Nobody knows the courier | The seller still gets ₹20,000 | [1](https://sepolia.basescan.org/tx/0x646b2106cb484e106b3331476ba6437586e783e284f84c3de07d52495a6765d7) [2](https://sepolia.basescan.org/tx/0x5d681bf746b84006158bbb392a3b19e6febc7513f9c56c45872d5565682d1d28) [3](https://sepolia.basescan.org/tx/0xa199985a5d5004382e9c24afbd8b7814ac15d2fb0a414daadbd86348931626fb) [4](https://sepolia.basescan.org/tx/0x6158b70e7b37746d439a0c4db25fc6fe2553bb831528442efa71cbf8eb583b6f) |
+| The courier and the buyer lie together | Two of three reviewers name the courier | [1](https://sepolia.basescan.org/tx/0xb3490b89ef1bbd79bb78c743fd01cbf03942edd7818c17289f0315989aa3c9b5) [2](https://sepolia.basescan.org/tx/0x91cf80cc2a66d9a0488606e30d520aa90f23d546f713c6497ad6b47e61d4b8ed) [3](https://sepolia.basescan.org/tx/0x81394e9054f67edd19da68ee5f66bed7399353e45332308a4b6987825a3592cf) [4](https://sepolia.basescan.org/tx/0x766c3f96143a05f6759c33f41bea8ef0dcdbbae4c36d5a850b23cc89026c0b59) |
+| The seller ships a brick | The buyer gets ₹20,000 back | [1](https://sepolia.basescan.org/tx/0xbdc882826905f35424dfbfa5f83d28d6dc88c862755aa4072548711cdd21e8b5) [2](https://sepolia.basescan.org/tx/0x1fae7aaf1bf0d8fb7ad434c1c4e7d08fad343f0f5b3ef7b957e9a99711e0791e) [3](https://sepolia.basescan.org/tx/0xecd061e9566e3b1a15e4a3f4ae8bd112a755ef65e4b26a033013c64a9654cf89) |
+| The seller ships a brick, and nobody sees it opened | Two of three reviewers name the seller | [1](https://sepolia.basescan.org/tx/0x4ad146b09948aa2ee305b9a114f9c3d6813d284f6cd423f3076f700f1df8dec4) [2](https://sepolia.basescan.org/tx/0x24a63d7f06d7b867c1ae29784ea63792fe67de6e45e40a5ced6717e7b4f65f17) [3](https://sepolia.basescan.org/tx/0x073924a49244e7ff6c287e36273f8184280d50b7388cfee7c632f242c81dbbe8) [4](https://sepolia.basescan.org/tx/0x2a55c8d80d012af2270a02d5906e8e15cc77794e6acb612e75a74bca0e6a6444) |
+| The warehouse sends a look-alike from another shelf | The warehouse pays the seller ₹20,000 | [1](https://sepolia.basescan.org/tx/0xc648c39e8210ac6ef8e2d4e226c83021840456e03165123c60069848987a974c) [2](https://sepolia.basescan.org/tx/0xf01eebb40887b11e37100bceb80adf0981e9a5135708acd037aaad1d9afb17cc) [3](https://sepolia.basescan.org/tx/0xca893a8bc1607fbc8154b5d6a0ee485b1cea92949fcfd45ddc7b19d0055cfe6e) |
+| The warehouse prints a copy of the seal | The warehouse pays the seller ₹20,000 | [1](https://sepolia.basescan.org/tx/0x11145d384c080739221080bd3e2280cbcc1ec3ed389c8b249fe3cea976ebaa35) [2](https://sepolia.basescan.org/tx/0xce100d87ca32602527680fa81119bb5b96a6f9394739f83f63c77f2798aa3e51) [3](https://sepolia.basescan.org/tx/0x39675398430ad720ab2ac3d37db9ab34744cfcfeef08545e10befa483a7c5209) |
+| The warehouse loses a return | The warehouse pays the seller ₹20,000 | [1](https://sepolia.basescan.org/tx/0x4e70b84e435c74ca3ae00ba81aa272e535f6d61dbb792b11f669de8193e31052) [2](https://sepolia.basescan.org/tx/0x6e124703aa7c95135bea416b231a4d6fd42f3a017d7406147c54b0caf691d5e1) [3](https://sepolia.basescan.org/tx/0xd4445dd05d5a439152826f9bcc27dea1ef4c372efe061175d81e6972a0df63f9) [4](https://sepolia.basescan.org/tx/0xda75b5185e24775891c1355d26565cdfea6505a8a25c3b8c8c766468861f6595) [5](https://sepolia.basescan.org/tx/0x8713978fd6d95678c35e0ac54a2e7995199e1fa50772aed144d81f08eb5719c7) |
+| The courier swaps the phone on the way | The courier pays the seller ₹20,000 | [1](https://sepolia.basescan.org/tx/0x218371f66d0426ab5f03706faaaeaa3017904372e2a72e2669979444840cb7b1) [2](https://sepolia.basescan.org/tx/0x86e95c7e0fe2c72749f304cdf2a51a9c2a4cf160dde16f3695d9088ba7f7edcb) [3](https://sepolia.basescan.org/tx/0xfc9252a0be89d96ecd86e126ddc2d8ec20fee279454fbaac3bdf2f2f99528710) |
+| The courier keeps the buyer's cash | The courier keeps the cash, and that is fine | [1](https://sepolia.basescan.org/tx/0x8732d725983467bc766448861312aadc4694a194ca397c057106f8111d697e44) [2](https://sepolia.basescan.org/tx/0x24d6c6da18fded94aa0a8bf98524c584da28bac9efbd0e6d2c934a948fb6fd45) [3](https://sepolia.basescan.org/tx/0xf738d2e3e1da7671ac8bbb9d1267d6c6f89c32ad298cdb21b49fbac8ae75ce31) |
+| The courier signs for a return without looking | The courier pays the seller ₹20,000 | [1](https://sepolia.basescan.org/tx/0x03760ec3f1d94313626d819287a4ed5199ea711f07b01f8474576e5675ee1725) [2](https://sepolia.basescan.org/tx/0x5d3a6ad32b234bcb90a293c97b553e29ac552ccf4bb89b9990c77c59aeada686) [3](https://sepolia.basescan.org/tx/0x4d015877a9a14b2b80c8c11efbb7b9512594dc91869fbb79359dd6d131635685) [4](https://sepolia.basescan.org/tx/0x9efa2425b1dfbe96005e2691a1c013d47a40dd8b28814060b2c3407985155125) [5](https://sepolia.basescan.org/tx/0x0dea9a2e1999bab89710225d11b6d91b9f173f9dc18a9c9d987d8f5108e66060) |
+| The buyer returns a brick | The seller keeps the money | [1](https://sepolia.basescan.org/tx/0xc213e18403d7a3211c48f80a0606b2aa49fa61ddb873fa70c1efcead95c17447) [2](https://sepolia.basescan.org/tx/0x1968a811da4ffbe8abec9489a406600c1942ac28555822b40071d2002ca3f9e3) [3](https://sepolia.basescan.org/tx/0x86fea5eafab69a2398004216a532cdf21e173b25ffea968ae5e5cb60ea6b942d) |
+| The buyer says it never came | The seller is paid ₹20,000 | [1](https://sepolia.basescan.org/tx/0x4ebca55854a02437f7242d142a9fbe0cf919e7b143cadef2c07a256aa0496698) [2](https://sepolia.basescan.org/tx/0x15a3c01d6c21ebaf70e0f00f164b5e39382f6bc9944e397d96289b2988d5e9bd) [3](https://sepolia.basescan.org/tx/0x4d2b50a3e81ab49959879ccb6ea86e998e305ab20af2f3cfe384312df57b6a03) [4](https://sepolia.basescan.org/tx/0x98bdc4db56eefc715b82ac54c5a54e11e2c15b5d938a26493a798447cc5b1c4e) |
+| Cash at the door, and the buyer sends it back | The item went back to the seller | [1](https://sepolia.basescan.org/tx/0x6340f6a04663a4b92effcaf1ec358769b6ad62c2d5d281cdf0339f73427c5f71) [2](https://sepolia.basescan.org/tx/0x83a4e6b76fcefe923140222d0d44eef4ff03f232962c0b67e0b160ed0a0400fc) [3](https://sepolia.basescan.org/tx/0xa7807640181a5617d8967265d9696e79e2a5506636d7603fed31cd9056b3dbf0) [4](https://sepolia.basescan.org/tx/0xf3e8c8eabfc75575b5e856e25bfb084756d29b49144227925625ef45929f268a) [5](https://sepolia.basescan.org/tx/0xe9ecd23bcd56a1f7b6fec656263ab108d3409ba4672a1e9c91700367d324443e) [6](https://sepolia.basescan.org/tx/0x7eca07d5ab112cc9f2a852940c076963f1578e816458b7e4b28a49ba950ab901) [7](https://sepolia.basescan.org/tx/0xa1ec6a99b8c23a41018fab9cdb2fb151a670f2fba360c69a21a735e4a4fdc134) [8](https://sepolia.basescan.org/tx/0x74070a2a522dd372a261943b2b8eaab41eb9288d3637954f11de585615828375) |
+
+</details>
+<!-- live:end -->
+
+## Short answers first
+
+| The question | In one sentence | More |
+|---|---|---|
+| Who does not trust whom? | The seller, the warehouse, the courier, the buyer, and whoever pays the seller early. When a parcel goes wrong, each of them is better off if another one is blamed | [Why a blockchain](#why-this-needs-a-blockchain) |
+| Why can none of them keep the database? | Whoever keeps it also keeps the money and the clock, and would judge their own case | [Why a blockchain](#why-this-needs-a-blockchain) |
+| Would a normal database do just as well? | For the receipts, yes, and most of them never touch the chain. For the money, the clock, the bonds and the deal, no | [Why a blockchain](#why-this-needs-a-blockchain) |
+| Does it work, with contracts that are online? | Yes. Every story has been played on the public test network, and every transaction is linked | [The proof](#played-on-the-public-network) |
+| How is a cardboard box tied to its record? | By a pinch of seeds across its opening. A phone turns the way they fell into a key, and the address of that key is part of the deal | [The seal](#how-the-box-is-tied-to-its-record) |
+| Who vouches for the item, and what if they lie? | The person who takes the box. Once they have signed, they answer for it, so signing for a bad one costs them the full price | [The seal](#how-the-box-is-tied-to-its-record) |
+| Would it fit into a real warehouse? | Parcels are scanned there already, and the same scan signs. At the door it takes cash, and works without internet and without a wallet | [A real door](#it-has-to-work-at-a-real-door) |
+| How safe is it, and what can it not do? | A computer played 4.4 million moves against one honest person, who never lost the item or its price. The limits are written down too | [How we know](#how-we-know-that-it-works), [limits](#what-baton-cannot-do), [security](docs/SECURITY.md) |
+| Who can see what, and what does it cost? | Names, addresses, the product and the photos never reach the chain. An honest order costs about 30 paise | [Privacy](#what-stays-private), [costs](#what-it-costs) |
+| What is new, and which Web3 tools does it use? | The box signs for itself, responsibility travels with it, and the courier's bond pays for the cash at the door | [What is new](#what-is-new) |
+| How do the parts fit together? | Phones sign, a relay pays the gas, and the contract decides | [Architecture](docs/ARCHITECTURE.md), or [everything as a PDF](docs/Baton.pdf) |
 
 ## The problem
 
@@ -209,7 +244,7 @@ It covers routes with one to four carriers, paid in advance and in cash, with th
 
 **Broken on purpose.** `npm run test:mutants` damages the contracts in 464 ways, one at a time. It drops conditions, moves limits by one, skips steps and leaves fields out of what people sign. A test notices every one.
 
-**Whole journeys.** Another 152 contract tests include 39 attacks and random orders, with a check after every step that every rupee belongs to somebody. 94 app tests play up to five separate devices with their own keys and their own internet. 20 tests drive a real browser with a pretend camera and a pretend fingerprint reader. The same 20 also pass in WebKit, the engine that iPhones use (`npm run test:safari`, on a Mac).
+**Whole journeys.** Another 152 contract tests include 39 attacks and random orders, with a check after every step that every rupee belongs to somebody. 99 app tests play up to five separate devices with their own keys and their own internet. 22 tests drive a real browser with a pretend camera and a pretend fingerprint reader. The same 22 also pass in WebKit, the engine that iPhones use (`npm run test:safari`, on a Mac).
 
 **The basics.** Nobody has special rights, because there is no owner and no admin. Every function that moves money is protected against re-entry. A payment that cannot be delivered waits to be collected, so one bad address cannot freeze an order. A signature counts for one order, in one contract, on one chain.
 
@@ -289,6 +324,8 @@ That compiles the contracts, builds the site, starts a private chain and opens e
 | `npm run deploy -- base-sepolia` | Puts the contracts on Base Sepolia and fills in the table in this file |
 | `npm run verify -- base-sepolia` | Publishes the source code for the block explorers |
 | `npm start` | Runs the relay and the site for the network named in `.env` |
+| `npm run live` | Plays every story on the public network, and writes the links to the transactions into this file |
+| `npm run document` | Makes [the project document](docs/Baton.pdf) from these files |
 
 ## What is in here
 
@@ -300,7 +337,7 @@ That compiles the contracts, builds the site, starts a private chain and opens e
 | [`server`](server) | The relay. It pays gas, passes messages between phones, and shows receipts for people whose phones are off |
 | [`web`](web) | The site: the stories, the phones, the seal, the carriers and the explanation |
 | [`test`](test) | Tests that run the whole system |
-| [`docs`](docs) | [Architecture](docs/ARCHITECTURE.md) and [security](docs/SECURITY.md), and everything we measured |
+| [`docs`](docs) | [Architecture](docs/ARCHITECTURE.md) and [security](docs/SECURITY.md), everything we measured, and [the whole project on seven pages](docs/Baton.pdf) |
 
 **Built with** Solidity 0.8.30, OpenZeppelin, Foundry, TypeScript, viem, React, Vite and Hono. The seal is read by our own code, with no image library.
 
@@ -321,8 +358,21 @@ We did not find anyone who uses them to decide who pays. Baton adds these:
 - **People vouch with money, not with stars.** Backers put their own money behind a courier they know. The courier's part is lost first, so vouching for yourself with a second account gains nothing.
 - **Everyone has one clock.** In a dispute each person has a fixed time in total, as in chess. A thief can only waste their own.
 - **One signature buys.** The payment's one-time number is the order number, so paying and accepting the terms are the same act.
-- **Not an NFT.** An NFT can be sent to someone who never agreed to take it. The baton moves only when the next person signs, and it costs nothing until there is a dispute.
 - **Fast payment and a return window at the same time.** A funder pays the seller at delivery. The buyer's money stays in the contract until the window ends.
+
+### The Web3 tools, and the job each one has
+
+| Tool | What it does here |
+|---|---|
+| A contract that nobody owns | Holds the price and the bonds, keeps the time, and decides |
+| Signatures off the chain (EIP-712) | A handover costs nothing. As in a payment channel, the chain sees a receipt only when money has to move |
+| A decentralised oracle | The seal on the box and two people who want opposite things, in place of one company's scanner |
+| Payment by signature (EIP-3009, as in USDC) | The payment's one-time number is the order number. So one signature pays and accepts the terms, and leaves no open allowance behind |
+| Token design | Every parcel is covered by a bond. Backers earn rent, the carrier's own money is lost first, and a funder earns 2% for paying early. There is no coin to sell |
+| Shares in a pool (ERC-20) | Whoever stands behind a carrier can pass their part on |
+| Wallets that open with a fingerprint (ERC-1271, P-256) | Buyers and couriers need no wallet app and no gas. A company's shared wallet comes in through the same door |
+| NFTs | Not used, on purpose. An NFT can be sent to someone who never agreed to take it. The baton moves only when the next person signs |
+| Zero-knowledge proofs | Not used yet. They could hide the price and the addresses. Everything more private than that never reaches the chain |
 
 ## Licence
 

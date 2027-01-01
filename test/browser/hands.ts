@@ -13,7 +13,7 @@ export class Hand {
   readonly lang: Lang;
   constructor(page: Page, lang: Lang) { this.page = page; this.lang = lang; }
   say = (s: Sentence, values?: Values) => tell(this.lang, values ? [s, values] : s);
-  see = (s: Sentence, values?: Values, seconds = 10) => this.page.see(this.say(s, values), seconds);
+  see = (s: Sentence, values?: Values, seconds?: number) => this.page.see(this.say(s, values), seconds);
   press = (s: Sentence, values?: Values) => this.page.press(this.say(s, values));
 
   /** English that nobody translated. Names, units, addresses and what the seller typed stay as they are. */
@@ -74,9 +74,10 @@ export async function sit(chrome: Browser, url: string, { langs = {}, fingers = 
   await desk.press("Start");
   await desk.see("Scan this with each phone");
   const read = (what: string) => desk.run<string[]>(`[...document.querySelectorAll(${JSON.stringify(what)})].map((e) => e.dataset.text)`);
-  // The code on the table may hold this computer's Wi-Fi address, and there a phone lends no fingerprint and no camera.
-  const link = (await read(".joincode .code"))[0].replace(/^https?:\/\/[^/]+/, url);
-  const codes = (await read(".seals .code")) as [string, string];
+  // The codes on the table may hold this computer's Wi-Fi address, and there a phone lends no fingerprint and no camera.
+  const here = (code: string) => code.replace(/^https?:\/\/[^/]+/, url);
+  const link = here((await read(".joincode .code"))[0]);
+  const codes = (await read(".seals .code")).map(here) as [string, string];
   const hands = await Promise.all((Object.keys(ROLE) as Place[]).map(async (role) => {
     const lang = langs[role] ?? "en";
     const finger = fingers.includes(role);
@@ -121,6 +122,33 @@ export async function order(t: Party, { cash = false } = {}) {
   await Promise.all((["warehouse", "courier"] as const).map((r) => t[r].press("Take the job")));
   await t.buyer.press(cash ? "Order it" : "Pay ₹20,000");
   await t.seller.see("You have the box");
+}
+
+/** Everybody signs with a fingerprint. The buyer pays at the door, opens the box and changes their mind, and the item
+ *  goes all the way back to the seller. */
+export async function roundTrip(t: Party) {
+  await Promise.all((["seller", "warehouse", "courier"] as const).map(async (who) => {
+    await t[who].press("Post the bond");
+    for (const end = Date.now() + 60_000; (await t[who].page.text()).includes(t[who].say("Put money behind your promise")); await pause(100)) {
+      if (Date.now() > end) throw new Error(`The ${who} never got to post a bond.`);
+    }
+  }));
+  await order(t, { cash: true });
+  await pass(t, "seller", "warehouse", t.codes[0]);
+  await pass(t, "warehouse", "courier", t.codes[0]);
+  await pass(t, "courier", "buyer", t.codes[0], { inside: "The right item", cash: true });
+  await t.buyer.press("Return it");
+  await t.courier.press("It matches");
+  await point(t.courier, t.codes[1]);
+  await t.courier.press("No scale? Use the packed weight");
+  await t.courier.press("From the contract");
+  await t.courier.press("Sign: I have it, in good condition");
+  await t.buyer.press("Sign: I gave it to the {to}", { to: "courier" });
+  await pass(t, "courier", "warehouse", t.codes[1]);
+  await pass(t, "warehouse", "seller", t.codes[1], { inside: "The right item" });
+  await t.seller.see("The item went back to the seller");
+  await t.buyer.press("See how it was decided");
+  await t.buyer.see("What the contract recorded");
 }
 
 /** What a phone's own camera app does with the printed code of a seal: it opens the link. */

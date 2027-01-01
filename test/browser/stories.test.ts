@@ -1,6 +1,7 @@
 // Plays stories the way a visitor does, in a real browser. The phones in them really read the seals.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import live from "../../docs/live.json" with { type: "json" };
 import { skip } from "./browser.ts";
 import { OVER } from "./fits.ts";
 import { choose, stage } from "./stage.ts";
@@ -29,6 +30,28 @@ test("a visitor who presses twice while the server wakes up still gets the whole
   await page.see("Seller's phone");
   await on(page, "Send it to the warehouse", "The warehouse signs for the box");
   assert.deepEqual(page.errors, []);
+});
+
+/** The server says that it works with the contract on the public network. */
+const PUBLIC = `{
+  const real = window.fetch;
+  window.fetch = async (...what) => {
+    const answer = await real(...what);
+    return String(what[0]).endsWith("/api/config")
+      ? Response.json({ ...await answer.json(), chainId: ${live.chainId}, baton: "${live.baton}" })
+      : answer;
+  };
+}`;
+
+test("cases from the public network are shown there, and on no other network", { skip, timeout: 60_000 }, async () => {
+  const here = await visit("/#/how");
+  await here.see("The contracts on the local test chain");
+  assert.ok(!(await here.text()).includes("Cases this contract has decided"));
+  const there = await visit("/#/how", PUBLIC);
+  await there.see("Cases this contract has decided");
+  const links = await there.run<string[]>(`[...document.querySelectorAll(".decided a")].map((a) => a.getAttribute("href"))`);
+  assert.deepEqual(links, [...live.stories, live.phones].map((c) => c.case));
+  for (const link of links) assert.match(link, /^#\/case\/0x[0-9a-f]{64}\/\d+$/);
 });
 
 /** Somebody presses a story in the instant it appears. */

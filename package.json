@@ -41,6 +41,8 @@
     "keys": "node scripts/keys.ts",
     "deploy": "npm run contracts && node scripts/deploy.ts",
     "verify": "node scripts/verify.ts",
+    "live": "node scripts/live.ts",
+    "document": "node scripts/document.ts",
     "typecheck": "tsc --noEmit -p .",
     "test": "npm run typecheck && npm run test:contracts && npm run test:app && npm run test:browser",
     "test:contracts": "forge test",

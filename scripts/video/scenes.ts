@@ -199,7 +199,7 @@ const back: Scene = async (cam, { url, live, skip }) => {
   await pause(600);
 };
 
-const parts: Scene = async (cam, { url }) => {
+const parts: Scene = async (cam, { url, live }) => {
   await cam.open(`${url}/#/how`);
   await cam.see("How the parts fit together");
   await cam.scroll(".parts", -26);
@@ -221,6 +221,19 @@ const parts: Scene = async (cam, { url }) => {
   await cam.say("7.9", [[0, () => cam.ring(".everybody > div:first-child > p:nth-of-type(1)", 6)]]);
   await cam.scroll(".everybody .numbers", 14);
   await cam.say("7.10", [[0, () => cam.ring(".everybody > div:first-child > p:nth-of-type(3)", 6)]]);
+  await cam.ring();
+  if (!live) return;
+  await cam.scroll(".contracts", -40);
+  await cam.say("7.11", [
+    [0, () => cam.ring(".contracts h2", 8)],
+    [0.28, async () => { await cam.ring(); await cam.scroll(".decided", -30); }],
+    [0.6, () => cam.press("The courier swaps the phone on the way")],
+  ]);
+  await cam.see("See the transaction", 30);
+  await pause(600);
+  await cam.scroll(".history", -70);
+  await cam.ring(".history li:last-child");
+  await pause(2400);
   await cam.ring();
 };
 

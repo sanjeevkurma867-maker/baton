@@ -1,7 +1,7 @@
 // Films the site for the video that goes with the project, and joins the parts into video/baton.mp4.
 //
 //   npm run video                    on a private chain on this computer
-//   npm run video -- https://…       on the live site
+//   npm run video -- https://…       on the live site. A site on this computer will do, if it runs on a public network
 //   npm run video -- 5 6             only parts 5 and 6, and the rest as it was
 //   npm run video -- without 6       leaves part 6 out, if the video gets too long
 //   npm run video -- join            films nothing, and only joins what is there
@@ -13,6 +13,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { dice, draw, scatter } from "../../shared/seal/draw.ts";
+import { Page } from "../../test/browser/chrome.ts";
 import { filmOf } from "../../test/browser/film.ts";
 import { setup } from "../../test/setup.ts";
 import { Camera } from "./camera.ts";
@@ -49,11 +50,14 @@ if (parts.length) console.log(mine === needed.length ? "Every sentence is in you
 
 const env = live || !parts.length ? null : await setup(8797, { pages: true });
 const net = live && await (await fetch(`${live}/api/config`)).json() as { name: string; baton: string };
+if (live) Page.patience = 60; // a public network has slow moments
 const set: Set = {
   url: live ?? env?.url ?? "", live: !!live,
   skip: async (s) => { if (env) await env.chain.until((await env.chain.now()) + s); },
   links: [
-    ...(net ? [new URL(live!).host, `${net.name}: ${net.baton}`] : []),
+    // Nobody else can open a site on this computer, so it is not in the last picture.
+    ...(net && new URL(live!).hostname !== "localhost" ? [new URL(live!).host] : []),
+    ...(net ? [`${net.name}: ${net.baton}`] : []),
     execFileSync("git", ["remote", "get-url", "origin"], { encoding: "utf8" }).trim().replace(/^https:\/\/|\.git$/g, ""),
   ],
 };

@@ -42,6 +42,8 @@ export const lines = {
   "7.8": "A computer played against this contract, like a chess program. One person is honest, and everybody else works together against them.",
   "7.9": "It tried 4.4 million moves. The honest person never lost the item or its price.",
   "7.10": "It also found a real hole in our own design. We closed it, and you can play it on the site.",
+  // Only said when the film is made on a public network.
+  "7.11": "All of this is online, on a public test network. Every story has been played there, and anybody can open a case and check each transaction.",
 
   "8.1": "Baton cannot look inside a box. If you open it alone, three reviewers have to decide. And somebody has to lock real money. We say that openly.",
   "8.2": "But the company that loses your parcel does not get to judge it any more. That is Baton.",

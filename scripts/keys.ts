@@ -30,6 +30,8 @@ for (const name of ["DEPLOYER_KEY", "RELAYER_KEY"]) {
     console.log(`  ${network.padEnd(17)} ${balance === null ? "could not be reached" : `${formatEther(balance)} test ETH`}`);
   }
 }
-console.log("\nTest ETH is free. Paste the address above into a faucet: https://docs.base.org/chain/network-faucets");
-console.log("0.0001 is enough to deploy. 0.001 also pays for about 100 stories on the site.");
-console.log("Then run: npm run deploy -- base-sepolia");
+console.log("\nTest ETH is free. Paste the address above into a faucet: https://portal.cdp.coinbase.com/onchain-tools/faucet");
+console.log("It may ask for a free account. 0.001 pays for about 200 stories on the site.");
+console.log(existsSync("deployments/base-sepolia.json")
+  ? "The contracts are on Base Sepolia already. To start the site there: npm start"
+  : "0.0001 is enough to deploy. Then run: npm run deploy -- base-sepolia");

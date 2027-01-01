@@ -1,8 +1,11 @@
 // The relay must be useful to honest people and useless to everyone else.
 import assert from "node:assert/strict";
+import { once } from "node:events";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 import { encodeFunctionData } from "viem";
-import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, mnemonicToAccount, privateKeyToAccount } from "viem/accounts";
 import { batonAbi, poolsAbi, testRupeeAbi } from "../shared/abi.ts";
 import {
   backNonce, bondNonce, calls, CONTENTS, pack, pools, randomHash, rupees, signPayment, signWithdraw, stakeNonce,
@@ -100,6 +103,61 @@ test("many people at once each get their own transaction", async () => {
   const worlds = Array.from({ length: 6 }, () => new World(env.net, env.chain, env.relay));
   await Promise.all(worlds.map((w) => w.open()));
   assert.equal(new Set(worlds.map((w) => w.txs[0].hash)).size, 6);
+});
+
+/** More relays for the same chain, each with money for gas. The accounts are the published ones of every test chain. */
+const another = (account: number, net = env.net) => {
+  const relayer = mnemonicToAccount("test test test test test test test test test test test junk", { addressIndex: account });
+  const { app } = createApp({ net, publicNet: net, relayer, log: () => {} });
+  return async () => {
+    const body = JSON.stringify({ calls: [calls.mint(net, relayer.address, 1n)] });
+    const r = await (await app.request("/api/relay", { method: "POST", body })).json() as { hash: `0x${string}`; error?: string };
+    assert.ok(r.hash, r.error);
+    return r.hash;
+  };
+};
+
+test("nobody stands in line while the calls of the others are tried", { timeout: 20_000 }, async () => {
+  let [asked, go] = [0, () => {}];
+  const six = new Promise<void>((ok) => { go = ok; });
+  // A way to the chain that answers nobody before six people have asked.
+  const way = createServer(async (req, res) => {
+    let body = "";
+    for await (const part of req) body += part;
+    const tries = body.split("eth_estimateGas").length - 1;
+    if ((asked += tries) >= 6) go();
+    if (tries) await six;
+    const answer = await fetch(env.net.rpcUrl, { method: "POST", headers: { "content-type": "application/json" }, body });
+    res.setHeader("content-type", "application/json").end(await answer.text());
+  }).listen(0, "127.0.0.1");
+  await once(way, "listening");
+  const send = another(5, { ...env.net, rpcUrl: `http://127.0.0.1:${(way.address() as AddressInfo).port}` });
+  const hashes = await Promise.all(Array.from({ length: 6 }, send));
+  assert.equal(new Set(hashes).size, 6);
+  for (const h of hashes) await env.chain.receipt(h);
+  way.close();
+});
+
+test("two relays can share one account", async () => {
+  const [one, two] = [another(6), another(6)];
+  for (const send of [one, two, two, one, one, two, one]) await env.chain.receipt(await send());
+});
+
+test("a transaction that gets lost does not hold up the ones after it for long", async (t) => {
+  const node = (method: string, ...params: unknown[]) => env.chain.client.request({ method, params } as never);
+  const send = another(7);
+  await env.chain.receipt(await send());
+  await node("evm_setAutomine", false);
+  const lost = await send();
+  await node("anvil_dropTransaction", lost);
+  await node("evm_setAutomine", true);
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const stuck = await send(); // it has the number after the one that is missing
+  t.mock.timers.tick(21_000);
+  const good = [await send(), await send()];
+  t.mock.timers.reset();
+  for (const h of [...good, stuck]) await env.chain.receipt(h);
+  await assert.rejects(env.chain.client.getTransaction({ hash: lost }));
 });
 
 test("a waiting phone hears about a message as soon as it arrives", async () => {

@@ -1,10 +1,13 @@
 // How the server hands out the pages. It needs a finished build, which `npm run build` makes.
 import assert from "node:assert/strict";
-import { existsSync, readdirSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Hono } from "hono";
+import live from "../docs/live.json" with { type: "json" };
 import { addPages, stayAwake, wifi } from "../server/site.ts";
 import type { Net } from "../shared/protocol.ts";
+import { stories } from "../web/src/story/stories.ts";
 
 const skip = existsSync("web/dist/index.html") ? false : "the site is not built";
 const app = new Hono();
@@ -79,4 +82,25 @@ test("no page lets in a script, or a frame, from anywhere else", { skip }, async
     assert.match(rules, /frame-ancestors 'none'/);
     assert.match(rules, /connect-src 'self' https:\/\/node\.test(;|$)/, "it may only talk to us and to the chain");
   }
+});
+
+test("the demo on this computer can pay its gas, whoever has a key for the test network in .env", { timeout: 60_000 }, async () => {
+  const env = { ...process.env, CHAIN_PORT: "8701", PORT: "8702", NETWORK: "base-sepolia", RELAYER_KEY: `0x${"11".repeat(32)}` };
+  const demo = spawn(process.execPath, ["scripts/local.ts"], { env, stdio: "ignore" });
+  process.once("exit", () => demo.kill()); // even if this ends badly
+  try {
+    let relay: { balanceWei: string } | undefined;
+    for (const end = Date.now() + 45_000; !relay && Date.now() < end; await new Promise((r) => setTimeout(r, 200))) {
+      relay = await fetch("http://127.0.0.1:8702/api/health").then((r) => r.json(), () => undefined);
+    }
+    assert.ok(BigInt(relay!.balanceWei) > 10n ** 18n);
+  } finally {
+    demo.kill();
+  }
+});
+
+test("the cases that the site shows were decided by the contract that is online, one for every story", () => {
+  const { net } = JSON.parse(readFileSync("deployments/base-sepolia.json", "utf8")) as { net: Net };
+  assert.deepEqual([live.chainId, live.baton], [net.chainId, net.baton]);
+  assert.deepEqual(live.stories.map((s) => s.id).sort(), stories.map((s) => s.id).sort());
 });

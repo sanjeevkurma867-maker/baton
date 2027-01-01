@@ -2,11 +2,9 @@
 // forwards is already signed by the people involved, and the contract checks those signatures.
 // If this server lied or vanished, anyone could send the same signed messages themselves.
 import { Hono, type Context } from "hono";
-import {
-  createWalletClient, decodeFunctionData, http, isAddressEqual, toFunctionSelector, type Address, type Hex, type LocalAccount,
-} from "viem";
+import { BaseError, decodeFunctionData, isAddressEqual, keccak256, toFunctionSelector, type Address, type Hex, type LocalAccount } from "viem";
 import { batonAbi, passkeysAbi, poolAbi, poolsAbi } from "../shared/abi.ts";
-import { Chain, chainOf, explain, lineOf } from "../shared/chain.ts";
+import { Chain, explain, lineOf } from "../shared/chain.ts";
 import { poolOf } from "../shared/passkey.ts";
 import {
   answerCase, asOne, orderId, unpack, validReceipt, type Call, type Net, type Receipt, type Terms,
@@ -69,16 +67,15 @@ export type Options = { net: Net; publicNet: Net; relayer: LocalAccount; log?: (
 export function createApp({ net, publicNet, relayer, log = console.log }: Options) {
   const app = new Hono();
   const chain = new Chain(net);
-  const wallet = createWalletClient({ account: relayer, chain: chainOf(net), transport: http(net.rpcUrl) });
   const rooms = new Map<string, Room>();
   const perVisitor = new Limiter(300, 10 * 60_000);
   const perDay = new Limiter(5_000, 24 * 3600_000);
   const roomLimit = new Limiter(30, 10 * 60_000);
 
   const shared = net.chainId !== 31337;
-  let [lastSent, lastNonce] = [0, -1];
+  let lastSent = 0;
 
-  // One transaction at a time, so two requests never pick the same nonce.
+  // One transaction at a time, so two requests never pick the same number.
   let queue: Promise<unknown> = Promise.resolve();
   const inTurn = <T>(job: () => Promise<T>): Promise<T> => {
     const mine = queue.then(job, job);
@@ -126,27 +123,74 @@ export function createApp({ net, publicNet, relayer, log = console.log }: Option
     }));
   }
 
+  /** What a call will use, or the contract's reason to refuse it. */
+  async function gasFor(one: Call): Promise<bigint> {
+    // Public nodes sit behind a balancer, and one can be a block behind what was sent a moment ago.
+    const until = shared ? lastSent + 8_000 : 0;
+    for (;;) {
+      try {
+        return await chain.client.estimateGas({ account: relayer.address, ...one });
+      } catch (e) {
+        if (lineOf(e)) throw e; // our own way to the chain, which says nothing about the call
+        if (Date.now() > until) throw new Refused(explain(e));
+        await new Promise((r) => setTimeout(r, 1_000));
+      }
+    }
+  }
+
+  /** The most we would pay for gas. It costs what the block asks for, so this leaves room for a busy minute. */
+  let price: { at: number; most: Promise<{ maxFeePerGas: bigint; maxPriorityFeePerGas: bigint }> } | undefined;
+  function fees() {
+    if (!price || Date.now() - price.at > 10_000) {
+      const most = chain.client.estimateFeesPerGas().then(({ maxFeePerGas, maxPriorityFeePerGas }) =>
+        ({ maxFeePerGas: maxFeePerGas * 4n, maxPriorityFeePerGas }));
+      price = { at: Date.now(), most };
+      most.catch(() => { price = undefined; });
+    }
+    return price.most;
+  }
+
+  // Our transactions are numbered, and a missing number holds up all that follow. So every now and then the chain
+  // says which number it is waiting for. If we have only just used that one, the chain has not seen it yet. If that
+  // was long ago, or never, something got lost on the way or came from somewhere else, and we go on from there.
+  const used = new Map<number, number>();
+  let [number, asked] = [0, 0];
+  const count = () => chain.client.getTransactionCount({ address: relayer.address, blockTag: "pending" });
+
   async function send(list: Call[]): Promise<Hex> {
     const one = asOne(net, list);
+    // Everybody's calls are tried at the same time. Only the sending has to wait for its turn.
+    const [gas, most] = await Promise.all([gasFor(one), fees()]);
+    if (gas > MAX_GAS) throw new Refused("That would use too much gas.");
     return inTurn(async () => {
-      let gas: bigint;
-      for (;;) {
-        try {
-          gas = await chain.client.estimateGas({ account: relayer.address, ...one });
-          break;
-        } catch (e) {
-          if (lineOf(e)) throw e; // our own way to the chain, which says nothing about the call
-          // Public nodes sit behind a balancer, and one can be a block behind the last transaction.
-          if (!shared || Date.now() - lastSent > 8_000) throw new Refused(explain(e));
-          await new Promise((r) => setTimeout(r, 1_500));
-        }
+      if (Date.now() - asked > 20_000) {
+        const waitsFor = await count();
+        asked = Date.now();
+        if (asked - (used.get(waitsFor) ?? 0) > 20_000) number = waitsFor;
       }
-      if (gas > MAX_GAS) throw new Refused("That would use too much gas.");
-      const pending = await chain.client.getTransactionCount({ address: relayer.address, blockTag: "pending" });
-      const nonce = shared && Date.now() - lastSent < 60_000 ? Math.max(pending, lastNonce + 1) : pending;
-      const hash = await wallet.sendTransaction({ ...one, gas: (gas * 13n) / 10n, nonce });
-      [lastSent, lastNonce] = [Date.now(), nonce];
-      return hash;
+      for (let tries = 1; ; tries++) {
+        const raw = await relayer.signTransaction({
+          ...one, ...most, type: "eip1559", chainId: net.chainId, gas: (gas * 13n) / 10n, nonce: number,
+        });
+        const hash = keccak256(raw);
+        try {
+          await chain.client.sendRawTransaction({ serializedTransaction: raw });
+        } catch (e) {
+          const why = e instanceof BaseError ? e.details : "";
+          const taken = /nonce too low|underpriced/i.test(why);
+          // The first node may have passed it on before it fell silent, and then the second one knows it already.
+          const there = /already (known|imported)/i.test(why)
+            || (taken && await chain.client.getTransaction({ hash }).then(() => true, () => false));
+          if (!there && (!taken || tries === 3)) throw e;
+          if (!there) {
+            number = Math.max(number + 1, await count());
+            continue;
+          }
+        }
+        lastSent = Date.now();
+        used.set(number++, lastSent);
+        return hash;
+      }
     });
   }
 

@@ -169,6 +169,7 @@ export class Player {
     if (!offer) throw oops("There is nothing to sign.");
     const x: Receipt = { ...offer, fromSig: await signHandover(net, me, offer.h) };
     // All three signatures are on this phone now, so nothing that follows can undo the handover.
+    room.gave.add(x.h.at);
     await room.say("receipt", x);
     // A return may have begun a moment ago, and this phone looks at the contract only now and then.
     if (room.due?.h.at !== x.h.at && !room.alone) await swallow(soon(room.refresh(false)));
