@@ -527,6 +527,7 @@ export const te = {
   "You are responsible for a parcel until the next person signs for it. A contract that belongs to nobody holds the money and decides who pays.": "తర్వాతి వ్యక్తి సంతకం చేసే వరకు పార్సెల్ బాధ్యత మీదే. ఎవరికీ చెందని ఒక కాంట్రాక్ట్ డబ్బును తన దగ్గర ఉంచుకుని, ఎవరు చెల్లించాలో తేలుస్తుంది.",
   "Contracts on {name}": "{name} మీద ఉన్న కాంట్రాక్ట్‌లు",
   "Local test chain": "లోకల్ టెస్ట్ చెయిన్",
+  "the local test chain": "లోకల్ టెస్ట్ చెయిన్",
   "Pools": "పూల్స్",
   "Passkeys": "పాస్‌కీలు",
   "Test rupee": "టెస్ట్ రూపాయి",

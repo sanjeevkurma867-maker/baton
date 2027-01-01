@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Net } from "../../shared/protocol.ts";
 import { useLive, type Live } from "./live.tsx";
 import { BatonArt } from "./marks.tsx";
-import { AddressTag, Icon } from "./ui.tsx";
+import { AddressTag, Icon, named } from "./ui.tsx";
 import { useWords } from "./useWords.tsx";
 import type { Sentence } from "./words.ts";
 
@@ -126,7 +126,7 @@ export function Foot({ net }: { net: Net | null }) {
           </div>
           {net && (
             <div>
-              <h2>{t("Contracts on {name}", { name: net.name })}</h2>
+              <h2>{t("Contracts on {name}", { name: named(net) })}</h2>
               <dl>
                 {([["Baton", net.baton], [t("Pools"), net.pools], [t("Passkeys"), net.passkeys], [t("Test rupee"), net.token]] as const).map(([name, at]) => (
                   <div key={name}><dt>{name}</dt><dd><AddressTag at={at} explorer={net.explorer} what={name} /></dd></div>

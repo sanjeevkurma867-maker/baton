@@ -34,7 +34,7 @@ export class Lens {
     for (const f of this.listeners) f();
   }
 
-  /** Whoever waits for this camera then waits for ever, because nobody is there to look. */
+  /** Whoever waits for this camera then waits forever, because nobody is there to look. */
   stop() { this.turn++; }
 
   private async watch(label: Label, want: Want[] | null): Promise<Sight> {

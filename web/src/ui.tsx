@@ -1,6 +1,7 @@
 // Small parts that many pages use.
 import { Check, CircleAlert, Copy, ExternalLink, type LucideIcon } from "lucide-react";
 import { Component, useEffect, useRef, useState, type ContextType, type CSSProperties, type ReactNode } from "react";
+import type { Net } from "../../shared/protocol.ts";
 import { Language, useWords } from "./useWords.tsx";
 import { tell, type Sentence } from "./words.ts";
 
@@ -8,6 +9,9 @@ export const Icon = ({ of: Of, size = 20 }: { of: LucideIcon; size?: number }) =
 
 /** The first and the last few letters, because nobody reads the ones between. */
 export const brief = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+
+/** The name of the network in the middle of a sentence. */
+export const named = (net: Net) => (net.name === "Local test chain" ? "the local test chain" : net.name);
 
 /** An address, a button that copies it, and the way to the explorer. */
 export function AddressTag({ at, explorer, full = false, what }: { at: string; explorer?: string | null; full?: boolean; what?: string }) {

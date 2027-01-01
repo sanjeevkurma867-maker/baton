@@ -248,7 +248,7 @@ The item is hashed with a random salt, so nobody can find the product by hashing
 - **Feel the seal for you.** A copy printed as high as real seeds can fool a camera. A finger notices, so the phone asks for one. A very careful cut, joined to within a tenth of a millimetre and with only two or three seeds moved, can get past both.
 - **Pay in real rupees yet.** The demo uses play money. The contract takes any token that can be paid by signature, as USDC can. Which rupee token could be used in India, and under which rules, is an open question.
 - **Force a carrier to collect a return.** If nobody comes, the contract has nothing to judge.
-- **Wait for ever.** Someone has to show the receipt in time. Any copy works, and the relay's watchtower shows the ones it has. If both are gone, silence counts against the holder.
+- **Wait forever.** Someone has to show the receipt in time. Any copy works, and the relay's watchtower shows the ones it has. If both are gone, silence counts against the holder.
 - **Make the reviewers right.** They are people. That is why they are asked only when no signature can settle it.
 
 More in [docs/SECURITY.md](docs/SECURITY.md), including ten mistakes we found in our own design.

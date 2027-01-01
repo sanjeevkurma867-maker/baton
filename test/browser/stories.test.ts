@@ -61,7 +61,7 @@ test("the home page opens without the server, and a story leads back to the othe
   await page.run("window.away = false");
   await page.press("Try now");
   await page.see("Connected again");
-  await page.see("Every story runs on Local test chain");
+  await page.see("Every story runs on the local test chain");
   await page.press("Everyone is honest");
   await page.see("Seller's phone");
   await page.press("Choose another");

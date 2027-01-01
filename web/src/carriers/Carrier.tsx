@@ -11,7 +11,7 @@ import { backerKey, keepKey, keptKeys, learnName, loadPut, nameOf, savePut, type
 import { Act, useSpan } from "../phones/parts.tsx";
 import { useSeconds } from "../phones/useRoom.ts";
 import { newOwn, selfOf, useWays, Ways } from "../phones/ways.tsx";
-import { AddressTag, Bones, Icon, Notice } from "../ui.tsx";
+import { AddressTag, Bones, Icon, Notice, named } from "../ui.tsx";
 import { useWords } from "../useWords.tsx";
 import { Face, Growing, Invite, Pile } from "./pieces.tsx";
 import { ADDRESS, settle, short, timeOf, useCarrier, type Carrier } from "./use.ts";
@@ -55,7 +55,7 @@ export function CarrierPage({ chain, at, given, asked, card, top }: {
       <>
         {top(lost
           ? <><h1>{t("We could not read the record")}</h1><p className="lead">{known(lost)} {t("This page tries again by itself.")}</p></>
-          : <h1 className="reading">{t("Reading the record from {name}", { name: net.name })}</h1>)}
+          : <h1 className="reading">{t("Reading the record from {name}", { name: named(net) })}</h1>)}
         <div className={asked ? "cards" : "wrap overlap cards"}><div className="label"><Bones of={6} /></div><div className="seen"><Bones of={4} /></div></div>
       </>
     );

@@ -528,6 +528,7 @@ export const hi: Record<Sentence, string> = {
   "You are responsible for a parcel until the next person signs for it. A contract that belongs to nobody holds the money and decides who pays.": "जब तक अगला व्यक्ति साइन न करे, पार्सल की ज़िम्मेदारी आपकी है। पैसे एक ऐसे कॉन्ट्रैक्ट के पास रहते हैं जो किसी का नहीं है, और वही तय करता है कि पैसे कौन देगा।",
   "Contracts on {name}": "{name} पर कॉन्ट्रैक्ट",
   "Local test chain": "लोकल टेस्ट चेन",
+  "the local test chain": "लोकल टेस्ट चेन",
   "Pools": "पूल",
   "Passkeys": "पासकी",
   "Test rupee": "टेस्ट रुपया",

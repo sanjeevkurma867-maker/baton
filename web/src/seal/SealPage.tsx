@@ -71,7 +71,7 @@ export function SealPage() {
           </div>
           <dl>
             <div><Pattern /><dt>Where every seed lies</dt><dd>512 spots are compared in pairs. Together they make a key, and its address is written into the order before the box leaves.</dd></div>
-            <div><Height /><dt>How high the seeds stand</dt><dd>When you tilt the phone, real seeds shift against the printed square, because they stand about a millimetre above it. A photo does not.</dd></div>
+            <div><Height /><dt>How high the seeds stand</dt><dd>When you tilt the phone, real seeds shift against the printed square, because they stand about a millimetre above it. Seeds in a photo do not.</dd></div>
             <div><Cut /><dt>Whether the printed lines still run straight</dt><dd>A knife that follows the opening has to cross two of them, and the halves never meet perfectly again.</dd></div>
           </dl>
         </div>

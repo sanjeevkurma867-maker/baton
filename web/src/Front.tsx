@@ -8,7 +8,7 @@ import { Code } from "./phones/Code.tsx";
 import { NAMES, PLACES, spot } from "./scene.tsx";
 import { stories, type Story } from "./story/stories.ts";
 import type { Place } from "./story/world.ts";
-import { Art, Icon, useNear } from "./ui.tsx";
+import { Art, Icon, named, useNear } from "./ui.tsx";
 import { LANGS, tell } from "./words.ts";
 
 type Peek = Seen & { at: Place };
@@ -100,7 +100,7 @@ export function Front({ net, back = false }: { net: Net | null; back?: boolean }
         </div>
         <div className="cheat wide">{stories.filter((s) => s.wide).map(choice)}</div>
         <p className="small under">
-          Every story runs on {net?.name ?? "a test network"} with new keys and play money. You do not need a wallet.
+          Every story runs on {net ? named(net) : "a test network"} with new keys and play money. You do not need a wallet.
         </p>
       </section>
 
@@ -154,7 +154,7 @@ export function Front({ net, back = false }: { net: Net | null; back?: boolean }
             <Versus what="Who holds the money" today="The platform">A contract nobody controls</Versus>
             <Versus what="Who keeps the records" today="The platform">Everyone who touched the parcel</Versus>
             <Versus what="Who decides who pays" today="The platform, even when its own warehouse is at fault">The signatures, or a panel both sides chose</Versus>
-            <Versus what="When the seller is paid" today="Days or weeks after delivery">At delivery, if they give 2% to whoever waits instead</Versus>
+            <Versus what="When the seller is paid" today="Days or weeks after delivery">At delivery, for a fee of 2%</Versus>
             <Versus what="When a return is refunded" today="After someone checks it">At the door, when the courier signs</Versus>
           </tbody>
         </table>

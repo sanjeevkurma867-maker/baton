@@ -13,7 +13,7 @@ import { Act } from "../phones/parts.tsx";
 import { Bar } from "../phones/Phone.tsx";
 import { backTo } from "../places.ts";
 import { newOwn, selfOf, useWays, Ways } from "../phones/ways.tsx";
-import { Bones, Icon, Notice } from "../ui.tsx";
+import { Bones, Icon, Notice, named } from "../ui.tsx";
 import { Tongues, useWords } from "../useWords.tsx";
 import type { Lang, Sentence } from "../words.ts";
 import { CarrierPage } from "./Carrier.tsx";
@@ -140,7 +140,7 @@ function List({ chain, pick }: Pick & { chain: Chain }) {
             <button className="go" onClick={() => { setFailed(null); setTries(tries + 1); }}>{t("Try again")}</button>
           </Notice>
         ) : (
-          <div className="card reading"><p role="status">{t("Reading the record from {name}", { name: chain.net.name })}</p><Bones of={6} /></div>
+          <div className="card reading"><p role="status">{t("Reading the record from {name}", { name: named(chain.net) })}</p><Bones of={6} /></div>
         ) : !found.total ? (
           <div className="card nobody">
             <div className="ghosts"><Mark place="warehouse" /><Mark place="courier" /></div>

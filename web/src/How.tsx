@@ -8,7 +8,7 @@ import gas from "../../docs/gas.json";
 import type { Net } from "../../shared/protocol.ts";
 import { Tick } from "./marks.tsx";
 import { Parts } from "./Parts.tsx";
-import { AddressTag, Icon } from "./ui.tsx";
+import { AddressTag, Icon, named } from "./ui.tsx";
 
 const count = (n: number) => n.toLocaleString("en-GB");
 const sum = (...names: (keyof typeof gas)[]) => names.reduce((all, n) => all + gas[n], 0);
@@ -184,7 +184,7 @@ export function How({ net }: { net: Net | null }) {
           </div>
           <dl>
             <div><Icon of={Vault} size={26} /><dt>It holds the money</dt><dd>The contract has no owner, no pause button and no way to change its rules.</dd></div>
-            <div><Icon of={Timer} size={26} /><dt>It keeps the time</dt><dd>"Nobody showed a receipt" proves something only if everyone looks in the same place at the same clock.</dd></div>
+            <div><Icon of={Timer} size={26} /><dt>It keeps the time</dt><dd>"Nobody showed a receipt" proves something only if everyone looks in the same place and at the same clock.</dd></div>
             <div><Icon of={HandCoins} size={26} /><dt>It makes the carrier pay</dt><dd>The full price is locked before the box moves. Nobody can quietly unlock it for a friend.</dd></div>
             <div><Icon of={FileSignature} size={26} /><dt>It fixes the deal</dt><dd>The seller, every carrier and the buyer sign the same terms. Change one letter and it is a different order.</dd></div>
           </dl>
@@ -286,13 +286,13 @@ export function How({ net }: { net: Net | null }) {
           <li><b>Know that the cash is real.</b> The courier counts the notes before signing. The contract then takes the same amount from the courier's bond.</li>
           <li><b>Feel the seal for you.</b> A copy printed as high as real seeds can fool a camera. A finger notices, so the phone asks you to run one over it. A very careful cut that moves almost no seed can get past both.</li>
           <li><b>Force a carrier to collect a return.</b> If nobody comes, the contract has nothing to judge.</li>
-          <li><b>Wait for ever.</b> Someone has to show the receipt in time. Any copy will do, and the relay shows the ones it has. A receipt signed with no internet has to get online before the deadline too.</li>
+          <li><b>Wait forever.</b> Someone has to show the receipt in time. Any copy will do, and the relay shows the ones it has. A receipt signed with no internet has to get online before the deadline too.</li>
           <li><b>Pay in real rupees yet.</b> The demo uses play money. Which rupee token could be used in India, and under which rules, is an open question.</li>
         </ul>
       </section>
 
       <section className="wrap contracts" id="contracts">
-        <h2>{net ? `The contracts on ${net.name}` : "The contracts"}</h2>
+        <h2>{net ? `The contracts on ${named(net)}` : "The contracts"}</h2>
         <dl className="card">
           <Address net={net} name="Baton" at={net?.baton}>Holds the money and decides who pays</Address>
           <Address net={net} name="Pools" at={net?.pools}>Lets people put money behind a carrier</Address>

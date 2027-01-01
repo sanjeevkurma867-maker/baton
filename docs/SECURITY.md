@@ -77,7 +77,7 @@ Lists like the ones above only contain what we thought of. So [`Every.t.sol`](..
 - **Everybody else works against them.** They know the key of the seal and sign anything for each other, with any date that could make a difference. They hide receipts, show old ones again, empty their bonds and get their transactions in first.
 - **In every situation it tries every move**, and the contract has to refuse the bad ones by itself.
 
-However it ends, the honest person must have what they began with, no fault on their record and no money left locked. On the way, every rupee must belong to somebody, a good receipt is never refused, nobody can drag an order out for ever, and nobody is left with an order that cannot end.
+However it ends, the honest person must have what they began with, no fault on their record and no money left locked. On the way, every rupee must belong to somebody, a good receipt is never refused, nobody can drag an order out forever, and nobody is left with an order that cannot end.
 
 <!-- every:start -->
 | Carriers on the route | The buyer pays | Times the box goes to or from the honest person, at most | Situations | Moves tried |
@@ -105,7 +105,7 @@ We think these are worth reading, because each one looked fine until we attacked
 
 1. **The seal signed too late.** At first the seal signed the whole receipt, including what was in the box. But opening the box breaks the seal, so it could never have signed that. Now it signs only the moment, before the box is opened.
 2. **One bond could back any number of parcels.** A courier with ₹20,000 could carry a hundred phones and pay for one. Now the full price of every parcel is locked.
-3. **An empty answer bought time.** Showing the contract an empty list of receipts restarted the clock, so a thief could wait for ever. Now an answer without a receipt leaves the clock running.
+3. **An empty answer bought time.** Showing the contract an empty list of receipts restarted the clock, so a thief could wait forever. Now an answer without a receipt leaves the clock running.
 4. **A stranger could block a delivery.** A fake early payment, posted in the room, made the real delivery fail along with it. Now phones check the payment first, and the delivery is recorded even if the payment is not.
 5. **The relay could take someone's place.** Phones used to announce who they were in the open. A dishonest relay could have put its own address there. Now those messages are locked.
 6. **A limit could trap an honest carrier.** To stop endless loops, a case took ten receipts at most. A box that had gone back and forth a few times leaves more than ten. A courier who lost it could show the ten oldest, and then the contract had no room for the one receipt that cleared the warehouse. Now there is no limit. Each person has one clock for the whole case, as in chess, so a pile of old receipts only costs the thief their own time.

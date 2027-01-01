@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { Hex } from "viem";
 import { explain, lineOf, type Chain } from "../../shared/chain.ts";
 import { loadPhoto } from "./phones/device.ts";
-import { AddressTag, Bones, Icon, Notice } from "./ui.tsx";
+import { AddressTag, Bones, Icon, Notice, named } from "./ui.tsx";
 import { useWords } from "./useWords.tsx";
 import { readCase, type Loaded } from "./verdict.ts";
 import type { Sentence } from "./words.ts";
@@ -43,7 +43,8 @@ export function CasePage({ chain, id, block }: { chain: Chain; id?: string; bloc
     };
   }, [chain, id, real, block, tries]);
 
-  const { explorer, name } = chain.net;
+  const { explorer } = chain.net;
+  const name = named(chain.net);
   if (failed && !data) {
     return (
       <Notice of={failed.line ? CloudOff : undefined} title={t("We could not read that case")}>
