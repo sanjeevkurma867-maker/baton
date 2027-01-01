@@ -175,7 +175,7 @@ export function How({ net }: { net: Net | null }) {
             <h2>The company in the dispute should not run the court</h2>
             <p>
               Signed receipts could sit in an ordinary database. The trouble is who runs it. On a marketplace, the company
-              that owns the warehouse also holds the money, keeps the records and judges the claim. When its own warehouse
+              that runs the warehouse also holds the money, keeps the records and judges the claim. When its own warehouse
               loses a parcel, it judges itself.
             </p>
             <p>

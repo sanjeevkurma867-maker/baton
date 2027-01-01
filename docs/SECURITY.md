@@ -103,7 +103,7 @@ However it ends, the honest person must have what they began with, no fault on t
 
 We think these are worth reading, because each one looked fine until we attacked it.
 
-1. **The seal signed too late.** At first the seal signed the whole receipt, including what was in the box. But opening the box breaks the seal, so it could never have signed that. Now it signs only the moment, before the box is opened.
+1. **The seal signed too late.** At first the seal signed the whole receipt, including what was in the box. But to look inside you have to break the seal first, so that signature came too late. Now it signs only the moment, before the box is opened.
 2. **One bond could back any number of parcels.** A courier with ₹20,000 could carry a hundred phones and pay for one. Now the full price of every parcel is locked.
 3. **An empty answer bought time.** Showing the contract an empty list of receipts restarted the clock, so a thief could wait forever. Now an answer without a receipt leaves the clock running.
 4. **A stranger could block a delivery.** A fake early payment, posted in the room, made the real delivery fail along with it. Now phones check the payment first, and the delivery is recorded even if the payment is not.

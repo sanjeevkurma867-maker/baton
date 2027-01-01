@@ -1,26 +1,35 @@
 // Takes the pictures in the README, and the screen of the phone that the studio draws. All of them show the
-// real site on a fresh local chain. The seal in front of the camera is drawn by a computer.
+// real site. The seal in front of the camera is drawn by a computer.
 //
-//   npm run pictures               every picture
+//   npm run pictures               every picture, on a fresh local chain
 //   npm run pictures -- play seal  only these: home, play, parts, carrier, seal, codes, screen, preview
+//   npm run pictures -- https://…  home, play and carrier again, on a site that uses the public network
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { dice, draw, scatter } from "../shared/seal/draw.ts";
-import { launch, type Browser, type Page } from "../test/browser/browser.ts";
+import { launch, type Browser } from "../test/browser/browser.ts";
+import { Page } from "../test/browser/chrome.ts";
 import { filmOf } from "../test/browser/film.ts";
 import { Hand, order, pass, pause, point, scan, sit } from "../test/browser/hands.ts";
 import { hurry } from "../test/browser/stage.ts";
 import { setup } from "../test/setup.ts";
 
 const words = process.argv.slice(2);
-const wanted = (name: string) => !words.length || words.includes(name);
+const names = words.filter((w) => !w.startsWith("http"));
+const live = words.find((w) => w.startsWith("http"))?.replace(/\/+$/, "");
+/** On a public network we take the pictures that say which network it is. */
+const wanted = (name: string) => names.length ? names.includes(name) : !live || ["home", "play", "carrier"].includes(name);
+if (live) Page.patience = 60;
 const home = mkdtempSync(join(tmpdir(), "baton-pictures-"));
 const film = join(home, "seal.y4m");
 const roll = dice(11);
 filmOf(draw(scatter(roll, "mustard")), film, roll, { pictures: 28, all: true });
 
-const [env, chrome, camera] = await Promise.all([setup(8761, { pages: true }), launch(), launch(film)]);
+const online = (url: string) => ({
+  url, stop() {}, dark(): never { throw new Error("Only a site on this computer can lose its connection for a picture."); },
+});
+const [env, chrome, camera] = await Promise.all([live ? online(live) : setup(8761, { pages: true }), launch(), launch(film)]);
 const size = (page: Page, width: number, height: number, sharp: number, mobile = false) =>
   page.ask("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: sharp, mobile });
 
@@ -83,7 +92,7 @@ const jobs: Record<string, () => Promise<unknown>> = {
   async play() {
     const page = await chrome.device(`${env.url}/#/play/courier-steals`);
     await size(page, 1280, 900, 1.5);
-    await hurry(page);
+    if (!live) await hurry(page);
     for (const button of ["Send it to the warehouse", "Give it to the courier", "Take it to the buyer"]) await page.press(button, 40);
     await page.see("The buyer's phone refuses the box", 40);
     await pause(2000);

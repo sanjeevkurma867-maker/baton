@@ -60,7 +60,7 @@ const pages = [
 
   // ───────────────────────────── The problem ───────────────
   `<h2>The problem</h2>
-  <p class="wide">A seller sends stock to someone else's warehouse. From then on, other people hold the goods, and one company owns the warehouse, keeps the records, holds the money and judges the claim.</p>
+  <p class="wide">A seller sends stock to someone else's warehouse. From then on, other people hold the goods, and one company runs the warehouse, keeps the records, holds the money and judges the claim.</p>
   <div class="cards three">
     <div><h3>A bedsheet goes out, soap comes back</h3><p>Meesho describes this on ${a("https://www.meesho.io/blog/when-the-wrong-thing-comes-back-how-meesho-stopped-putting-the-burden-on-sellers", "its own blog")}. The seller had to film the unboxing and claim within 7 days, and the money was stuck for about 15 days.</p></div>
     <div><h3>Four phones, handed back as undelivered</h3><p>A police complaint in Ahmedabad, ${a("https://deshgujarat.com/2026/11/23/mobile-phone-parcels-stolen-swapped-with-cardboard-rolls-delivery-boy-booked-in-ahmedabad/", "reported in November 2026")}, says a delivery worker had put other things into the boxes. The phones were worth ₹3.9 lakh.</p></div>
@@ -134,7 +134,7 @@ const pages = [
       <h3>An honest order takes three transactions</h3>
       <ol class="flow">
         <li><b>Open.</b> The seller and both carriers have signed the terms. The buyer signs once, and the contract takes the price and locks the bonds.</li>
-        <li><b>Confirm the delivery.</b> The last receipt frees the bonds, pays the seller early and starts the return window. The receipts in between never touch the chain.</li>
+        <li><b>Confirm the delivery.</b> The last receipt frees the bonds and starts the return window. If a funder has offered, the seller is paid at once. The receipts in between never touch the chain.</li>
         <li><b>Finalize.</b> The window has ended, so the contract pays out.</li>
       </ol>
       <h3>A dispute</h3>
@@ -173,7 +173,7 @@ const pages = [
     [s.title, s.end, s.txs.map((x, i) => a(`${net.explorer}/tx/${x.hash}`, String(i + 1))).join(" ")]), "played")}
   <h3 class="gap">It has to work at a real door</h3>
   <div class="cards three">
-    <div><h3>Cash</h3><p>About ${a("https://www.ibef.org/news/upi-overtakes-cash-on-delivery-on-india-s-d2c-websites-for-first-time", "44% of orders")} on Indian brands' own websites are paid at the door. The courier keeps the notes, and the courier's bond pays the seller in the same transaction.</p></div>
+    <div><h3>Cash</h3><p>About ${a("https://www.ibef.org/news/upi-overtakes-cash-on-delivery-on-india-s-d2c-websites-for-first-time", "44% of orders")} on Indian brands' own websites are paid at the door. The courier keeps the notes, and in the same transaction the same amount leaves the courier's bond.</p></div>
     <div><h3>No internet, no wallet</h3><p>Two phones show each other moving codes, and a fingerprint signs. The phones speak Telugu, Hindi and English, and read every step aloud.</p></div>
     <div><h3>A courier with no money</h3><p>People who trust them can put up the bond for rent. The courier's own part is lost first, so vouching for yourself gains nothing.</p></div>
   </div>`,

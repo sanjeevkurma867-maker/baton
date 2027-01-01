@@ -17,7 +17,7 @@ export const lines = {
   "4.1": "This is the buyer's door. On the left is the courier's phone, in Telugu. On the right is the buyer's phone.",
   "4.2": "The buyer scans the seal first. Then the box is opened, while both of them are watching.",
   "4.3": "The buyer pays in cash, and signs with a fingerprint. No wallet, no gas, and no crypto to buy.",
-  "4.4": "The courier keeps the notes. In the same transaction, the contract takes ₹20,000 from the courier's bond, and the seller is paid.",
+  "4.4": "The courier keeps the notes. In the same transaction, ₹20,000 leaves the courier's bond, and a funder pays the seller early, for 2 percent.",
 
   "5.1": "Now let us catch a thief. This courier will swap the phone on the way.",
   "5.2": "The buyer pays ₹20,000 into the contract. The warehouse and the courier each lock the same amount of their own money.",

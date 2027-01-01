@@ -12,10 +12,12 @@ Each time the box changes hands, three signatures make a receipt: the seal on th
 
 Built for the Blockchain Hackathon at Elan, IIT Hyderabad. Theme: Trust in Centralized E-Commerce Fulfillment Networks. **Track 3, Returns and Disputes.**
 
+[![Tests](https://github.com/sanjeevkurma867-maker/baton/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/sanjeevkurma867-maker/baton/actions/workflows/test.yml) GitHub runs the tests again after each change.
+
 **It is designed for a real door in India:**
 
 - **The seal is a pinch of mustard seeds** under clear tape. Phones turn the way they fell into a signing key, and see when somebody has been inside.
-- **Cash on delivery works.** The courier keeps the notes, and the courier's bond pays the seller in the same transaction.
+- **Cash on delivery works.** The courier keeps the notes, and in the same transaction the same amount leaves the courier's bond. So nobody can run away with the seller's money.
 - **It works with no internet and no wallet,** with a fingerprint, in Telugu, Hindi and English, read aloud.
 - **A courier with no money can start,** because people who trust them can stand behind them, for rent.
 - **A computer has played 4.4 million moves against one honest person.** That person never lost the item or its price.
@@ -96,7 +98,7 @@ Then the pages of four phones took one order to the door and back. The computer 
 
 ## The problem
 
-A seller sends stock to someone else's warehouse. From then on, other people hold the goods, and one company owns the warehouse, keeps the records, holds the money and judges the claim.
+A seller sends stock to someone else's warehouse. From then on, other people hold the goods, and one company runs the warehouse, keeps the records, holds the money and judges the claim.
 
 - Meesho describes it on its own blog: a seller ships a bedsheet and [a bar of soap comes back](https://www.meesho.io/blog/when-the-wrong-thing-comes-back-how-meesho-stopped-putting-the-burden-on-sellers). The seller had to film the unboxing and claim within 7 days, and the money was stuck for about 15 days.
 - The time to claim is short everywhere: [7 days on Meesho, 14 on Flipkart, 15 on Amazon](https://www.clickpost.ai/blog/return-fraud-statistics-india). One seller in Surat says claims are [refused even with full proof](https://www.thecore.in/business/from-turtles-to-plants-fake-returns-impacting-businesses-online-3752301).
