@@ -1,6 +1,6 @@
 // Writes docs/Baton.pdf: the problem, the solution and the architecture on a few pages, for people who want a document
-// and not a repository. Addresses, prices and transactions come from the files that the other scripts write, and the
-// links to the live site and the video from the README, so nothing in it is copied by hand.
+// and not a repository. Addresses, prices and transactions come from the files that the other scripts write, the
+// address of the live site from the README, and the video from the site, so nothing in it is copied by hand.
 //
 //   npm run document
 import { readFileSync, writeFileSync } from "node:fs";
@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Net } from "../shared/protocol.ts";
 import { launch } from "../test/browser/browser.ts";
+import { CODE, VIDEO } from "../web/src/links.ts";
 import { show } from "./fill.ts";
 import type { Found } from "./live.ts";
 
@@ -23,7 +24,6 @@ const { net } = JSON.parse(read("deployments/base-sepolia.json")) as { net: Net 
 const live = JSON.parse(read("docs/live.json")) as Found;
 const gas = JSON.parse(read("docs/gas.json")) as Record<string, number>;
 const every = JSON.parse(read("docs/every.json")) as { positions: number; moves: number };
-const code = "https://github.com/sanjeevkurma867-maker/baton";
 
 const a = (url: string, words = url.replace(/^https:\/\//, "").replace(/\/$/, "")) => `<a href="${url}">${words}</a>`;
 const contract = (at: string) => a(`${net.explorer}/address/${at}#code`, at);
@@ -54,7 +54,7 @@ const pages = [
     <div><dt>Nobody</dt><dd>owns the contract, can pause it, or can change it</dd></div>
   </dl>
   <dl class="links">
-    ${[["Live site", link("Live site")], ["Video", link("Video")], ["Code", code], ["Contract", `${net.explorer}/address/${net.baton}#code`]]
+    ${[["Live site", link("Live site")], ["Video", VIDEO], ["Code", CODE], ["Contract", `${net.explorer}/address/${net.baton}#code`]]
       .filter(([, url]) => url).map(([name, url]) => `<div><dt>${name}</dt><dd>${a(url!)}</dd></div>`).join("")}
   </dl>`,
 

@@ -510,6 +510,8 @@ export const hi: Record<Sentence, string> = {
   "Print the seal": "सील प्रिंट करें",
   "A case": "एक मामला",
   "Pages": "पेज",
+  "Watch the video": "वीडियो देखें",
+  "Read the code": "कोड पढ़ें",
   "Skip the menu": "मेन्यू छोड़कर आगे बढ़ें",
   "Open the menu": "मेन्यू खोलें",
   "Close the menu": "मेन्यू बंद करें",

@@ -28,7 +28,7 @@ p + .wide, .cards + .wide, .wide + .cards, table + .wide { margin-top: 3mm; }
 h3.gap { font-size: 13.5pt; margin-bottom: 2.2mm; }
 
 /* The first page */
-.cover { position: relative; margin: 0 -17mm 10mm; height: 151mm; padding: 15mm 17mm; color: #fff; background: radial-gradient(120% 90% at 82% 40%, #1a5a47 0%, var(--field) 46%, var(--deep) 100%); }
+.cover { position: relative; margin: 0 -17mm 9mm; height: 144mm; padding: 15mm 17mm; color: #fff; background: radial-gradient(120% 90% at 82% 40%, #1a5a47 0%, var(--field) 46%, var(--deep) 100%); }
 .cover .brand { display: flex; align-items: center; gap: 2.6mm; font-size: 15pt; font-weight: 680; }
 .cover .brand img { width: 8mm; height: 8mm; }
 .cover h1 { margin-top: 15mm; }

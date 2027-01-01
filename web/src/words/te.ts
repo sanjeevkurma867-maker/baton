@@ -509,6 +509,8 @@ export const te = {
   "Print the seal": "సీల్ ప్రింట్ చేయండి",
   "A case": "ఒక కేసు",
   "Pages": "పేజీలు",
+  "Watch the video": "వీడియో చూడండి",
+  "Read the code": "కోడ్ చదవండి",
   "Skip the menu": "మెనూ దాటి వెళ్లండి",
   "Open the menu": "మెనూ తెరవండి",
   "Close the menu": "మెనూ మూసేయండి",

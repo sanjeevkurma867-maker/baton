@@ -82,6 +82,8 @@ main:has(.away) ~ .lostline { display: none; }
 .foot p { color: #cfe0d8; max-width: 27em; }
 .foot li a:not([class]) { display: inline-block; padding-block: 6px; color: #fff; text-decoration: none; }
 @media (hover: hover) { .foot li a:not([class]):hover { text-decoration: underline; } }
+.foot .out { display: flex; flex-wrap: wrap; gap: 4px 26px; font-weight: 600; }
+.foot .out .icon { width: 18px; height: 18px; margin-right: 9px; vertical-align: -3px; color: var(--mustard); }
 .foot dl { width: 100%; }
 .foot dl > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); min-height: 46px; }
 .foot dl > div:first-child { border-top: 0; }

@@ -1,5 +1,5 @@
 import {
-  ArrowRight, Banknote, Eye, EyeOff, FileSignature, Gavel, Globe, HandCoins, Hourglass, PackageCheck, PackageOpen, Scale, Sprout, Timer, Users, Vault,
+  ArrowRight, Banknote, CodeXml, Eye, EyeOff, FileSignature, Gavel, Globe, HandCoins, Hourglass, PackageCheck, PackageOpen, Play, Scale, Sprout, Timer, Users, Vault,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -7,6 +7,7 @@ import every from "../../docs/every.json";
 import gas from "../../docs/gas.json";
 import live from "../../docs/live.json";
 import type { Net } from "../../shared/protocol.ts";
+import { CODE, VIDEO } from "./links.ts";
 import { Tick } from "./marks.tsx";
 import { Parts } from "./Parts.tsx";
 import { AddressTag, Icon, named } from "./ui.tsx";
@@ -97,6 +98,10 @@ export function How({ net }: { net: Net | null }) {
           <div className="text">
             <h1>Three signatures each time a box changes hands</h1>
             <p className="lead">A receipt counts only if all three signed it. So the last person on a receipt is the last person who had the box.</p>
+            <div className="row">
+              <a className="go" href={VIDEO} target="_blank" rel="noreferrer"><Icon of={Play} />Watch the video</a>
+              <a className="go quiet" href={CODE} target="_blank" rel="noreferrer"><Icon of={CodeXml} />Read the code</a>
+            </div>
           </div>
           <div className="slip" role="img" aria-label="A receipt with the signatures of the seal, the courier and the warehouse">
             <p className="slip-head">Receipt</p>

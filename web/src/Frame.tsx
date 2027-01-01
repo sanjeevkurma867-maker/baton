@@ -1,7 +1,8 @@
 // What stands around every page: the bar on top with the state of the network, and the end of the page.
-import { CircleCheck, Menu, WifiOff, X } from "lucide-react";
+import { CircleCheck, CodeXml, Menu, Play, WifiOff, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Net } from "../../shared/protocol.ts";
+import { CODE, VIDEO } from "./links.ts";
 import { useLive, type Live } from "./live.tsx";
 import { BatonArt } from "./marks.tsx";
 import { AddressTag, Icon, named } from "./ui.tsx";
@@ -119,6 +120,10 @@ export function Foot({ net }: { net: Net | null }) {
           <div>
             <a className="brand" href="#/"><BatonArt />Baton</a>
             <p>{t("You are responsible for a parcel until the next person signs for it. A contract that belongs to nobody holds the money and decides who pays.")}</p>
+            <ul className="out">
+              <li><a href={VIDEO} target="_blank" rel="noreferrer"><Icon of={Play} />{t("Watch the video")}</a></li>
+              <li><a href={CODE} target="_blank" rel="noreferrer"><Icon of={CodeXml} />{t("Read the code")}</a></li>
+            </ul>
           </div>
           <div>
             <h2>{t("Pages")}</h2>

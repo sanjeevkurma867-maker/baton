@@ -2,6 +2,8 @@
 
 **Live site:** https://baton-dapp.onrender.com (on Base Sepolia, and you need no wallet)
 
+**Video:** https://youtu.be/xSEj6VYRDWI (4 min 42 s). Jump to [the seal](https://youtu.be/xSEj6VYRDWI?t=25), [the thief](https://youtu.be/xSEj6VYRDWI?t=102), [the architecture](https://youtu.be/xSEj6VYRDWI?t=186) or [what Baton cannot do](https://youtu.be/xSEj6VYRDWI?t=265).
+
 ![Baton's front page asks: Who swapped the phone? Next to it is an open parcel with a brick in it, and a torn seal.](docs/images/home.jpg)
 
 **When a parcel goes wrong, the company that runs the warehouse usually decides who pays. Baton gives that job to a smart contract.**

@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import live from "../docs/live.json" with { type: "json" };
 import { addPages, stayAwake, wifi } from "../server/site.ts";
 import type { Net } from "../shared/protocol.ts";
+import { CODE, VIDEO } from "../web/src/links.ts";
 import { stories } from "../web/src/story/stories.ts";
 
 const skip = existsSync("web/dist/index.html") ? false : "the site is not built";
@@ -97,6 +98,13 @@ test("the demo on this computer can pay its gas, whoever has a key for the test 
   } finally {
     demo.kill();
   }
+});
+
+test("the README and the site send people to the same video and the same code", () => {
+  const readme = readFileSync("README.md", "utf8");
+  assert.equal(/^\*\*Video:\*\* (https:\/\/\S+)/m.exec(readme)?.[1], VIDEO);
+  for (const [, to] of readme.matchAll(/https:\/\/youtu\.be\/([\w-]+)/g)) assert.ok(VIDEO.endsWith(to), `an old video: ${to}`);
+  assert.ok(readme.includes(`(${CODE}/actions/`), "the sign for the tests belongs to this repository");
 });
 
 test("the cases that the site shows were decided by the contract that is online, one for every story", () => {

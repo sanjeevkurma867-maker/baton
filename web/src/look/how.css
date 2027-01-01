@@ -195,5 +195,7 @@
   .limits li { margin-bottom: 12px; padding: 17px 20px 20px; }
   .contracts dl { padding: 4px 18px; }
   .contracts dl > div { grid-template-columns: minmax(0, 1fr); }
+  .how > .banner .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); width: 100%; max-width: 460px; }
+  .how > .banner .go { justify-self: stretch; }
   .last .go { width: 100%; }
 }
