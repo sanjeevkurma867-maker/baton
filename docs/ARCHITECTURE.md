@@ -72,20 +72,22 @@ Receipts 1 and 2 never touch the chain. That is why an honest order costs three 
 
 ```mermaid
 sequenceDiagram
-    participant A as Anyone
+    participant B as Buyer
     participant K as Baton contract
     participant S as Seller
     participant W as Warehouse
     participant C as Courier
-    A->>K: openCase, after the delivery date
+    B->>K: openCase, after the delivery date
     Note over K: the seller holds the baton
     S->>K: pass, with receipts 1 and 2
     Note over K: now the courier holds it, and the courier's clock runs
     Note over C: no receipt to show
-    A->>K: expire, after the deadline
-    K->>A: the buyer gets the price back
-    K->>S: the price comes out of the courier's bond
+    B->>K: expire, after the deadline
+    K->>B: the price goes back
+    K->>S: the price, out of the courier's bond
 ```
+
+Here the buyer sends `openCase` and `expire`, but anybody can. The money goes to the same people whoever sends them.
 
 **Everyone has one clock for the whole case, as in chess.** Showing a receipt stops yours and starts the next person's. If the baton comes back to you, your clock goes on from where it stopped. A box can go back and forth many times before it is lost, so a thief may have a pile of old receipts. Showing them one by one only uses up the thief's own time. Whoever answers with their newest receipt is never asked again.
 
