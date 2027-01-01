@@ -279,6 +279,144 @@ static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints
 }
 #endif
 
+// ───────────────────────────── The loading dock: a belt, a camera over it, and parcels, in centimetres ─────────────────────────────
+
+#if defined(DOCK)
+constant float SIZE = 1, STRIDE = 0.86;
+constant float WIDE = 9.4;                          // half of the belt's width, without the rails
+constant float RIB = 2.6;                           // from one rib of the belt to the next
+enum { RUBBER = 60, RAIL, STEEL, ROLLER, POST, HEAD, LENS, RING, CABLE, TABLE, EDGE };
+static float3 along(float3 p, float every) { p.x -= every * round(p.x / every); return p; }
+
+/** The belt itself, with its top at 0. It is as long as the picture, and the same after every rib. */
+static float2 belt(float3 p) {
+  float d = max(abs(p.y + 0.5) - 0.5, abs(p.z) - WIDE);
+  float3 q = along(p, RIB);
+  return float2(min(d, box(q - float3(0, 0.02, 0), float3(0.19, 0.22, WIDE - 0.3), 0.1)), RUBBER);
+}
+/** What holds the belt: two rails, the rollers between them and legs. */
+static float2 bed(float3 p) {
+  float3 q = float3(p.x, p.y + 1.7, abs(p.z) - WIDE - 0.75);
+  float2 h = float2(card(q.yz, float2(1.75, 0.72), 0.28), RAIL);
+  float3 bolt = along(p - float3(RIB * 1.5, -1.7, WIDE + 1.47), RIB * 3);
+  h = both(h, float2(rod(float3(bolt.xy, abs(p.z) - WIDE - 1.47), 0.34, 0.14, 0.05), STEEL));
+  return h;
+}
+#ifdef CAMERA
+/** It hangs 30 cm above the belt, from a post behind it. */
+static float2 eye(float3 p) {
+  float3 q = p - float3(0, 30, 0);
+  float2 h = float2(box(q - float3(0, 2.1, 0), float3(3.1, 2.3, 2.6), 0.5), HEAD);
+  float ring = thick(max(length(q.xz) - 4.6, 2.35 - length(q.xz)), q.y + 0.35, 0.55, 0.14);
+  h = both(h, float2(ring, RING));
+  h = both(h, float2(rod((q - float3(0, -0.5, 0)).xzy, 1.5, 0.9, 0.12), LENS));
+  h = both(h, float2(box(q - float3(0, 3.1, -8.1), float3(0.85, 0.85, 6.1), 0.16), POST));
+  h = both(h, float2(box(q - float3(0, -13.2, -13.6), float3(1.15, 18.6, 1.15), 0.2), POST));
+  float3 c = q - float3(1.15, 1.2, -7.4);
+  float sag = 2.4 * (1 - (c.z * c.z) / 29.0);
+  h = both(h, float2(max(length(float2(c.x, c.y - 1.0 + sag)) - 0.2, abs(c.z) - 5.4) * 0.7, CABLE));
+  return h;
+}
+#endif
+#ifdef TRAY
+/** A table beside the belt, for the boxes that a person has to look at. */
+static float2 tray(float3 p) {
+  float3 q = p - float3(0, 0, 0);
+  float top = box(q - float3(0, -0.45, 0), float3(13, 0.45, 9.2), 0.14);
+  float rim = max(box(q - float3(0, 0.35, 0), float3(13, 0.95, 9.2), 0.22), -box(q - float3(0, 1.3, -1.4), float3(12.3, 1.5, 9.9), 0.1));
+  float2 h = both(float2(top, TABLE), float2(rim, EDGE));
+  float3 l = float3(abs(q.x) - 11.6, q.y + 5.4, q.z - 7.6);
+  return both(h, float2(box(l, float3(0.6, 5.0, 0.6), 0.14), STEEL));
+}
+#endif
+static float carton(float3 p, float3 k) {
+  float d = box(p - float3(0, k.y, 0), k, 0.2);
+  return max(d, -max(box(p - float3(0, 2 * k.y, 0), float3(k.x + 1, 0.2, 0.05), 0.0), -card(p.xz, float2(2.7, 2.7), 0.0)));
+}
+static Stuff cartonStuff(float3 p, float3 n, float3 k, array<texture2d<float>, 4> prints) {
+  Stuff s = kraft(p + k * 31, n);
+  bool top = n.y > 0.7, end = abs(n.x) > 0.7 && p.y > 2 * k.y - 3.4;
+  if ((top || end) && abs(p.z) < 2.3) { s.base *= 0.86; s.rough = 0.13; s.shine = 0.05; }
+  // The printed square of the seal is 5 cm wide, here too.
+  if (top && max(abs(p.x), abs(p.z)) < 2.8) s = { 0.02 + 0.80 * prints[3].sample(soft, float2(p.x / 6.6 + 0.5, (p.z - 0.157) / 7.2 + 0.5)).xyz, 0.4, 0.04, 0, 0 };
+  if (n.z > 0.7) {
+    // A paper label with an address, and two arrows that point up.
+    float2 big = float2(k.x * 0.46, k.y * 0.56), q = p.xy - float2(k.x * 0.36, k.y * 1.02), a = q / big;
+    if (card(q, big, 0.12) < 0) {
+      bool bars = a.y < -0.28 && a.y > -0.78 && abs(a.x) < 0.84 && hash(float3(floor(q.x * 7.5), 3, 1)) > 0.46;
+      bool lines = abs(a.y - 0.60) < 0.085 ? a.x > -0.84 && a.x < 0.30 : abs(a.y - 0.30) < 0.06 ? a.x > -0.84 && a.x < 0.62 : abs(a.y - 0.08) < 0.06 && a.x > -0.84 && a.x < 0.44;
+      return { bars || lines ? float3(0.035) : float3(0.80, 0.79, 0.75), 0.7, 0.02, 0, 0 };
+    }
+    float2 m = float2(abs(p.x + k.x * 0.58) - 0.75, p.y - k.y * 1.02);
+    float up = min(card(m + float2(0, 0.3), float2(0.11, 1.0), 0.02), max((abs(m.x) * 1.5 + m.y - 1.45) * 0.55, 0.55 - m.y));
+    if (up < 0) s.base *= 0.16;
+  }
+  return s;
+}
+/** The boxes that stand on the belt in the big picture. */
+static float3 lined(int i, thread float3& at) {
+  constexpr float X[6] = { 0, 27.5, 54, 82, -27, -53 };
+  at = float3(X[i], 0.2, i == 1 ? -0.5 : i == 4 ? 0.4 : 0);
+  return i == 1 || i == 5 ? float3(10.3, 4.8, 6.6) : i == 2 || i == 4 ? float3(7.3, 6, 6) : float3(8.6, 5.4, 6.2);
+}
+#ifdef BOX
+constant float3 K = float3(BOX_X, BOX_Y, BOX_Z) * 0.05; // half of each side. The sizes come in millimetres
+#endif
+
+static float2 things(float3 p) {
+  float2 h = float2(1e3, 0);
+#ifdef BELT
+  h = both(h, belt(p));
+#endif
+#ifdef BED
+  h = both(h, bed(p));
+#endif
+#ifdef CAMERA
+  h = both(h, eye(p));
+#endif
+#ifdef TRAY
+  h = both(h, tray(p));
+#endif
+#ifdef BOX
+  h = both(h, float2(carton(p, K), CARD));
+#endif
+#ifdef HERO
+  for (int i = 0; i < 6; i++) { float3 at, k = lined(i, at); h = both(h, float2(carton(p - at, k), CARD + 100 + i)); }
+#endif
+  return h;
+}
+static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints) {
+  if (id >= CARD + 100) {
+    float3 at, k = lined(id - CARD - 100, at), q = p - at;
+    Stuff s = cartonStuff(q, n, k, prints);
+    // Real seeds lie on the first one, so nothing is printed there.
+    if (id == CARD + 100 && n.y > 0.7 && max(abs(q.x), abs(q.z)) < 2.8) s = { max(abs(q.x), abs(q.z)) > 2 && max(abs(q.x), abs(q.z)) < 2.5 ? float3(0.022) : float3(0.80, 0.79, 0.76), 0.6, 0.02, 0, 0 };
+    return s;
+  }
+  switch (id) {
+    case RUBBER: return { (p.y > 0.05 ? float3(0.075, 0.084, 0.080) : float3(0.018, 0.022, 0.021)) * (0.9 + 0.2 * cloud(p * 9)), 0.5, 0.035, 0, 0 };
+    case RAIL: return { rgb(20, 92, 71), 0.30, 0.045, 0, 0 };
+    case STEEL: return { float3(0.55, 0.55, 0.53), 0.30, 0.04, 1, 0 };
+    case POST: return { YELLOW, 0.32, 0.05, 0, 0 };
+    case HEAD: {
+      float3 q = p - float3(0, 32.1, 0);
+      if (n.z > 0.7 && length(q.xy - float2(2.2, 1.35)) < 0.24) return light(float3(0.10, 2.6, 0.70)); // it is on
+      if (abs(q.y + 0.9) < 0.42) return paint(YELLOW, 0.35);
+      return { float3(0.050, 0.058, 0.055), 0.26, 0.05, 0, 0 };
+    }
+    case LENS: { float3 q = p - float3(0, 30, 0); return n.y < -0.5 && length(q.xz) < 1.15 ? Stuff{ 0.004, 0.02, 0.09, 0, 0 } : Stuff{ float3(0.30, 0.31, 0.29), 0.25, 0.04, 1, 0 }; }
+    case RING: return n.y > 0.3 ? paint(0.62, 0.35) : light(n.y < -0.3 ? float3(7.0, 6.6, 5.6) : float3(2.6, 2.4, 1.9));
+    case CABLE: return paint(0.012, 0.5);
+    case TABLE: return { float3(0.62, 0.61, 0.57), 0.35, 0.04, 0, 0 };
+    case EDGE: return paint(rgb(194, 50, 44), 0.38);
+#ifdef BOX
+    case CARD: return cartonStuff(p, n, K, prints);
+#endif
+    default: return paint(0.5, 0.6);
+  }
+}
+#endif
+
 // ───────────────────────────── The four places, as models on a table ─────────────────────────────
 
 #if defined(SHOP) || defined(WAREHOUSE) || defined(VAN) || defined(HOUSE)

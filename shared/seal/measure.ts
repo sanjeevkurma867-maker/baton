@@ -74,20 +74,25 @@ export class Heights {
   }
 }
 
+/** The average of the middle half. Where a lamp shines on the tape, a line seems to lie somewhere else for a few pictures. */
+function middle(all: number[]): number {
+  const some = all.toSorted((a, b) => a - b).slice(all.length >> 2, all.length - (all.length >> 2));
+  return some.reduce((a, b) => a + b, 0) / some.length;
+}
+
 /** The printed lines, averaged over all the pictures. A knife that follows the opening crosses two of
  *  them, and nobody puts the halves back together perfectly. */
 export class Lines {
-  private sum = [0, 1, 2, 3].map(() => new Float64Array(POINTS));
-  private n = [0, 1, 2, 3].map(() => new Float64Array(POINTS));
+  private seen = [0, 1, 2, 3].map(() => Array.from({ length: POINTS }, (): number[] => []));
   add(edges: Frame["edges"], turn: number) {
     for (let side = 0; side < 4; side++) edges[(side + turn) % 4].forEach((v, k) => {
-      if (v === v) { this.sum[side][k] += v; this.n[side][k]++; }
+      if (v === v && this.seen[side][k].push(v) > 40) this.seen[side][k].shift();
     });
   }
 
   /** The biggest jump that two opposite lines share, in millimetres. */
   get jump(): number {
-    const jumps = this.sum.map((_, side) => this.jumpIn(side));
+    const jumps = this.seen.map((_, side) => this.jumpIn(side));
     const pair = (a: number, b: number) => {
       const [p, q] = [jumps[a], jumps[b]];
       return Math.abs(p.at - (1 - q.at)) < 0.2 && p.size * q.size > 0 ? Math.min(Math.abs(p.size), Math.abs(q.size)) / MM : 0;
@@ -98,7 +103,7 @@ export class Lines {
   /** The best fit of a smooth curve with one jump in it. */
   private jumpIn(side: number): { at: number; size: number } {
     const spots: [number, number][] = [];
-    for (let k = 0; k < POINTS; k++) if (this.n[side][k]) spots.push([k / (POINTS - 1), this.sum[side][k] / this.n[side][k]]);
+    this.seen[side].forEach((all, k) => { if (all.length) spots.push([k / (POINTS - 1), middle(all)]); });
     let best = { at: 0.5, size: 0, rest: Infinity };
     for (let cut = 0.18; cut <= 0.82; cut += 0.02) {
       const m = Array.from({ length: 4 }, () => new Float64Array(5));

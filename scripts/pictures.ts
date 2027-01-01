@@ -2,8 +2,8 @@
 // real site. The seal in front of the camera is drawn by a computer.
 //
 //   npm run pictures               every picture, on a fresh local chain
-//   npm run pictures -- play seal  only these: home, play, parts, carrier, seal, codes, screen, preview
-//   npm run pictures -- https://…  home, play and carrier again, on a site that uses the public network
+//   npm run pictures -- play seal  only these: home, play, warehouse, parts, carrier, seal, codes, screen, preview
+//   npm run pictures -- https://…  home, play, warehouse and carrier again, on a site that uses the public network
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -19,7 +19,7 @@ const words = process.argv.slice(2);
 const names = words.filter((w) => !w.startsWith("http"));
 const live = words.find((w) => w.startsWith("http"))?.replace(/\/+$/, "");
 /** On a public network we take the pictures that say which network it is. */
-const wanted = (name: string) => names.length ? names.includes(name) : !live || ["home", "play", "carrier"].includes(name);
+const wanted = (name: string) => names.length ? names.includes(name) : !live || ["home", "play", "warehouse", "carrier"].includes(name);
 if (live) Page.patience = 60;
 const home = mkdtempSync(join(tmpdir(), "baton-pictures-"));
 const film = join(home, "seal.y4m");
@@ -97,6 +97,15 @@ const jobs: Record<string, () => Promise<unknown>> = {
     await page.see("The buyer's phone refuses the box", 40);
     await pause(2000);
     await take(page, "docs/images/play.jpg", ".theatre", ".desk .phone", 0);
+  },
+  /** The moment when one box stands to the side and the next one is under the camera. */
+  async warehouse() {
+    const page = await chrome.device(`${env.url}/#/warehouse`);
+    await size(page, 1280, 1000, 1.5);
+    await page.press("Start the belt", 60);
+    await page.see("Box 4: whole", 60);
+    await pause(450);
+    await take(page, "docs/images/warehouse.jpg", ".dockside");
   },
   async parts() {
     const page = await chrome.device(`${env.url}/#/how`);

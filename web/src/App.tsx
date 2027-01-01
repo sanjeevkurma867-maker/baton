@@ -20,11 +20,12 @@ const How = lazy(() => import("./How.tsx").then((m) => ({ default: m.How })));
 const Phones = lazy(() => import("./phones/Phones.tsx").then((m) => ({ default: m.Phones })));
 const TableTop = lazy(() => import("./phones/Phones.tsx").then((m) => ({ default: m.TableTop })));
 const LabelSheet = lazy(() => import("./seal/Label.tsx").then((m) => ({ default: m.LabelSheet })));
+const Warehouse = lazy(() => import("./warehouse/Warehouse.tsx").then((m) => ({ default: m.Warehouse })));
 const SealPage = lazy(() => import("./seal/SealPage.tsx").then((m) => ({ default: m.SealPage })));
 
 const readRoute = () => location.hash.replace(/^#\/?/, "").split("/");
 const TITLES: Record<string, Sentence> = {
-  phones: "Use real phones", p: "Your phone", carriers: "Carriers", back: "Stand behind a carrier", seal: "The seal", label: "Print the seal", how: "How it works", case: "A case",
+  phones: "Use real phones", p: "Your phone", carriers: "Carriers", back: "Stand behind a carrier", seal: "The seal", label: "Print the seal", warehouse: "Warehouse", how: "How it works", case: "A case",
 };
 /** People use these on their own phone, so they speak its language. The other pages explain Baton in English. */
 const SPOKEN = ["p", "back", "carriers", "case"];
@@ -90,7 +91,7 @@ export function App() {
       <main tabIndex={-1}>
         <Safety page={route.join("/")}>
           <Suspense fallback={<Waiting />}>
-            {page === "seal" ? <SealPage /> : page === "label" ? <LabelSheet /> : page === "how" ? <How net={net} /> : !page ? (
+            {page === "seal" ? <SealPage /> : page === "label" ? <LabelSheet /> : page === "how" ? <How net={net} /> : page === "warehouse" ? <Warehouse chain={chain} /> : !page ? (
               <Front net={net} back={back} />
             ) : page === "phones" ? (
               <TableTop chain={chain} wait={wait} />

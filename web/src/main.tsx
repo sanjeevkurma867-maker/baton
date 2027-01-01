@@ -11,6 +11,7 @@ import "./look/carriers.css";
 import "./look/seal.css";
 import "./look/how.css";
 import "./look/case.css";
+import "./look/warehouse.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";

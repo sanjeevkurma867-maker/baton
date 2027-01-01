@@ -4,7 +4,7 @@
 
 **Video:** https://youtu.be/xSEj6VYRDWI (4 min 42 s). Jump to [the seal](https://youtu.be/xSEj6VYRDWI?t=25), [the thief](https://youtu.be/xSEj6VYRDWI?t=102), [the architecture](https://youtu.be/xSEj6VYRDWI?t=186) or [what Baton cannot do](https://youtu.be/xSEj6VYRDWI?t=265).
 
-**Project document:** [Baton.pdf](docs/Baton.pdf), seven pages with the problem, the solution and the architecture. [Short abstract](#project-abstract)
+**Project document:** [Baton.pdf](docs/Baton.pdf), eight pages with the problem, the solution and the architecture. [Short abstract](#project-abstract)
 
 **Contract:** [0x175913daa86826e394a2a4973ca266ed49f439a2](https://base-sepolia.blockscout.com/address/0x175913daa86826e394a2a4973ca266ed49f439a2?tab=contract) on Base Sepolia, a public test network. Its source code is there too. [All five contracts](#the-contracts)
 
@@ -26,11 +26,12 @@ Built for the Blockchain Hackathon at Elan, IIT Hyderabad. Theme: Trust in Centr
 
 [![Tests](https://github.com/sanjeevkurma867-maker/baton/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/sanjeevkurma867-maker/baton/actions/workflows/test.yml) GitHub runs the tests again after each change.
 
-**It is designed for a real door in India:**
+**It is designed for real warehouses and real doors in India:**
 
 - **The seal is a pinch of mustard seeds** under clear tape. Phones turn the way they fell into a signing key, and see when somebody has been inside.
 - **Cash on delivery works.** The courier keeps the notes, and in the same transaction the same amount leaves the courier's bond. So nobody can run away with the seller's money.
 - **It works with no internet and no wallet,** with a fingerprint, in Telugu, Hindi and English, read aloud.
+- **It keeps up with a conveyor belt.** A camera reads each seal while the box moves past, and the scanners of both companies sign. Those handovers cost no gas.
 - **A courier with no money can start,** because people who trust them can stand behind them, for rent.
 - **A computer has played 4.4 million moves against one honest person.** That person never lost the item or its price.
 
@@ -39,6 +40,7 @@ Built for the Blockchain Hackathon at Elan, IIT Hyderabad. Theme: Trust in Centr
 | Open | What you can do |
 |---|---|
 | [**Play**](https://baton-dapp.onrender.com/#/play) | Choose who cheats in one of thirteen stories: the seller, the warehouse, the courier, the buyer, or two of them together. Each one sends real transactions, and then lets you try to escape as the cheat |
+| [**Warehouse**](https://baton-dapp.onrender.com/#/warehouse) | Run a conveyor belt with six sealed boxes, one of which somebody has opened. Then lose a scanner and two parcels, and see who pays. Below it, put in the numbers of a real warehouse and see what Baton would cost |
 | [**Use real phones**](https://baton-dapp.onrender.com/#/phones) | Put a box on the table and hand it over with your own phones, in English, Telugu or Hindi, with or without internet |
 | [**The seal**](https://baton-dapp.onrender.com/#/seal) | Try to fool the seal with a photo, a knife or a new one |
 | [**Carriers**](https://baton-dapp.onrender.com/#/carriers) | See every carrier's record, or put money behind one |
@@ -46,6 +48,8 @@ Built for the Blockchain Hackathon at Elan, IIT Hyderabad. Theme: Trust in Centr
 You need no wallet, no account and no test money.
 
 ![A story on Baton's page. The courier has opened the box, and the buyer's phone shows which seeds of the seal have moved. The buyer does not sign.](docs/images/play.jpg)
+
+![A conveyor belt on Baton's page. A camera reads the seal of each box. Two boxes are signed for, a third stands to the side because some of its seeds have moved, and the fourth is under the camera.](docs/images/warehouse.jpg)
 
 | The seal is checked, in Telugu | No internet: phones read each other's codes | Anyone can look up a courier |
 |:---:|:---:|:---:|
@@ -104,7 +108,8 @@ Then the pages of four phones took one order to the door and back. The computer 
 | Does it work, with contracts that are online? | Yes. Every story has been played on the public test network, and every transaction is linked | [The proof](#played-on-the-public-network) |
 | How is a cardboard box tied to its record? | By a pinch of seeds across its opening. A phone turns the way they fell into a key, and the address of that key is part of the deal | [The seal](#how-the-box-is-tied-to-its-record) |
 | Who vouches for the item, and what if they lie? | The person who takes the box. Once they have signed, they answer for it, so signing for a bad one costs them the full price | [The seal](#how-the-box-is-tied-to-its-record) |
-| Would it fit into a real warehouse? | Parcels are scanned there already, and the same scan signs. At the door it takes cash, and works without internet and without a wallet | [A real door](#it-has-to-work-at-a-real-door) |
+| Would it fit into a real warehouse? | Yes. A camera over the belt reads the seals while the boxes move, and the scanners that are there already sign. Those handovers cost no gas | [The warehouse](#how-it-fits-into-a-real-warehouse), [the door](#it-has-to-work-at-a-real-door) |
+| Is it worth the money? | For an ₹800 parcel it costs about ₹2.90, so it pays for itself if it prevents one loss in 277 parcels | [The sum](#what-a-warehouse-would-pay) |
 | How safe is it, and what can it not do? | A computer played 4.4 million moves against one honest person, who never lost the item or its price. The limits are written down too | [How we know](#how-we-know-that-it-works), [limits](#what-baton-cannot-do), [security](docs/SECURITY.md) |
 | Who can see what, and what does it cost? | Names, addresses, the product and the photos never reach the chain. An honest order costs about 30 paise | [Privacy](#what-stays-private), [costs](#what-it-costs) |
 | What is new, and which Web3 tools does it use? | The box signs for itself, responsibility travels with it, and the courier's bond pays for the cash at the door | [What is new](#what-is-new) |
@@ -113,6 +118,8 @@ Then the pages of four phones took one order to the door and back. The computer 
 ## The problem
 
 A seller sends stock to someone else's warehouse. From then on, other people hold the goods, and one company runs the warehouse, keeps the records, holds the money and judges the claim.
+
+**It happens every day.** In 2025 India's National Consumer Helpline received [5,11,198 complaints about online shopping](https://sansad.in/getFile/lsapps/loksabhaquestions/annex/188/AU4041_1jbDze.pdf?source=lsapps). In 79,818 of them nothing had been delivered, and in 75,426 it was the wrong product. That is 425 a day, and it is only one of the places where people can complain. Another 61,056 had got no refund or replacement.
 
 - Meesho describes it on its own blog: a seller ships a bedsheet and [a bar of soap comes back](https://www.meesho.io/blog/when-the-wrong-thing-comes-back-how-meesho-stopped-putting-the-burden-on-sellers). The seller had to film the unboxing and claim within 7 days, and the money was stuck for about 15 days.
 - The time to claim is short everywhere: [7 days on Meesho, 14 on Flipkart, 15 on Amazon](https://www.clickpost.ai/blog/return-fraud-statistics-india). One seller in Surat says claims are [refused even with full proof](https://www.thecore.in/business/from-turtles-to-plants-fake-returns-impacting-businesses-online-3752301).
@@ -236,9 +243,37 @@ The seal has to sign **before** anyone opens the box, because opening it moves t
 | Delhivery's agents [check returns at the buyer's door](https://www.freepressjournal.in/amp/business/delhivery-partners-with-reliance-owned-ajio-to-improve-supply-chain-efficiency) | The same, and that signature refunds the buyer |
 | The box is closed with tape | The same tape, over a pinch of seeds |
 
+**The belt does not stop for a signature.** Nobody in a warehouse has time to take out a phone for every box. So a camera hangs over the belt. While the box moves past, the camera sees the seeds from one side first and from the other side later, which is what a phone sees when somebody tilts it. The seal signs, then the scanners of both companies, and the blockchain hears nothing of it. A box that the camera does not like runs back once. If it still looks wrong, it goes to the side and a person looks at it.
+
+You can run that belt on the page [Warehouse](https://baton-dapp.onrender.com/#/warehouse). Your own browser reads the seals there, and the contract decides at the end.
+
+<!-- belt:start -->
+| Camera over the belt | Speed | Boxes an hour | Whole seals that passed | Others that passed | Time to read |
+|---|---:|---:|---:|---:|---:|
+| A phone, 30 pictures a second | 0.3 m/s | 4,000 | 24 of 24 | 0 of 96 | 0.29 s |
+| A phone, 30 pictures a second | 0.5 m/s | 6,700 | 24 of 24 | 0 of 96 | 0.27 s |
+| A camera for factories, 100 a second | 0.5 m/s | 6,700 | 24 of 24 | 0 of 96 | 0.14 s |
+| A camera for factories, 100 a second | 1.0 m/s | 13,300 | 24 of 24 | 0 of 96 | 0.10 s |
+<!-- belt:end -->
+
+The others were photos of a seal, seals with one seed in ten moved, seals that were cut and joined 0.4 mm off, and seals of other boxes. A computer drew all these pictures too, with the blur of the movement, the shine of the lamp and the noise of a camera. A real belt shakes and real tape gets dirty, so **it still has to be tried in a real warehouse**. `npm run belt` measures it again.
+
+**A lost scanner is stopped with one signature.** The contract believes nothing that it signs from then on. What it signed before still counts, so a company cannot use a theft as an excuse.
+
 It does not need a whole marketplace to agree. One seller, one warehouse and one courier can start, with goods that are worth protecting, such as phones and watches. An honest warehouse gains too: today it can be blamed for a swap that happened after the box left, and with Baton it has the courier's signature.
 
-Scanners work in the contract and its tests. The demo site uses phones and has no scanner app yet.
+### What a warehouse would pay
+
+For a parcel of ₹800 that is three days on the road, with money at 12% a year:
+
+| What | For each parcel |
+|---|---:|
+| Rent for two bonds of ₹800, from the warehouse and the courier | ₹1.58 |
+| Label, tape and seeds (our guess) | ₹1.00 |
+| Gas for the order, on 30 December 2026 | ₹0.30 |
+| **Together** | **₹2.88** |
+
+So it pays for itself if it prevents one loss in 277 parcels. The camera over the belt comes once on top of that, and a phone on an arm is enough to begin with. On the page [Warehouse](https://baton-dapp.onrender.com/#/warehouse) you can put in your own numbers.
 
 ## How we know that it works
 
@@ -260,7 +295,7 @@ It covers routes with one to four carriers, paid in advance and in cash, with th
 
 **Broken on purpose.** `npm run test:mutants` damages the contracts in 464 ways, one at a time. It drops conditions, moves limits by one, skips steps and leaves fields out of what people sign. A test notices every one.
 
-**Whole journeys.** Another 152 contract tests include 39 attacks and random orders, with a check after every step that every rupee belongs to somebody. 100 app tests play up to five separate devices with their own keys and their own internet. 22 tests drive a real browser with a pretend camera and a pretend fingerprint reader. The same 22 also pass in WebKit, the engine that iPhones use (`npm run test:safari`, on a Mac).
+**Whole journeys.** Another 152 contract tests include 39 attacks and random orders, with a check after every step that every rupee belongs to somebody. 104 app tests play up to five separate devices with their own keys and their own internet. 24 tests drive a real browser with a pretend camera and a pretend fingerprint reader. The same 24 also pass in WebKit, the engine that iPhones use (`npm run test:safari`, on a Mac).
 
 **The basics.** Nobody has special rights, because there is no owner and no admin. Every function that moves money is protected against re-entry. A payment that cannot be delivered waits to be collected, so one bad address cannot freeze an order. A signature counts for one order, in one contract, on one chain.
 
@@ -303,6 +338,7 @@ The item is hashed with a random salt, so nobody can find the product by hashing
 - **Stop a seller from packing a fake.** Open the box at the door, where two people see it. If you open it alone, only the reviewers can help you.
 - **See through a lie that two people sign.** Then the reviewers have to find out who it was. An honest person who calls them can lose the ₹500 fee, if the liar has no money here.
 - **Work without money behind it.** Each carrier locks the full price while the parcel is on the road. A carrier with 1,000 parcels a day at ₹800, three days each, has about ₹24 lakh locked. Other people can put in most of it. If they earn 12% a year, that adds about 80 paise to each parcel, or ₹20 to a ₹20,000 phone.
+- **Say when a stolen scanner signed.** The thief can write an earlier time on a receipt, if whoever gives the box away signs the same lie. So a company should stop a lost scanner at once.
 - **Know that the cash is real.** The courier counts the notes before signing.
 - **Feel the seal for you.** A copy printed as high as real seeds can fool a camera. A finger notices, so the phone asks for one. A very careful cut, joined to within a tenth of a millimetre and with only two or three seeds moved, can get past both.
 - **Pay in real rupees yet.** The demo uses play money. The contract takes any token that can be paid by signature, as USDC can. Which rupee token could be used in India, and under which rules, is an open question.
@@ -356,6 +392,7 @@ To put the site online, [render.yaml](render.yaml) tells Render how to build and
 | `npm run test:mutants` | Breaks the contracts in 464 ways and checks that a test notices every one |
 | `npm run gas` | Measures the gas table above and writes it into this file |
 | `npm run seal` | Measures how often the seal is recognised, and how often it is fooled |
+| `npm run belt` | Measures the same on a conveyor belt, with two cameras at three speeds, and writes the table above. Two minutes |
 | `npm run light` | Measures the same in six kinds of light. Two minutes, and needs a Mac |
 | `npm run film -- a.mov b.mov` | Learns a real seal from the first film and checks it in the others. Needs a Mac |
 | `npm run video` | Films the site with real clicks and transactions, says what happens, and makes the video. Needs a Mac |
@@ -378,7 +415,7 @@ To put the site online, [render.yaml](render.yaml) tells Render how to build and
 | [`server`](server) | The relay. It pays gas, passes messages between phones, and shows receipts for people whose phones are off |
 | [`web`](web) | The site: the stories, the phones, the seal, the carriers and the explanation |
 | [`test`](test) | Tests that run the whole system |
-| [`docs`](docs) | [Architecture](docs/ARCHITECTURE.md) and [security](docs/SECURITY.md), everything we measured, and [the whole project on seven pages](docs/Baton.pdf) |
+| [`docs`](docs) | [Architecture](docs/ARCHITECTURE.md) and [security](docs/SECURITY.md), everything we measured, and [the whole project on eight pages](docs/Baton.pdf) |
 
 **Built with** Solidity 0.8.30, OpenZeppelin, Foundry, TypeScript, viem, React, Vite and Hono. The seal is read by our own code, with no image library.
 

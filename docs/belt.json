@@ -1,0 +1,54 @@
+[
+  {
+    "camera": "A phone, 30 pictures a second",
+    "speed": 0.3,
+    "seals": 24,
+    "passed": {
+      "whole": 24,
+      "printed photo": 0,
+      "one seed in ten moved": 0,
+      "cut, put back 0.4 mm off": 0,
+      "another seal": 0
+    },
+    "seconds": 0.29
+  },
+  {
+    "camera": "A phone, 30 pictures a second",
+    "speed": 0.5,
+    "seals": 24,
+    "passed": {
+      "whole": 24,
+      "printed photo": 0,
+      "one seed in ten moved": 0,
+      "cut, put back 0.4 mm off": 0,
+      "another seal": 0
+    },
+    "seconds": 0.27
+  },
+  {
+    "camera": "A camera for factories, 100 a second",
+    "speed": 0.5,
+    "seals": 24,
+    "passed": {
+      "whole": 24,
+      "printed photo": 0,
+      "one seed in ten moved": 0,
+      "cut, put back 0.4 mm off": 0,
+      "another seal": 0
+    },
+    "seconds": 0.14
+  },
+  {
+    "camera": "A camera for factories, 100 a second",
+    "speed": 1,
+    "seals": 24,
+    "passed": {
+      "whole": 24,
+      "printed photo": 0,
+      "one seed in ten moved": 0,
+      "cut, put back 0.4 mm off": 0,
+      "another seal": 0
+    },
+    "seconds": 0.1
+  }
+]

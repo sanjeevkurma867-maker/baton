@@ -6,6 +6,7 @@ import type { Net } from "../../shared/protocol.ts";
 import { BoxArt, fetchBoxes, Mark, type Seen } from "./marks.tsx";
 import { Code } from "./phones/Code.tsx";
 import { NAMES, PLACES, spot } from "./scene.tsx";
+import { COMPLAINTS } from "./links.ts";
 import { stories, type Story } from "./story/stories.ts";
 import type { Place } from "./story/world.ts";
 import { Art, Icon, named, useNear } from "./ui.tsx";
@@ -144,6 +145,37 @@ export function Front({ net, back = false }: { net: Net | null; back?: boolean }
             The phones speak Telugu, Hindi and English, and read every step aloud.
           </Question>
         </ul>
+      </section>
+
+      <section className="field glow belt-call">
+        <div className="wrap">
+          <div className="text">
+            <h2>It keeps up with a conveyor belt</h2>
+            <p className="lead">
+              Nobody in a warehouse takes out a phone for every box. So a camera over the belt reads each seal as it
+              passes, and the scanners of both companies sign. Six boxes are waiting, and somebody has opened one of them.
+            </p>
+            <a className="go" href="#/warehouse">Run the belt<Icon of={ArrowRight} /></a>
+          </div>
+          <Art of="belt" alt="Sealed boxes on a conveyor belt. One of them stands under a camera with a ring of light." sizes="(max-width: 760px) 100vw, 60vw" />
+        </div>
+      </section>
+
+      <section className="wrap asks">
+        <div>
+          <h2>{Math.round((COMPLAINTS.never + COMPLAINTS.wrong) / 365)} complaints a day, at one helpline alone</h2>
+          <p>
+            The parcel never came, or the wrong product was in it. That is how often people in India told the National
+            Consumer Helpline so in 2025, and it is only one of the places where they can complain.
+          </p>
+          <p className="small"><a href={COMPLAINTS.source} target="_blank" rel="noreferrer">The government's answer in the Lok Sabha, 12 August 2026</a></p>
+        </div>
+        <dl>
+          <div><dt>{COMPLAINTS.never.toLocaleString("en-IN")}</dt><dd>said that it never came</dd></div>
+          <div><dt>{COMPLAINTS.wrong.toLocaleString("en-IN")}</dt><dd>got the wrong product</dd></div>
+          <div><dt>{COMPLAINTS.refund.toLocaleString("en-IN")}</dt><dd>got no refund or replacement</dd></div>
+          <div><dt>{COMPLAINTS.all.toLocaleString("en-IN")}</dt><dd>complaints about online shopping in all</dd></div>
+        </dl>
       </section>
 
       <section className="wrap compare">

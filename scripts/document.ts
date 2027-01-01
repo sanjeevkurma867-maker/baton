@@ -9,7 +9,8 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Net } from "../shared/protocol.ts";
 import { launch } from "../test/browser/browser.ts";
-import { CODE, VIDEO } from "../web/src/links.ts";
+import { CODE, COMPLAINTS, VIDEO } from "../web/src/links.ts";
+import { costs, fakes, GAS, hourly, SEALING, type Belt } from "../web/src/warehouse/numbers.ts";
 import { show } from "./fill.ts";
 import type { Found } from "./live.ts";
 
@@ -24,12 +25,18 @@ const { net } = JSON.parse(read("deployments/base-sepolia.json")) as { net: Net 
 const live = JSON.parse(read("docs/live.json")) as Found;
 const gas = JSON.parse(read("docs/gas.json")) as Record<string, number>;
 const every = JSON.parse(read("docs/every.json")) as { positions: number; moves: number };
+const belts = JSON.parse(read("docs/belt.json")) as Belt[];
 
 const a = (url: string, words = url.replace(/^https:\/\//, "").replace(/\/$/, "")) => `<a href="${url}">${words}</a>`;
 const contract = (at: string) => a(`${net.explorer}/address/${at}#code`, at);
 const table = (head: string[], rows: string[][], name = "") => `<table class="${name}"><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead>
   <tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 const honest = gas["Buyer pays into the contract"] + gas["Buyer's signature is recorded"] + gas["Final payout after the return window"];
+/** An ₹800 parcel that is on the road for three days, with money at 12% a year. */
+const parcel = costs(800, 3, 12);
+const rupees = (n: number) => `₹${n.toFixed(2)}`;
+const indian = (n: number) => n.toLocaleString("en-IN");
+const sum = (all: number[]) => all.reduce((x, y) => x + y, 0);
 const million = (n: number) => `${(Math.floor(n / 100_000) / 10).toFixed(1)} million`;
 
 const pages = [
@@ -61,13 +68,20 @@ const pages = [
   // ───────────────────────────── The problem ───────────────
   `<h2>The problem</h2>
   <p class="wide">A seller sends stock to someone else's warehouse. From then on, other people hold the goods, and one company runs the warehouse, keeps the records, holds the money and judges the claim.</p>
+  <p class="wide"><b>It happens every day.</b> In 2025 India's National Consumer Helpline received these complaints about online shopping (${a(COMPLAINTS.source, "answer in the Lok Sabha")}). It is only one of the places where people can complain.</p>
+  <dl class="facts asked">
+    <div><dt>${indian(COMPLAINTS.never)}</dt><dd>said that it never came</dd></div>
+    <div><dt>${indian(COMPLAINTS.wrong)}</dt><dd>got the wrong product</dd></div>
+    <div><dt>${indian(COMPLAINTS.refund)}</dt><dd>got no refund or replacement</dd></div>
+    <div><dt>${indian(COMPLAINTS.all)}</dt><dd>complaints in all</dd></div>
+  </dl>
   <div class="cards three">
     <div><h3>A bedsheet goes out, soap comes back</h3><p>Meesho describes this on ${a("https://www.meesho.io/blog/when-the-wrong-thing-comes-back-how-meesho-stopped-putting-the-burden-on-sellers", "its own blog")}. The seller had to film the unboxing and claim within 7 days, and the money was stuck for about 15 days.</p></div>
     <div><h3>Four phones, handed back as undelivered</h3><p>A police complaint in Ahmedabad, ${a("https://deshgujarat.com/2026/11/23/mobile-phone-parcels-stolen-swapped-with-cardboard-rolls-delivery-boy-booked-in-ahmedabad/", "reported in November 2026")}, says a delivery worker had put other things into the boxes. The phones were worth ₹3.9 lakh.</p></div>
     <div><h3>A laptop arrives as soap</h3><p>The buyer had to give the delivery code before opening the box. Flipkart agreed to a refund ${a("https://www.businesstoday.in/technology/story/student-orders-laptop-from-flipkart-but-gets-soap-delivered-company-responds-348399-2022-09-28", "after the story was online")}, in 2022.</p></div>
   </div>
   <p class="wide">Platforms are working on this. Meesho now photographs returns at every step. But everybody has to take the platform's word for it, and when its own warehouse loses a parcel, it judges itself.</p>
-  <p class="wide"><b>The untapped opportunity:</b> we did not find a service that settles these cases without one of the parties controlling it.</p>
+  <p class="wide one"><b>The untapped opportunity:</b> we did not find a service that settles these cases without one of the parties controlling it.</p>
 
   <h2>Why a normal website cannot solve it</h2>
   <p class="wide">The seller fears that the warehouse loses a return and then rules on its own claim. The warehouse and the courier fear being charged for a swap that somebody else made. The buyer fears a brick, and the seller fears a buyer who says there was one. <b>Each of them is a party, so none of them can keep the database without judging its own case.</b></p>
@@ -78,7 +92,7 @@ const pages = [
     <div><h3>The bonds</h3><p>The full price is locked before the box moves. An operator could quietly unlock it for a partner, and the contract cannot.</p></div>
     <div><h3>The deal</h3><p>The order number is the fingerprint of the terms, and the money waits under that number. Change one letter and it is a different order, with no money.</p></div>
   </div>
-  <p class="note"><b>What the blockchain cannot do:</b> look inside a box. People and seals do that, with their own money behind what they sign.</p>`,
+  <p class="note"><b>What the blockchain cannot do:</b> look inside a box. People and seals do that, and people pay for a lie.</p>`,
 
   // ───────────────────────────── The solution ───────────────
   `<h2>The solution</h2>
@@ -124,6 +138,45 @@ const pages = [
   </div>
   <p class="wide gap">Anyone who has seen a seal can make its key again, and we say that openly. The key says <i>which</i> box this is. Whether the seal is still whole is a question for the phone of the person taking the box, because that person pays if it is not.</p>
   <figure class="strip"><img src="${picture("light")}" alt="One seal in six kinds of light"><figcaption>A computer made these pictures. It follows every ray of light from the lamp through the tape to the seeds and back. All 48 whole seals were accepted. All 48 photos and all 48 seals that were cut and joined 0.2 mm off were refused, and so were 46 of 48 in which one seed in twenty had moved. Real seeds and real phones still have to be tried.</figcaption></figure>`,
+
+  // ───────────────────────────── The warehouse ───────────────
+  `<div class="field band">
+    <div><h2>It keeps up with a conveyor belt</h2><p>Nobody in a warehouse has time to take out a phone for every box. So a camera over the belt reads each seal while the box moves past, and the scanners of both companies sign. The blockchain hears nothing of it.</p></div>
+    <img src="${data("web/public/art/belt.webp", "image/webp")}" alt="Sealed boxes on a conveyor belt, and a camera above them">
+  </div>
+  <div class="beside even">
+    <figure><img src="${picture("warehouse")}" alt="The page Warehouse while the belt runs"><figcaption>The page ${a(`${link("Live site")}/#/warehouse`, "Warehouse")}. The visitor's own browser reads the seals.</figcaption></figure>
+    <div>
+      <h3>Six boxes, one thief, two losses</h3>
+      <ol class="flow">
+        <li><b>Box 3 has been opened in the warehouse.</b> Some of its seeds have moved, so the courier's scanner does not sign, and the warehouse still answers for it.</li>
+        <li><b>A scanner is stolen.</b> One signature of the company stops it. The contract believes nothing that it signs from then on, and what it signed before still counts.</li>
+        <li><b>Two parcels never arrive.</b> The receipts show who had each of them last. That company's bond pays the seller, and nobody had to accept a claim.</li>
+      </ol>
+    </div>
+  </div>
+  <h3 class="gap">How fast it can run</h3>
+  ${table(["Camera over the belt", "Speed", "Boxes an hour", "Whole seals that passed", "Others that passed", "Time to read"], belts.map((b) =>
+    [b.camera, `${b.speed.toFixed(1)} m/s`, show(hourly(b.speed)), `${b.passed.whole} of ${b.seals}`, `${fakes(b).passed} of ${fakes(b).shown}`, `${b.seconds.toFixed(2)} s`]))}
+  <p class="small">The ${sum(belts.map((b) => fakes(b).shown))} others were photos, seals with one seed in ten moved, seals cut and joined 0.4 mm off, and seals of other boxes. A computer drew all these pictures, with the blur, the shine and the noise of a camera. It still has to be tried in a real warehouse.</p>
+  <div class="beside even pays">
+    <div>
+      <h3>What a warehouse would pay</h3>
+      ${table(["An ₹800 parcel, three days on the road", ""], [
+        ["Rent for two bonds, at 12% a year", rupees(parcel.bonds)], ["Label, tape and seeds (our guess)", rupees(SEALING)], ["Gas for the order, on 30 December 2026", rupees(GAS)], ["<b>Together</b>", `<b>${rupees(parcel.all)}</b>`],
+      ], "sum")}
+      <p class="note">It pays for itself if it prevents <b>one loss in ${parcel.pays} parcels</b>.</p>
+    </div>
+    <div>
+      <h3>What changes in the building</h3>
+      <ul class="flow">
+        <li><b>A camera over the belt,</b> with a ring of light. A phone on an arm is enough to begin with.</li>
+        <li><b>A key in every scanner,</b> which the company names once in the contract.</li>
+        <li><b>A place for doubtful boxes,</b> where a person looks at them.</li>
+        <li><b>Money behind every box</b> until it has arrived. Other people can put it in, for rent.</li>
+      </ul>
+    </div>
+  </div>`,
 
   // ───────────────────────────── Architecture ───────────────
   `<h2>Architecture</h2>
@@ -198,7 +251,7 @@ const pages = [
   <h2>What is new, and what comes next</h2>
   <div class="two">
     <p>Signed pickups on a chain, seals made of lentils, and recognising a random pattern again have all been done before, and the README names them. We did not find anyone who uses them <b>to decide who pays</b>. In Baton the box signs for itself, responsibility travels with it, every parcel is fully covered, and the courier's bond pays for the cash at the door.</p>
-    <p>Next are tests with real seeds and real couriers, an app for warehouse scanners, and reviewers who are chosen at random from a larger group. Zero-knowledge proofs could hide the price and the addresses. ONDC would be a good first home, because there the seller's app, the buyer's app and the courier are different companies already.</p>
+    <p>Next are tests with real seeds, real couriers and a real belt, and reviewers who are chosen at random from a larger group. Zero-knowledge proofs could hide the price and the addresses. ONDC would be a good first home, because there the seller's app, the buyer's app and the courier are different companies already.</p>
   </div>
   <p class="small">Built with Solidity 0.8.30, OpenZeppelin, Foundry, TypeScript, viem, React, Vite and Hono. The seal is read by our own code, with no image library. A computer made the pictures of the box, the seal and the places in this document.</p>`,
 ];

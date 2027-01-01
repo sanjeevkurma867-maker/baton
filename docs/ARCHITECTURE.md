@@ -35,6 +35,7 @@ flowchart LR
 | **Pools** (`contracts/src/Pools.sol`) | Lets people put money behind a carrier, and pays them rent for it | Pay backers more than there is | The same: nobody owns them |
 | **Passkeys** (`contracts/src/Passkeys.sol`) | Says whether a fingerprint's signature is good | Move money or call anything | The same |
 | **Phones** (`web/src/phones`) | Make and keep their own keys, read the seal, check what others signed, sign, keep the receipts | Act for anyone else | Any copy of a receipt works, from any device |
+| **Scanners in a warehouse** (`web/src/warehouse`) | Read the seals of boxes that do not stop, and sign for the company that has named them | Pass a box that they are not sure about, or sign after they were stopped | People use their phones |
 | **Seal** (`shared/seal`) | Turns seeds under clear tape into a key that signs once per handover | Say what is in the box | The next person refuses the box |
 | **Relay** (`server/app.ts`) | Pays gas, passes messages, shows receipts for people whose phones are off | Forge, change or read the locked messages, or decide anything | Phones show each other codes, and send their receipts from any wallet |
 | **Public node** | Lets anyone read the contract | Change what is there | The app switches to a second one |
@@ -215,7 +216,9 @@ The key shows *which* seal it is. It is not a secret, because anyone who has see
 
 Two things about the phone itself matter here. Browsers do not say which **lens** a picture was taken with, and the height depends on it. But the square is a square, and when the phone leans over it, a wide lens makes its far side shrink more than a long one does. So the phone works out its own lens while it looks. And in a **blurred** picture, seeds seem to be missing. The edge of the printed line shows how sharp a picture is, so the phone leaves out the blurred ones and tells its owner whether to move away or come closer.
 
-Everything runs on the phone in plain TypeScript, without a library and without sending a picture anywhere. `shared/seal/draw.ts` draws seals the way a hand-held phone would photograph them. The tests use it, and so do the stories on the site, where the same code reads the seals. [`scripts/light`](../scripts/light) makes slower and truer pictures: it follows every ray of light from the lamp through the tape to the seeds and back, on the graphics chip of a Mac. [`scripts/film`](../scripts/film) reads films of real seals.
+**Over a conveyor belt** the same code works the other way round. The camera hangs still, and the box moves past underneath. So the camera sees the seeds from one side first and from the other side later, and can tell how high they stand. It needs eight good pictures to call a seal whole. If it is not sure, the box runs back once. If it still is not, the box goes to the side, and a person looks at it. Nobody is blamed because of a camera: without a signature, whoever brought the box simply still has it.
+
+Everything runs on the phone in plain TypeScript, without a library and without sending a picture anywhere. `shared/seal/draw.ts` draws seals the way a hand-held phone would photograph them. The tests use it, and so do the stories and the belt on the site, where the same code reads the seals. [`scripts/light`](../scripts/light) makes slower and truer pictures: it follows every ray of light from the lamp through the tape to the seeds and back, on the graphics chip of a Mac. [`scripts/film`](../scripts/film) reads films of real seals.
 
 ## The phones
 

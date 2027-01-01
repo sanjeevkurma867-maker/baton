@@ -53,6 +53,7 @@
     "gas": "node scripts/gas.ts",
     "every": "node scripts/every.ts",
     "seal": "node scripts/seal.ts",
+    "belt": "node scripts/belt.ts",
     "light": "mkdir -p node_modules/.cache && swiftc -O scripts/light/rays.swift -o node_modules/.cache/rays && node scripts/light/light.ts",
     "studio": "node scripts/studio/studio.ts",
     "pictures": "npm run -s build && node scripts/pictures.ts",

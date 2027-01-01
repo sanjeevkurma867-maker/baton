@@ -6,6 +6,7 @@ import { after, dice, draw, photograph, scatter, sweep, type Grain, type Label, 
 import type { Gray } from "../../../shared/seal/find.ts";
 import type { Sealed } from "../../../shared/seal/seal.ts";
 import { Session, type Sight, type Want } from "../../../shared/seal/session.ts";
+import { paint } from "./paint.ts";
 import { Finder } from "./SealCamera.tsx";
 
 // Every point of a drawn picture needs a few random numbers, so these are the quick kind. The key is not made from them.
@@ -78,19 +79,4 @@ export function LensView({ lens }: { lens: Lens }) {
       <canvas ref={canvas} width={SIZE} height={SIZE} role="img" aria-label="A drawn seal under a phone camera" />
     </Finder>
   );
-}
-
-function paint(canvas: HTMLCanvasElement | null, picture: Gray | null) {
-  const on = canvas?.getContext("2d");
-  if (!on || !picture) return;
-  const { data, width, height } = picture;
-  const img = on.createImageData(width, height);
-  for (let i = 0; i < data.length; i++) {
-    // Paper and tape are never quite grey.
-    img.data[4 * i] = Math.min(255, data[i] * 1.04 + 4);
-    img.data[4 * i + 1] = data[i] * 0.99 + 2;
-    img.data[4 * i + 2] = data[i] * 0.92;
-    img.data[4 * i + 3] = 255;
-  }
-  on.putImageData(img, 0, 0);
 }

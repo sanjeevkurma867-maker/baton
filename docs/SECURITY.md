@@ -34,6 +34,9 @@ What each person could try, what stops them, and what is left. The names in the 
 | Steal the item together, and say it was wrong when they opened the box | Only the buyer can report that on the way out, and only the seller on the way back | `test_two_carriers_cannot_blame_the_contents_on_the_seller` |
 | Lie about the item together with the buyer, and share it | The reviewers can name the carrier who signed, whose money is still locked | `test_a_courier_and_a_buyer_cannot_lie_together_about_a_cash_order` |
 | Sign for a return without looking | They are now responsible for a phone that is not there | `test_courier_who_signs_without_looking_pays_for_the_brick` |
+| Sign with a scanner that was stolen | One signature of its company stops it, and the contract refuses everything it signs with a later time | `test_scanner_signs_for_its_operator_until_revoked` |
+| Call a scanner stolen, to get out of what it signed | What it signed before that moment still counts | `six parcels leave the warehouse with two scanners, and each loss is paid by whoever signed last` |
+| Sign with a scanner of their own in another company's name | A company has to name each scanner, and the scanner has to sign too | `test_scanners_belong_to_one_operator` |
 
 ### The buyer
 
@@ -132,6 +135,8 @@ These are real, and we would rather say so.
 - **A buyer who opens the box and then signs nothing.** The courier is left with an open box. The seal's signature shows that the box was at the door, and the courier can call the reviewers, but that is a person's judgement and not a proof. A careful courier can ask for a signature on the closed box first.
 - **Two dishonest reviewers** can decide a panel case wrongly. They only see cases that no signature can settle.
 - **The seal was only tested on pictures that a computer made.** Real seeds, tape and phones still have to be tried. In these pictures the phone noticed every cut that was joined 0.2 mm off, and 70 of 72 seals in which one seed in twenty had moved. If only a few seeds move, or a cut is joined to within a tenth of a millimetre, it can miss that. A copy printed as high as real seeds passes the camera, so the phone asks for a finger as well.
+- **A camera over a belt** sees only the seal, and not the whole box. Somebody who cuts the bottom open gets past it, and then the weight on the next receipt is the only trace. It was tested on drawn pictures too: it passed all 96 whole seals and none of 384 others, in which one seed in ten had moved, the cut was 0.4 mm off, or the seal was a photo or belonged to another box. It looks for a shorter time than a person with a phone, so smaller changes can get past it.
+- **A stolen scanner can lie about the time.** The contract knows when a scanner was stopped, and not when it signed. A thief could write an earlier time on a receipt, if whoever gives the box away signs the same lie. So a company should stop a lost scanner at once, and compare its receipts with its boxes every evening.
 - **Silence.** If a holder, the watchtower and everyone else with a copy all miss the deadline, the holder pays. A receipt signed without internet has to reach the contract in time too. When a return is collected without internet, the buyer has to trust the courier until one of the two phones is online, and the phone says so.
 - **Records can be padded.** A carrier can send parcels to themselves, or start again with an empty record. The money behind them is harder to fake, so the site shows both.
 - **Backers can lose their money.** A carrier who works with a dishonest seller can lose a parcel on purpose. The carrier's own part goes first, and that is all the protection there is.

@@ -10,7 +10,7 @@ import { useWords } from "./useWords.tsx";
 import type { Sentence } from "./words.ts";
 
 const PAGES: [Sentence, string, string[]][] = [
-  ["Play", "#/", ["", "play"]], ["Use real phones", "#/phones", ["phones"]], ["Carriers", "#/carriers", ["carriers"]],
+  ["Play", "#/", ["", "play"]], ["Use real phones", "#/phones", ["phones"]], ["Warehouse", "#/warehouse", ["warehouse"]], ["Carriers", "#/carriers", ["carriers"]],
   ["The seal", "#/seal", ["seal", "label"]], ["How it works", "#/how", ["how"]],
 ];
 const count = (n: number) => n.toLocaleString("en-IN");

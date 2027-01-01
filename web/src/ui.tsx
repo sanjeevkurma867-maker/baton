@@ -68,7 +68,7 @@ export const Art = ({ of, alt = "", className, half = true, eager = false, sizes
     />
   );
 };
-const SIZES = { opened: [1840, 1510], sealed: [1700, 1700], close: [1700, 1200], kit: [1600, 1200], aim: [720, 720] } as const;
+const SIZES = { opened: [1840, 1510], sealed: [1700, 1700], close: [1700, 1200], kit: [1600, 1200], aim: [720, 720], belt: [1840, 1240] } as const;
 
 /** What stands where a page cannot be shown: what happened, what is being done about it, and a way on. */
 export const Notice = ({ of = CircleAlert, title, calm = false, sub = false, away = false, alert = false, children }: {

@@ -145,6 +145,11 @@ export type Shot = {
   noise: number; slope: number; shadow: boolean; glare: number; light: number; barrel: number; crisp: number;
   sun: number; from: number; long: number; // how dark the shadows of the seeds are, where they point and how far they reach
   all?: boolean; // draw the table around the label as well, for people to look at
+  at?: [number, number]; // for a camera that hangs still: how far to the side the label is, for each step away from the lens
+  along?: number; // and which way the label was going while the picture was taken
+  box?: Box; // draw the box under the label, and the belt under the box
+  room?: number; // the same number gives the same light from one picture to the next
+  lamp?: [number, number]; // and where on the label the tape shows the lamp
 };
 
 /** How somebody holds the phone, from 0 for a careful hand in good light to 1 for a bad picture. */
@@ -174,6 +179,51 @@ export const sweep = (r: Dice, hard: number, frames: number, lean = 22): Shot[] 
   });
 };
 
+/** A camera that hangs still over a belt: its picture, how many it takes in a second, how many millimetres above the
+ *  label it hangs, and how long each picture takes, in seconds. */
+export type Camera = { width: number; height: number; fps: number; away: number; open: number };
+/** The box with the label on it, in millimetres from the middle of the label: half its length and half its width, and
+ *  where the box in front of it and the one behind it begin. */
+export type Box = { long: number; wide: number; ahead: number; behind: number };
+/** How one label lies there: how far it is turned, how far from the camera it is and how far from the middle of the belt. */
+export type Lying = { turn: number; away: number; side: number; box?: Box };
+/** One label passes the camera. `shot` is the picture when it is `x` millimetres past the middle. The label is complete as
+ *  long as `x` is less than `whole` to either side. */
+export type Passing = { whole: number; shot: (x: number) => Shot };
+
+/** Hangs the camera up, with its lamp. Both stay as they are, whatever passes at `speed` metres a second. */
+export function hang(r: Dice, { width, height, open }: Camera, speed: number, hard = 0.2): (label: Lying) => Passing {
+  const base = pose(r, hard, { width, height, tilt: 0, way: 0, along: 0, blur: between(r, 0.7, 1.1), glare: between(r, 0.05, 0.11), room: (r() * 1e9) | 0 });
+  const f = base.lens * Math.max(width, height);
+  // The lamp hangs beside the camera, and the tape shows it half as far away from the middle of the picture.
+  const lamp = [-1, 1].map((way) => way * between(r, 14, 26));
+  const [lampX, lampY] = [lamp[(r() * 2) | 0], between(r, -12, 12)];
+  return ({ turn, away, side, box }) => {
+    const far = away / LABEL.side, a = (turn * Math.PI) / 180;
+    // From the middle of the label to the corner that sticks out most, with a little paper around it.
+    const reach = 0.56 * (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)));
+    return {
+      whole: ((width / 2 / f) * far - reach) * LABEL.side,
+      shot: (x) => {
+        const [lx, ly] = [(lampX - x) / LABEL.side, (lampY - side) / LABEL.side];
+        return {
+          ...base, turn, box, all: !!box, fill: f / (far * Math.min(width, height)), at: [x / away, side / away], shake: (speed * 1000 * open * f) / away,
+          lamp: [0.5 + lx * Math.cos(a) + ly * Math.sin(a), 0.5 + ly * Math.cos(a) - lx * Math.sin(a)],
+        };
+      },
+    };
+  };
+}
+
+/** Every picture in which a label is complete. No box lies quite in the middle, and no two have the same height. */
+export function under(r: Dice, camera: Camera, speed: number): Shot[] {
+  const { whole, shot } = hang(r, camera, speed)({ turn: between(r, 0, 360), away: camera.away * between(r, 0.9, 1.1), side: between(r, -0.3, 0.3) * LABEL.side });
+  const step = (speed * 1000) / camera.fps, shots: Shot[] = [];
+  for (let x = step * r() - whole; x < whole; x += step) shots.push(shot(x));
+  return shots;
+}
+
+const clip = (at: number, size: number) => Math.min(size, Math.max(0, at | 0));
 type Matrix = number[];
 const times = (a: Matrix, b: Matrix): Matrix => a.map((_, i) => [0, 1, 2].reduce((n, k) => n + a[((i / 3) | 0) * 3 + k] * b[k * 3 + (i % 3)], 0));
 function inverse(m: Matrix): Matrix {
@@ -181,6 +231,59 @@ function inverse(m: Matrix): Matrix {
   const n = [c(4, 5, 7, 8), -c(1, 2, 7, 8), c(1, 2, 4, 5), -c(3, 5, 6, 8), c(0, 2, 6, 8), -c(0, 2, 3, 5), c(3, 4, 6, 7), -c(0, 1, 6, 7), c(0, 1, 3, 4)];
   const det = m[0] * n[0] + m[1] * n[3] + m[2] * n[6];
   return n.map((v) => v / det);
+}
+
+/** Each dot becomes the average of the `wide` by `wide` dots around it. */
+function average(all: Float32Array, wide: number): Float32Array {
+  const back = wide >> 1, ahead = wide - back - 1;
+  for (const [step, next] of [[1, DOTS], [DOTS, 1]]) {
+    const out = new Float32Array(all.length);
+    for (let line = 0; line < DOTS; line++) {
+      const first = line * next, last = first + (DOTS - 1) * step;
+      let sum = 0;
+      for (let i = -back; i <= ahead; i++) sum += all[i < 0 ? first : first + i * step];
+      for (let k = 0, at = first; k < DOTS; k++, at += step) {
+        out[at] = sum / wide;
+        sum += all[k + ahead + 1 < DOTS ? at + (ahead + 1) * step : last] - all[k - back < 0 ? first : at - back * step];
+      }
+    }
+    all = out;
+  }
+  return all;
+}
+
+/** One point of a picture takes in a patch of the label, and not just one dot of it. So for a picture from far away every
+ *  layer is averaged over such a patch first. Without this, a line that lies almost level would climb in steps. */
+const patches = new WeakMap<Layer, Map<number, Layer>>();
+function patched(layer: Layer, wide: number): Layer {
+  if (wide < 2) return layer;
+  const known = patches.get(layer) ?? new Map<number, Layer>();
+  patches.set(layer, known);
+  let soft = known.get(wide);
+  if (!soft) {
+    const { cover, shade, tall } = layer, size = DOTS * DOTS;
+    soft = { tall, shade: new Uint8Array(size), cover: cover && new Uint8Array(size) };
+    const dark = new Float32Array(size);
+    for (let k = 0; k < size; k++) dark[k] = cover ? shade[k] * cover[k] : shade[k];
+    const darker = average(dark, wide), over = cover && average(Float32Array.from(cover), wide);
+    for (let k = 0; k < size; k++) {
+      if (!over) soft.shade[k] = darker[k] + 0.5;
+      else if (over[k] > 0.5) [soft.shade[k], soft.cover![k]] = [darker[k] / over[k] + 0.5, over[k] + 0.5];
+    }
+    known.set(wide, soft);
+  }
+  return soft;
+}
+
+/** What lies around a label on a belt: the strip of tape over the opening, the board, and the ribs of the belt. Every edge
+ *  is a little soft already, so only the label has to be blurred. */
+function around({ long, wide, ahead, behind }: Box, u: number, v: number): number {
+  const x = (u - 0.5) * LABEL.side, y = Math.abs(v - 0.5) * LABEL.side;
+  const soft = (edge: number) => (edge < -0.4 ? 0 : edge > 0.4 ? 1 : edge * 1.25 + 0.5); // from 0 to 1 within 0.8 mm
+  const on = soft(wide - y) * Math.max(soft(long - Math.abs(x)), soft(x - ahead), soft(-x - behind));
+  const rib = Math.abs(((x + 6000) % 26) - 13);
+  const belt = 46 + 14 * soft(rib - 11.5);
+  return belt + on * (142 - 9 * soft(24 - y) - 37 * soft(0.8 - y) - belt);
 }
 
 export function photograph(label: Label, s: Shot, r: Dice): Gray {
@@ -192,28 +295,32 @@ export function photograph(label: Label, s: Shot, r: Dice): Gray {
   const R = times(leaned, [Math.cos(spin), -Math.sin(spin), 0, Math.sin(spin), Math.cos(spin), 0, 0, 0, 1]);
   // Someone aiming with a phone keeps the whole label in the picture.
   let far = f / (s.fill * Math.min(width, height));
-  const off = [between(r, -0.05, 0.05), between(r, -0.05, 0.05)];
+  const off = s.at ?? [between(r, -0.05, 0.05), between(r, -0.05, 0.05)];
   const spot = (u: number, v: number, w: number): Pt => {
     const [a, b] = [u - 0.5, v - 0.5];
     const [px, py, pz] = [0, 3, 6].map((i) => R[i] * a + R[i + 1] * b - R[i + 2] * w);
     return { x: width / 2 + (f * (px + off[0] * far)) / (pz + far), y: height / 2 + (f * (py + off[1] * far)) / (pz + far) };
   };
   const ends = () => [spot(-0.06, -0.06, 0), spot(1.06, -0.06, 0), spot(1.06, 1.06, 0), spot(-0.06, 1.06, 0)];
-  while (ends().some((p) => p.x < 3 || p.y < 3 || p.x > width - 4 || p.y > height - 4)) far *= 1.03;
+  while (!s.at && ends().some((p) => p.x < 3 || p.y < 3 || p.x > width - 4 || p.y > height - 4)) far *= 1.03;
 
-  const planes = label.map((layer) => {
+  const planes = label.map((sharp) => {
+    const layer = patched(sharp, Math.round((PER * far) / f));
     const m = [0, 3, 6].flatMap((i) => [R[i], R[i + 1], -layer.tall * R[i + 2]]);
     m[2] += off[0] * far; m[5] += off[1] * far; m[8] += far;
     return { ...layer, back: inverse(times([f, 0, width / 2, 0, f, height / 2, 0, 0, 1], m)) };
   }).reverse();
 
-  const glare = { x: between(r, 0.2, 0.8), y: between(r, 0.2, 0.8), long: between(r, 1, 3), a: r() * Math.PI };
-  const shade = { a: r() * 2 * Math.PI, at: between(r, -0.15, 0.15), soft: between(r, 0.02, 0.1) };
-  const lit = r() * 2 * Math.PI;
+  const room = s.room === undefined ? r : dice(s.room);
+  const glare = { x: between(room, 0.2, 0.8), y: between(room, 0.2, 0.8), long: between(room, 1, 3), a: room() * Math.PI };
+  if (s.lamp) [glare.x, glare.y] = s.lamp;
+  const shade = { a: room() * 2 * Math.PI, at: between(room, -0.15, 0.15), soft: between(room, 0.02, 0.1) };
+  const lit = room() * 2 * Math.PI;
   // Only the part of the picture with the label in it is worth drawing.
   const box = [spot(FROM, FROM, 0), spot(1.2, FROM, 0), spot(1.2, 1.2, 0), spot(FROM, 1.2, 0)];
-  const part = (size: number, at: number[]) => (s.all ? [0, size] : [Math.max(0, Math.min(...at) | 0), Math.min(size, Math.max(...at) | 0)]);
-  const [[x0, x1], [y0, y1]] = [part(width, box.map((p) => p.x)), part(height, box.map((p) => p.y))];
+  const part = (size: number, at: number[]) => [clip(Math.min(...at), size), clip(Math.max(...at), size)];
+  const mine = [...part(width, box.map((p) => p.x)), ...part(height, box.map((p) => p.y))];
+  const [x0, x1, y0, y1] = s.all ? [0, width, 0, height] : mine;
   // Every seed throws a soft shadow on the paper, away from the brightest lamp.
   const [sx, sy] = [Math.cos, Math.sin].map((f) => f((s.from * Math.PI) / 180) * s.long * PER);
   const raw = new Float32Array(width * height).fill(118 * s.light);
@@ -221,6 +328,7 @@ export function photograph(label: Label, s: Shot, r: Dice): Gray {
   const seeds = planes.slice(0, -1).reverse();
   const g = ground.back;
   const [litX, litY, edgeX, edgeY] = [Math.cos(lit), Math.sin(lit), Math.cos(shade.a), Math.sin(shade.a)];
+  const [shineX, shineY] = [Math.cos(glare.a), Math.sin(glare.a)];
   // This runs for every point of every picture, so it is written for speed.
   for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
     const lx = (i - width / 2) / width;
@@ -234,7 +342,7 @@ export function photograph(label: Label, s: Shot, r: Dice): Gray {
     const v = (g[3] * px + g[4] * py + g[5]) * gw + 0.5;
     const gx = ((u - FROM) * PER) | 0;
     const gy = ((v - FROM) * PER) | 0;
-    let value = u > FROM && v > FROM && gx < DOTS && gy < DOTS ? ground.shade[gy * DOTS + gx] : 118;
+    let value = u > FROM && v > FROM && gx < DOTS && gy < DOTS ? ground.shade[gy * DOTS + gx] : s.box ? around(s.box, u, v) : 118;
     if (u > 0.05 && v > 0.05 && u < 0.95 && v < 0.95) {
       for (let k = 0; k < seeds.length; k++) {
         const { tall, cover } = seeds[k];
@@ -256,14 +364,14 @@ export function photograph(label: Label, s: Shot, r: Dice): Gray {
     if (s.glare) {
       const ax = u - glare.x;
       const ay = v - glare.y;
-      const p = (ax * Math.cos(glare.a) + ay * Math.sin(glare.a)) / (s.glare * glare.long);
-      const q = (ay * Math.cos(glare.a) - ax * Math.sin(glare.a)) / s.glare;
+      const p = (ax * shineX + ay * shineY) / (s.glare * glare.long);
+      const q = (ay * shineX - ax * shineY) / s.glare;
       const near = p * p + q * q;
       if (near < 12) value += 330 * Math.exp(-near);
     }
     raw[j * width + i] = value;
   }
-  const soft = smear(raw, width, [x0, x1, y0, y1], s, r);
+  const soft = smear(raw, width, s.box ? mine : [x0, x1, y0, y1], s, r);
   const data = Uint8Array.from(raw);
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
     // Phones sharpen what they take, which leaves a thin bright line around everything dark.
@@ -291,7 +399,7 @@ function smear(raw: Float32Array, width: number, [x0, x1, y0, y1]: number[], s: 
     img = out;
   }
   if (s.shake < 0.7) return img;
-  const [a, m] = [r() * Math.PI, Math.ceil(s.shake)];
+  const [a, m] = [s.along ?? r() * Math.PI, Math.ceil(s.shake)];
   const path = Array.from({ length: m + 1 }, (_, i) => {
     const t = (i / m - 0.5) * s.shake;
     return Math.round(t * Math.sin(a)) * width + Math.round(t * Math.cos(a));

@@ -110,6 +110,25 @@
 .voices li:nth-child(2) { margin-left: 38px; background: var(--field); color: #fff; border-radius: 15px 15px 4px 15px; }
 .voices li:nth-child(3) { margin-left: 12px; }
 
+/* The belt. Its picture ends somewhere, so it fades away before it does. */
+.belt-call { margin-top: clamp(56px, 7vw, 104px); overflow: clip; }
+.belt-call::before { background: radial-gradient(50% 84% at 70% 50%, #1a6650 0, #0a3a2d00 74%); }
+.belt-call > .wrap { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 10px 30px; align-items: center; }
+.belt-call .text { display: grid; gap: 20px; justify-items: start; padding-block: clamp(44px, 5.4vw, 80px); }
+.belt-call .lead { color: #d5e5dd; }
+.belt-call img { width: calc(100% + clamp(0px, 5vw, 110px)); max-width: none; mask: linear-gradient(90deg, #0000, #000 11% 86%, #0000), linear-gradient(#000 88%, #0000); mask-composite: intersect; }
+
+/* How often it happens */
+.asks { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr); gap: 30px 72px; align-items: center; padding-top: clamp(56px, 7vw, 104px); }
+.asks > div { display: grid; gap: 16px; }
+.asks p { max-width: 34em; }
+.asks dl { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.asks dl > div { padding: 20px 24px 22px; border-radius: 20px; background: var(--card); box-shadow: var(--shade); }
+.asks dt { font-size: clamp(27px, 3vw, 42px); font-weight: 700; letter-spacing: -0.032em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.asks dd { padding-top: 5px; color: var(--soft); font-size: 16.5px; line-height: 1.35; }
+.asks dl > div:nth-child(-n + 2) { background: var(--mustard); box-shadow: none; }
+.asks dl > div:nth-child(-n + 2) dd { color: var(--ink); }
+
 /* Comparison */
 .compare { padding-block: clamp(56px, 7vw, 104px); }
 .compare h2 { padding-bottom: 28px; }
@@ -136,7 +155,10 @@
   .door > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
-  .opening > .wrap:first-child, .rule, .table-call > .wrap { grid-template-columns: minmax(0, 1fr); }
+  .opening > .wrap:first-child, .rule, .table-call > .wrap, .belt-call > .wrap, .asks { grid-template-columns: minmax(0, 1fr); }
+  .belt-call .text { padding-bottom: 0; }
+  .belt-call img { width: calc(100% + 60px); margin: -10px -30px 0; }
+  .asks dl { gap: 10px; } .asks dl > div { padding: 15px 17px 17px; } .asks dd { font-size: 15.5px; }
   .opening .text { gap: 18px; }
   .opening .lead { font-size: 18px; }
   .crime { margin: 6px -26px 0; }

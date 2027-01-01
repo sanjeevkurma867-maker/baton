@@ -74,6 +74,7 @@ const types = {
     { name: "responsible", type: "address" },
   ],
   Device: [{ name: "operator", type: "address" }, { name: "device", type: "address" }],
+  Revoke: [{ name: "device", type: "address" }],
   Withdraw: [{ name: "party", type: "address" }, { name: "amount", type: "uint256" }, { name: "nonce", type: "uint256" }],
 } as const;
 
@@ -160,6 +161,14 @@ export const signWithdraw = (net: Net, who: LocalAccount, amount: bigint, used: 
     domain: domain(net), types, primaryType: "Withdraw", message: { party: who.address, amount, nonce: used },
   });
 
+/** Lets a scanner sign for a company. Both of them sign this, so nobody can claim a scanner that is not theirs. */
+export const signDevice = (net: Net, who: LocalAccount, operator: Address, device: Address) =>
+  who.signTypedData({ domain: domain(net), types, primaryType: "Device", message: { operator, device } });
+
+/** Stops a scanner that is lost. What it signed before still counts, so a company cannot get out of anything this way. */
+export const signRevoke = (net: Net, operator: LocalAccount, device: Address) =>
+  operator.signTypedData({ domain: domain(net), types, primaryType: "Revoke", message: { device } });
+
 export const signVote = (
   net: Net, who: LocalAccount, vote: { order: Hex; accused: Address; closesAt: number; responsible: Address },
 ) => who.signTypedData({ domain: domain(net), types, primaryType: "Vote", message: vote });
@@ -226,6 +235,9 @@ export const calls = {
     baton(net, "vote", [t, BigInt(seat), responsible, sig]),
   expire: (net: Net, t: Terms) => baton(net, "expire", [t]),
   withdrawBond: (net: Net, owner: Address, amount: bigint, sig: Hex) => baton(net, "withdrawBond", [owner, amount, sig]),
+  addDevice: (net: Net, operator: Address, device: Address, operatorSig: Hex, deviceSig: Hex) =>
+    baton(net, "addDevice", [operator, device, operatorSig, deviceSig]),
+  revokeDevice: (net: Net, device: Address, sig: Hex) => baton(net, "revokeDevice", [device, sig]),
   /** The wallet for a fingerprint. Making it twice does nothing. */
   createWallet: (net: Net, { x, y }: Point): Call => ({
     to: net.passkeys, data: encodeFunctionData({ abi: passkeysAbi, functionName: "create", args: [x, y] }),

@@ -105,7 +105,7 @@ const SLOW = `{
 
 test("nothing reaches over the side of a small phone, in any language", { skip, timeout: 60_000 }, async () => {
   const [nobody, spoken] = [`0x${"0".repeat(36)}dEaD`, ["carriers", "carriers/new", "case/12", "back/none", "p/none"]];
-  const pages = { en: ["", "how", "phones", "seal", "label", "play/honest"], te: [...spoken, `carriers/${nobody}`], hi: [...spoken, `carriers/${nobody}`] };
+  const pages = { en: ["", "how", "phones", "seal", "label", "warehouse", "play/honest"], te: [...spoken, `carriers/${nobody}`], hi: [...spoken, `carriers/${nobody}`] };
   await Promise.all(Object.entries(pages).map(async ([lang, paths]) => {
     const page = await visit(`/#/${paths[0]}`, `localStorage.setItem("baton:lang", '"${lang}"'); ${SLOW}`);
     for (const path of paths) {

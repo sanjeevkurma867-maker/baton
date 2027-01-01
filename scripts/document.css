@@ -80,3 +80,19 @@ figcaption { margin-top: 2mm; font-size: 8.9pt; line-height: 1.36; color: var(--
 .flow li::marker { color: var(--leaf); font-weight: 650; }
 .limits { list-style: none; columns: 2; column-gap: 8mm; font-size: 9.7pt; line-height: 1.38; }
 .limits li { break-inside: avoid; padding-bottom: 2.6mm; }
+
+/* The warehouse */
+.band { position: relative; margin: -15mm -17mm 7mm; height: 69mm; padding: 13mm 17mm 0; color: #fff; overflow: hidden; background: radial-gradient(90% 110% at 76% 44%, #1a5a47 0%, var(--field) 52%, var(--deep) 100%); }
+.band > div { width: 74mm; }
+.band h2 { color: #fff; }
+.band p { font-size: 10.6pt; line-height: 1.42; color: #dcebe4; }
+.band + .beside { align-items: center; }
+.band + .beside img { aspect-ratio: 1.42; object-fit: cover; object-position: top; }
+.band img { position: absolute; right: -6mm; bottom: -7mm; width: 105mm; mask: linear-gradient(90deg, #0000, #000 14%); }
+.facts.asked { grid-template-columns: repeat(4, auto); justify-content: space-between; margin: 3.4mm 0 4mm; }
+.wide.one { max-width: none; font-size: 10.1pt; }
+.sum td:last-child { text-align: right; white-space: nowrap; }
+.beside.pays { grid-template-columns: 1fr 1fr; margin-top: 4.6mm; }
+.pays table { margin-top: 2mm; }
+.pays .note { margin-top: 3mm; padding: 2.4mm 3.4mm; font-size: 9.6pt; }
+ul.flow { padding-left: 4mm; margin-bottom: 0; }
