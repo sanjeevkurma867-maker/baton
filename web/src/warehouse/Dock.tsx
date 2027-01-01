@@ -76,7 +76,6 @@ export function Dock({ chain, again }: { chain: Chain | null; again: () => void 
     r.start(OPENED);
     await s.begin(r.seals.map((seal) => seal!.packed.sealed.key));
     setStep("belt");
-    requestAnimationFrame(toBelt);
     let refused: number | null = null, box = -1, before: Look | null = null, doubt: Look | null = null, [sum, count] = [0, 0];
     const said = GOODS.map((): Mark => "waiting");
     const say = (n: number, mark: Mark) => {
@@ -117,12 +116,15 @@ export function Dock({ chain, again }: { chain: Chain | null; again: () => void 
     setStep("left");
   }, [chain, place]);
 
-  /** On a small phone the belt is below the edge of the screen. The page moves up, but the title stays in sight. */
-  function toBelt() {
-    const [words, boxes] = [title.current!.getBoundingClientRect(), belt.current!.getBoundingClientRect()];
+  /** Every step has a new title, and whoever cannot see the page hears it. On a small phone the belt is below the edge of
+   *  the screen, so the page moves up when it starts, but the title stays in sight. */
+  useLayoutEffect(() => {
+    if (step !== "packing") title.current?.focus({ preventScroll: true });
+    if (step !== "belt" || !title.current || !belt.current) return;
+    const [words, boxes] = [title.current.getBoundingClientRect(), belt.current.getBoundingClientRect()];
     const more = Math.min(boxes.bottom - innerHeight, words.top - document.querySelector(".top")!.clientHeight - 10);
     if (more > 0) window.scrollBy({ top: more });
-  }
+  }, [step]);
 
   const next = useCallback(async () => {
     setBusy(true);
@@ -151,7 +153,6 @@ export function Dock({ chain, again }: { chain: Chain | null; again: () => void 
         setMoney(await s!.money());
         setStep("over");
       }
-      requestAnimationFrame(() => title.current?.focus({ preventScroll: true }));
     } catch (e) {
       setFailed(explain(e));
     } finally {

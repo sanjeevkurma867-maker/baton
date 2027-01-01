@@ -37,6 +37,26 @@ test("six boxes pass the camera, and each loss is paid by whoever signed last", 
   assert.deepEqual(page.errors, []);
 });
 
+test("on a small and slow phone the page moves up to the belt when it starts", { skip, timeout: 90_000 }, async () => {
+  const page = await visit("/#/warehouse");
+  await page.ask("Emulation.setDeviceMetricsOverride", { width: 360, height: 640, deviceScaleFactor: 1, mobile: true });
+  await page.see("Start the belt", 40);
+  await page.ask("Emulation.setCPUThrottlingRate", { rate: 8 }); // Safari's engine has no such switch, and stays quick
+  await page.press("Start the belt");
+  await page.see("Every box signs for itself", 40);
+  const [moved, below, read] = await page.run<[number, number, string]>(`(async () => {
+    for (let k = 0, at = -1; k < 60 && (!scrollY || scrollY !== at); k++) { // it glides there
+      at = scrollY;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    const title = document.querySelector(".dock h2");
+    return [scrollY, title.getBoundingClientRect().top - document.querySelector(".top").clientHeight, document.activeElement.innerText];
+  })()`);
+  assert.ok(moved > 0 && below >= 0, `the page moved up by ${moved}, and the title is ${below} below the menu`);
+  assert.equal(read, "Every box signs for itself");
+  assert.deepEqual(page.errors, []);
+});
+
 /** Nobody answers until `away` is false. */
 const AWAY = `{
   const real = window.fetch;
