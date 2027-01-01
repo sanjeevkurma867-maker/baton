@@ -105,6 +105,8 @@ test("the README and the site send people to the same video and the same code", 
   assert.equal(/^\*\*Video:\*\* (https:\/\/\S+)/m.exec(readme)?.[1], VIDEO);
   for (const [, to] of readme.matchAll(/https:\/\/youtu\.be\/([\w-]+)/g)) assert.ok(VIDEO.endsWith(to), `an old video: ${to}`);
   assert.ok(readme.includes(`(${CODE}/actions/`), "the sign for the tests belongs to this repository");
+  const { net } = JSON.parse(readFileSync("deployments/base-sepolia.json", "utf8")) as { net: Net };
+  assert.equal(/^\*\*Contract:\*\* \[(0x\w{40})\]/m.exec(readme)?.[1], net.baton, "the contract at the top is the one that is online");
 });
 
 test("the cases that the site shows were decided by the contract that is online, one for every story", () => {

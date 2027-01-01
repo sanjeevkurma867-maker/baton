@@ -4,6 +4,8 @@
 
 **Video:** https://youtu.be/xSEj6VYRDWI (4 min 42 s). Jump to [the seal](https://youtu.be/xSEj6VYRDWI?t=25), [the thief](https://youtu.be/xSEj6VYRDWI?t=102), [the architecture](https://youtu.be/xSEj6VYRDWI?t=186) or [what Baton cannot do](https://youtu.be/xSEj6VYRDWI?t=265).
 
+**Contract:** [0x175913daa86826e394a2a4973ca266ed49f439a2](https://base-sepolia.blockscout.com/address/0x175913daa86826e394a2a4973ca266ed49f439a2?tab=contract) on Base Sepolia, a public test network. Its source code is there too. [All five contracts](#the-contracts)
+
 **Run it yourself:** `npm install`, then `npm run demo`. It needs Node 24 and no settings. [All the steps](#run-it-yourself)
 
 ![Baton's front page asks: Who swapped the phone? Next to it is an open parcel with a brick in it, and a torn seal.](docs/images/home.jpg)
@@ -44,6 +46,8 @@ You need no wallet, no account and no test money.
 | The seal is checked, in Telugu | No internet: phones read each other's codes | Anyone can look up a courier |
 |:---:|:---:|:---:|
 | <img src="docs/images/seal.jpg" width="230" alt="A phone in Telugu. The camera sees the seal, and every seed has a yellow mark because it is where it should be."> | <img src="docs/images/codes.jpg" width="230" alt="A phone in Telugu with no internet. It shows its signature as a moving code for the other phone to read."> | <img src="docs/images/carrier.jpg" width="400" alt="A courier's public record: 22,500 rupees behind them, 2,500 of it their own, one parcel delivered, never found responsible."> |
+
+### The contracts
 
 <!-- contracts:start -->
 The contracts are live on **Base Sepolia** (chain 84532).
