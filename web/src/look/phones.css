@@ -52,6 +52,8 @@ details.seen > :not(summary) { margin-top: 12px; }
 .handset .notice { width: 100%; margin: 6px 0 0; padding: 26px 22px 24px; }
 .handset .notice h1 { font-size: 29px; }
 .handset h1 { font-size: clamp(29px, 8.2vw, 36px); line-height: 1.06; }
+/* Telugu and Hindi have long words, and letters that are tall already. */
+.handset:is(:lang(te), :lang(hi)) h1 { font-size: clamp(25px, 7.4vw, 33px); }
 .handset .label { padding: 24px 20px 22px; gap: 15px; border-radius: 22px; box-shadow: var(--shade-up); }
 .handset .go { justify-self: stretch; min-height: 58px; padding-inline: 14px; font-size: clamp(16px, 4.6vw, 18px); border-radius: 15px; }
 
@@ -164,7 +166,7 @@ legend { padding: 0 0 9px; font-weight: 650; line-height: 1.35; }
   .bar .brand { gap: 8px; }
   .bar > div button { padding-inline: 8px; }
 }
-@media (max-width: 350px) {
+@media (max-width: 365px) {
   .handset .bar .brand { font-size: 0; gap: 0; }
   .handset .bar .brand .batonart { width: 42px; }
 }

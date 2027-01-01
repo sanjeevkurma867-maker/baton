@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { skip } from "./browser.ts";
+import { OVER } from "./fits.ts";
 import { choose, stage } from "./stage.ts";
 
 const { visit, on } = stage(8692);
@@ -64,42 +65,17 @@ const SLOW = `{
   };
 }`;
 
-/** Opens the menu and everything that folds out, and returns what reaches over the side of the screen. */
-const OVER = `(async () => {
-  window.looking = true;
-  const nap = (ms) => new Promise((r) => setTimeout(r, ms));
-  // Some pages open before the server has answered, and the light in the menu comes later.
-  while (!document.querySelector("main > *") || document.querySelector(".waiting, .bones, .top:not(:has(.net))")) await nap(50);
-  const wide = document.documentElement.clientWidth, over = new Set();
-  const look = (what) => {
-    for (const e of document.querySelectorAll(what)) {
-      const { left, right, width } = e.getBoundingClientRect();
-      if (width && e.checkVisibility() && (left < -1 || right > wide + 1)) over.add((e.getAttribute("class") || e.nodeName) + " from " + Math.round(left) + " to " + Math.round(right));
-    }
-  };
-  for (const d of document.querySelectorAll("details")) d.open = true;
-  await nap(300);
-  look("details, details > *, .net *");
-  if (document.documentElement.scrollWidth > wide) over.add("the page is " + document.documentElement.scrollWidth + " wide");
-  const menu = document.querySelector(".burger");
-  if (menu) {
-    menu.click();
-    await nap(300);
-    look(".top nav, .top nav *");
-    menu.click();
-  }
-  return [...over];
-})()`;
-
 test("nothing reaches over the side of a small phone, in any language", { skip, timeout: 60_000 }, async () => {
   const [nobody, spoken] = [`0x${"0".repeat(36)}dEaD`, ["carriers", "carriers/new", "case/12", "back/none", "p/none"]];
   const pages = { en: ["", "how", "phones", "seal", "label", "play/honest"], te: [...spoken, `carriers/${nobody}`], hi: [...spoken, `carriers/${nobody}`] };
   await Promise.all(Object.entries(pages).map(async ([lang, paths]) => {
     const page = await visit(`/#/${paths[0]}`, `localStorage.setItem("baton:lang", '"${lang}"'); ${SLOW}`);
-    await page.ask("Emulation.setDeviceMetricsOverride", { width: 320, height: 640, deviceScaleFactor: 1, mobile: true });
     for (const path of paths) {
       await page.run(`(location.hash = "#/${path}", new Promise((r) => setTimeout(r, 300)))`);
-      assert.deepEqual(await page.run(OVER), [], `/${path} in ${lang}`);
+      for (const width of [320, 360]) {
+        await page.ask("Emulation.setDeviceMetricsOverride", { width, height: 640, deviceScaleFactor: 1, mobile: true });
+        assert.deepEqual(await page.run(OVER), [], `/${path} in ${lang} on a screen that is ${width} wide`);
+      }
     }
     assert.deepEqual(page.errors, []);
   }));

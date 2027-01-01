@@ -101,6 +101,7 @@
 .everybody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 34px 64px; padding-top: clamp(56px, 7vw, 100px); align-items: start; }
 .everybody > div { display: grid; gap: 18px; }
 .numbers { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 14px 20px; padding-block: 4px 6px; }
+.numbers > div { min-width: min-content; }
 .numbers dt { font-size: clamp(28px, 3.3vw, 46px); font-weight: 700; letter-spacing: -0.036em; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--leaf); }
 .numbers dd { color: var(--soft); font-size: 16px; }
 .everybody h3 { padding-top: 12px; }
@@ -165,7 +166,7 @@
   .lies .icon { width: 44px; height: 44px; padding: 10px; margin: 0; }
   .lies dd { grid-column: 1 / -1; }
   .map { padding: 14px 14px 16px; border-radius: 20px; }
-  .hand b { font-size: 13.5px; }
+  .hand b { font-size: min(13.5px, 3.7vw); }
   .ways { gap: 8px; }
   .way { font-size: 14px; }
   .way p { padding: 11px 7px 12px; }

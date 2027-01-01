@@ -69,13 +69,15 @@ function Jump() {
     const eye = new IntersectionObserver((seen) => {
       for (const { isIntersecting, target } of seen) if (isIntersecting) setAt(target.id);
     }, { rootMargin: "-30% 0px -68% 0px" });
+    // The top of the page has no name, so there no part is marked.
+    eye.observe(document.querySelector(".how > .banner")!);
     for (const [id] of PAGE) eye.observe(document.getElementById(id)!);
     return () => eye.disconnect();
   }, []);
   useEffect(() => {
     const chip = document.querySelector<HTMLElement>(".jump [aria-current]");
     // It moves sideways on a small screen, and only sideways.
-    if (chip) chip.parentElement!.scrollTo({ left: chip.offsetLeft - 24, behavior: "smooth" });
+    document.querySelector(".jump > .wrap")!.scrollTo({ left: chip ? chip.offsetLeft - 24 : 0, behavior: "smooth" });
   }, [at]);
   return (
     <nav className="jump" aria-label="On this page">

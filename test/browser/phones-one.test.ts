@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { setup } from "../setup.ts";
 import { launch, skip, type Browser } from "./browser.ts";
+import { OVER } from "./fits.ts";
 import { Hand } from "./hands.ts";
 
 let env: Awaited<ReturnType<typeof setup>>;
@@ -47,12 +48,18 @@ test("one computer can play everyone, with a wrong item at the end", { skip, tim
     await me.see("Not here yet");
     await me.press("Add another");
   }
+  // What people type can be one long word, and their phone can be small.
+  await me.page.ask("Emulation.setDeviceMetricsOverride", { width: 320, height: 640, deviceScaleFactor: 1, mobile: true });
+  await me.page.type("What is it?", "Smartphone".repeat(4));
+  await me.page.type("Serial number", "0123456789".repeat(6));
   await me.press("Use the box code");
   await me.press("In cash, at the door");
   await me.press("Offer it for ₹20,000");
   await me.press("Take the job");
   await me.see("The buyer pays you in cash. You keep the notes, and the contract takes the same amount from your bond for the seller.");
   await me.press("Take the job"); // the screen moved on to the courier by itself
+  await me.page.see("Smartphone".repeat(4));
+  assert.deepEqual(await me.page.run(OVER), [], "what the buyer sees");
   await me.press("Order it");
   for (const [holder, to] of [["seller", "warehouse"], ["warehouse", "courier"], ["courier", "buyer"]] as const) {
     await me.see("The {holder} has a box for you", { holder });
@@ -64,6 +71,7 @@ test("one computer can play everyone, with a wrong item at the end", { skip, tim
     else await me.press("Sign: I gave it to the {to}", { to });
   }
   await me.see("The box you closed had the wrong item");
+  assert.deepEqual(await me.page.run(OVER), [], "what the seller sees, with every receipt open");
   await me.press("End the order");
   await desk.see("The seller ended the order");
   await me.press("Courier");

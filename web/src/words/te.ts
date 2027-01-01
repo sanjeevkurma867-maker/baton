@@ -474,6 +474,7 @@ export const te = {
   "Nobody has put up a bond yet.": "ఇంకా ఎవరూ డిపాజిట్ పెట్టలేదు.",
   "The warehouse and the courier of each story appear here.": "ప్రతి కథలోని వేర్‌హౌస్, కొరియర్ ఇక్కడ కనిపిస్తారు.",
   "Carrier or seller": "క్యారియర్ లేదా సెల్లర్",
+  "Show {n} more": "మరో {n} చూపించండి",
   "These are the newest {n} of {all}.": "మొత్తం {all}‌లో కొత్తవి {n}.",
   "Carry parcels without the money for a bond": "డిపాజిట్‌కు డబ్బు లేకపోయినా పార్సెళ్లు తీసుకెళ్లండి",
   "Each parcel needs ₹20,000 behind it. You put in {own}, and people who trust you can add up to ten times as much. You pay them {rent}% a year for it.": "ఒక్కో పార్సెల్‌కు ₹20,000 డిపాజిట్ కావాలి. మీరు {own} పెడితే, మిమ్మల్ని నమ్మేవాళ్లు దానికి పది రెట్ల వరకు కలపొచ్చు. దానికి మీరు వాళ్లకు ఏడాదికి {rent}% ఇస్తారు.",

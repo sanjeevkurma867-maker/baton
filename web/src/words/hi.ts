@@ -475,6 +475,7 @@ export const hi: Record<Sentence, string> = {
   "Nobody has put up a bond yet.": "अभी किसी ने डिपॉज़िट नहीं रखा है।",
   "The warehouse and the courier of each story appear here.": "हर कहानी के वेयरहाउस और कूरियर यहाँ दिखेंगे।",
   "Carrier or seller": "कैरियर या सेलर",
+  "Show {n} more": "{n} और दिखाएँ",
   "These are the newest {n} of {all}.": "कुल {all} में से ये सबसे नए {n} हैं।",
   "Carry parcels without the money for a bond": "डिपॉज़िट के पैसे न हों, तब भी पार्सल पहुँचाएँ",
   "Each parcel needs ₹20,000 behind it. You put in {own}, and people who trust you can add up to ten times as much. You pay them {rent}% a year for it.": "हर पार्सल के पीछे ₹20,000 चाहिए। आप {own} डालें, तो आप पर भरोसा करने वाले उसका दस गुना तक जोड़ सकते हैं। बदले में उन्हें आपसे साल का {rent}% मिलता है।",

@@ -135,7 +135,7 @@ kbd { display: inline-block; min-width: 28px; margin-left: 3px; padding: 2px 7px
   .steps i { width: 10px; }
   .scene { padding-top: 40px; }
   .scene > * { --mark: 22.4cqw; --box: 14.5cqw; --in: 1.3cqw; }
-  .place span { font-size: 14px; }
+  .place span { font-size: min(14px, 4.1cqw); }
   .mover { bottom: 16px; transform: translateX(calc(var(--at) * 25cqw + 11.4cqw)); }
   .mover .boxart figcaption span { font-size: 12.5px; padding: 2px 7px 3px; }
   /* At the last house its labels move in as far as they have to, so that they end where the houses end. They take as long as the box. */

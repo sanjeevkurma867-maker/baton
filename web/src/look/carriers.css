@@ -53,6 +53,7 @@
 /* The places that are still empty. */
 .ghosts { display: flex; gap: 10px; }
 .ghosts .mark { width: min(168px, 38vw); filter: grayscale(1); opacity: 0.38; }
+.record .more { justify-self: center; }
 .after { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 40px; }
 .after p { max-width: 40em; }
 
@@ -104,16 +105,17 @@ i.theirs { background: var(--leaf); }
 
 @media (max-width: 860px) {
   .cards { grid-template-columns: minmax(0, 1fr); }
-  .totals { grid-template-columns: 1fr 1fr; }
+  .totals { grid-template-columns: 1fr 1fr; align-items: end; }
   /* Every row becomes a card of its own. */
-  .record table { display: grid; gap: 12px; background: none; box-shadow: none; border-radius: 0; overflow: visible; }
+  .record table { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 12px; background: none; box-shadow: none; border-radius: 0; overflow: visible; }
   .record thead { display: none; }
   .record tbody { display: contents; }
-  .record tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; padding: 18px 20px; background: var(--card); border-radius: 18px; box-shadow: var(--shade); }
-  .record tbody :is(th, td) { padding: 0; border: 0; }
-  .record tbody th { grid-column: 1 / -1; font-size: 19px; }
-  .record td::before { content: attr(data-name); display: block; font-size: 14.5px; line-height: 1.3; color: var(--soft); }
-  .record td .pill { margin-top: 3px; }
+  .record tbody tr { display: block; padding: 17px 20px 8px; background: var(--card); border-radius: 18px; box-shadow: var(--shade); }
+  .record tbody th { display: block; padding: 0 0 13px; border: 0; font-size: 19px; }
+  .record tbody td { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 14px; min-height: 42px; padding: 7px 0; }
+  .record tbody tr:first-child td { border-top: 1px solid var(--line); }
+  .record td::before { content: attr(data-name); font-size: 15px; line-height: 1.3; color: var(--soft); }
+  .record td .share { grid-column: 1 / -1; width: 100%; margin-block: 7px 3px; }
 }
 @media (max-width: 760px) {
   .carriers .banner .bar { margin-block: -16px 4px; }

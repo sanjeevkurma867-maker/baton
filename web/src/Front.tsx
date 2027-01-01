@@ -148,18 +148,16 @@ export function Front({ net, back = false }: { net: Net | null; back?: boolean }
 
       <section className="wrap compare">
         <h2>The warehouse should not be the judge</h2>
-        <div className="scroll">
-          <table>
-            <thead><tr><td /><th scope="col">On a marketplace today</th><th scope="col">With Baton</th></tr></thead>
-            <tbody>
-              <Versus what="Who holds the money" today="The platform">A contract nobody controls</Versus>
-              <Versus what="Who keeps the records" today="The platform">Everyone who touched the parcel</Versus>
-              <Versus what="Who decides who pays" today="The platform, even when its own warehouse is at fault">The signatures, or a panel both sides chose</Versus>
-              <Versus what="When the seller is paid" today="Days or weeks after delivery">At delivery, if they give 2% to whoever waits instead</Versus>
-              <Versus what="When a return is refunded" today="After someone checks it">At the door, when the courier signs</Versus>
-            </tbody>
-          </table>
-        </div>
+        <table>
+          <thead><tr><td /><th scope="col">On a marketplace today</th><th scope="col">With Baton</th></tr></thead>
+          <tbody>
+            <Versus what="Who holds the money" today="The platform">A contract nobody controls</Versus>
+            <Versus what="Who keeps the records" today="The platform">Everyone who touched the parcel</Versus>
+            <Versus what="Who decides who pays" today="The platform, even when its own warehouse is at fault">The signatures, or a panel both sides chose</Versus>
+            <Versus what="When the seller is paid" today="Days or weeks after delivery">At delivery, if they give 2% to whoever waits instead</Versus>
+            <Versus what="When a return is refunded" today="After someone checks it">At the door, when the courier signs</Versus>
+          </tbody>
+        </table>
       </section>
 
       <section className="field glow table-call">

@@ -72,7 +72,7 @@ export function Task({ me, room, scanned, used, change }: TaskProps) {
     case "pay":
       return (
         <>
-          <h1>{item!.product}</h1>
+          <h1 className="typed">{item!.product}</h1>
           <p>{t(cash ? "₹20,000 in cash at the door, delivered by {time}." : "₹20,000, delivered by {time}.", { time: clock(terms!.deliverBy) })}{" "}
             {t("You can return it for {span} after that.", { span: span(terms!.returnWindow) })}{" "}
             {!cash && t("A contract holds your money, so neither the seller nor the warehouse can touch it.")}</p>

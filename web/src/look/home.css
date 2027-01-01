@@ -85,7 +85,7 @@
 .ledger { width: min(300px, 88%); padding: 6px 18px; background: var(--card); border-radius: 14px; box-shadow: var(--shade); font-size: 15.5px; }
 .ledger > div { display: flex; justify-content: space-between; gap: 12px; padding-block: 11px; border-top: 1px solid var(--line); line-height: 1.25; }
 .ledger > div:first-child { border-top: 0; }
-.ledger dd { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ledger dd { flex: none; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ledger .less dd { color: var(--stop); } .ledger .more dd { color: var(--leaf); }
 .stackart { width: min(300px, 86%); display: grid; gap: 12px; }
 .stackart > div { display: flex; gap: 3px; height: 46px; }
@@ -143,6 +143,7 @@
   .crime .tag { font-size: 14px; padding: 5px 11px 6px; }
   .crime .two { --from: 128px; }
   .figures { grid-template-columns: 1fr 1fr; gap: 18px 22px; }
+  .figures dt { font-size: clamp(17.6px, 5.6vw, 23px); }
   .chooser { grid-template-columns: 1fr 1fr; grid-template-rows: none; gap: 22px 12px; }
   .chooser .cheat { grid-row: auto; grid-template-rows: none; align-content: start; }
   .street { margin-inline: -8px; padding-top: 50px; }
@@ -157,12 +158,21 @@
   .cheat a .icon { right: 11px; top: 15px; width: 17px; }
   .rule .text { padding-bottom: 0; }
   .rule img { width: 100%; max-width: 100%; margin-block: -30px -30px; }
-  .compare { padding-inline: 0; }
-  .compare h2 { padding-inline: 18px; }
   .compare th, .compare td { padding: 13px 13px; font-size: 16px; }
-  .compare tbody th { padding-left: 18px; }
   .compare td span { grid-template-columns: minmax(0, 1fr); } .compare td .icon { display: none; }
-  .compare table { min-width: 560px; }
+}
+@media (max-width: 600px) {
+  /* Today's answer moves under its question, so that ours fits next to it. */
+  .compare :is(table, thead, tbody) { display: block; }
+  .compare tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .compare thead td { display: none; }
+  .compare thead tr > * { padding: 0 14px 12px 0; font-size: 15px; align-self: end; }
+  .compare tbody th { width: auto; padding: 15px 14px 3px 0; line-height: 1.3; }
+  .compare tbody td:nth-child(2) { padding: 0 14px 16px 0; border: 0; font-size: 15.5px; }
+  .compare tr > :nth-child(3) { grid-area: 1 / 2 / 3; display: grid; align-items: center; padding: 14px 15px; }
+  .compare thead tr > :nth-child(3) { padding-block: 13px 11px; font-size: 18px; }
+  .compare td:nth-child(3) span { display: block; text-wrap: wrap; }
+  .compare td:nth-child(3) .icon { display: inline; width: 17px; height: 17px; margin: 0 6px 0 0; vertical-align: -3px; }
 }
 @media (max-width: 560px) {
   .door > ul { grid-template-columns: minmax(0, 1fr); }

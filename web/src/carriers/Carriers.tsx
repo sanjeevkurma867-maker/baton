@@ -65,11 +65,14 @@ type Column = "bond" | "locked" | "carried" | "faults";
 const COLUMNS: [Column, Sentence][] = [
   ["bond", "Money behind them"], ["locked", "Covering parcels right now"], ["carried", "Parcels that arrived"], ["faults", "Times found responsible"],
 ];
+/** So many at first. The list can be long, and people should find what comes after it. */
+const FIRST = 8;
 
 function List({ chain, pick }: Pick & { chain: Chain }) {
   const { t, line, known } = useWords();
   const [found, setFound] = useState<Found | null>(null);
   const [by, setBy] = useState<Column | null>(null);
+  const [all, setAll] = useState(false);
   /** Why it could not be read, and whether that was only the line. */
   const [failed, setFailed] = useState<{ why: string; line: boolean } | null>(null);
   const [tries, setTries] = useState(0);
@@ -90,8 +93,8 @@ function List({ chain, pick }: Pick & { chain: Chain }) {
   const address = typed.trim();
   // The newest come first, until somebody presses the top of a column.
   const list = useMemo(() => {
-    const all = found?.list ?? [];
-    return by ? [...all].sort((a, b) => Number(BigInt(b.account[by]) - BigInt(a.account[by]))) : all;
+    const everybody = found?.list ?? [];
+    return by ? [...everybody].sort((a, b) => Number(BigInt(b.account[by]) - BigInt(a.account[by]))) : everybody;
   }, [found, by]);
   const most = list.reduce((m, { account: { bond } }) => (bond > m ? bond : m), 1n);
   const share = (n: bigint) => `${Number((n * 1_000n) / most) / 10}%`;
@@ -153,7 +156,7 @@ function List({ chain, pick }: Pick & { chain: Chain }) {
                 ))}
               </tr></thead>
               <tbody>
-                {list.map(({ who, account: { bond, locked, carried, faults } }) => (
+                {(all ? list : list.slice(0, FIRST)).map(({ who, account: { bond, locked, carried, faults } }) => (
                   <tr key={who}>
                     <th scope="row"><a href={`#/carriers/${who}`}><Face of={who} />{nameOf(who) ?? short(who)}</a></th>
                     <td data-name={t("Money behind them")}><b>{showRupees(bond)}</b><i className="share" aria-hidden="true"><em style={{ width: share(bond) }}><u style={{ width: bond ? `${Number((locked * 1_000n) / bond) / 10}%` : 0 }} /></em></i></td>
@@ -164,9 +167,10 @@ function List({ chain, pick }: Pick & { chain: Chain }) {
                 ))}
               </tbody>
             </table>
+            {!all && list.length > FIRST && <button className="go quiet more" onClick={() => setAll(true)}>{t("Show {n} more", { n: list.length - FIRST })}</button>}
           </>
         )}
-        {found && found.total > found.list.length && <p className="small">{t("These are the newest {n} of {all}.", { n: found.list.length, all: found.total })}</p>}
+        {found && all && found.total > found.list.length && <p className="small">{t("These are the newest {n} of {all}.", { n: found.list.length, all: found.total })}</p>}
         {found && <div className="after">
           <p className="small">{t("A carrier can send parcels to themselves, or start again with an empty record. The money is harder to fake.")}</p>
           <a className="go" href="#/carriers/new"><Icon of={Truck} />{t("Become a courier")}</a>
