@@ -2,7 +2,7 @@
 # On Render choose New, then Blueprint, and pick this repository. It asks for RELAYER_KEY.
 services:
   - type: web
-    name: baton
+    name: baton-dapp # and so the address: https://baton-dapp.onrender.com
     runtime: node
     plan: free
     region: singapore
