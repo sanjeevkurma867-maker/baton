@@ -1,5 +1,6 @@
 import { ArrowLeft, Printer } from "lucide-react";
 import { LABEL } from "../../../shared/seal/find.ts";
+import { backTo, cameFrom } from "../places.ts";
 import { Icon } from "../ui.tsx";
 
 const [WIDE, HIGH, TOP] = [84, 92, 17];
@@ -31,7 +32,7 @@ export const LabelSheet = () => (
     <div className="banner field glow sheetbar">
       <div className="wrap">
         <div className="text">
-          <a className="back" href="#/seal"><Icon of={ArrowLeft} />Go back</a>
+          <a className="back" href={cameFrom() ?? "#/seal"} onClick={backTo}><Icon of={ArrowLeft} />Go back</a>
           <h1>Labels for the seal</h1>
           <p className="lead">Plain paper and a glue stick are fine. Leave the white edge on when you cut them out.</p>
           <button className="go" onClick={() => print()}><Icon of={Printer} />Print six labels</button>

@@ -57,10 +57,10 @@
 /* Only the first line has to leave room for the arrow. */
 .cheat a span { font-size: 15.5px; line-height: 1.35; color: var(--soft); margin-right: -26px; }
 .cheat a .icon { position: absolute; right: 16px; top: 17px; color: var(--line-strong); transition: color 0.2s, translate 0.2s var(--quick); }
-.cheat a:hover, .cheat a:focus-visible { translate: 0 -3px; box-shadow: var(--shade-up); }
-.cheat a:hover .icon, .cheat a:focus-visible .icon { color: var(--leaf); translate: 4px 0; }
+.cheat a:focus-visible { translate: 0 -3px; box-shadow: var(--shade-up); } @media (hover: hover) { .cheat a:hover { translate: 0 -3px; box-shadow: var(--shade-up); } }
+.cheat a:focus-visible .icon { color: var(--leaf); translate: 4px 0; } @media (hover: hover) { .cheat a:hover .icon { color: var(--leaf); translate: 4px 0; } }
 .cheat.wide a { background: var(--wash); box-shadow: none; }
-.cheat.wide a:hover, .cheat.wide a:focus-visible { background: var(--card); box-shadow: var(--shade-up); }
+.cheat.wide a:focus-visible { background: var(--card); box-shadow: var(--shade-up); } @media (hover: hover) { .cheat.wide a:hover { background: var(--card); box-shadow: var(--shade-up); } }
 .under { padding-top: 18px; }
 
 /* The rule, on the colour of mustard */
@@ -71,7 +71,7 @@
 .rule .lead { max-width: 29em; }
 .rule img { width: min(108%, 620px); max-width: none; margin-block: -14px -16px; justify-self: center; }
 .go.dark { background: var(--field); color: #fff; box-shadow: none; }
-.go.dark:hover { background: var(--field-up); }
+@media (hover: hover) { .go.dark:hover { background: var(--field-up); } }
 
 /* What a real door asks for */
 .door { padding-block: clamp(52px, 7vw, 104px) 0; display: grid; gap: 30px; }
@@ -141,7 +141,8 @@
   .opening .lead { font-size: 18px; }
   .crime { margin: 6px -26px 0; }
   .crime .tag { font-size: 14px; padding: 5px 11px 6px; }
-  .crime .two { --from: 128px; }
+  /* Larger letters make them grow to both sides. */
+  .crime .one { --from: 4em; } .crime .two { --from: 9.2em; }
   .figures { grid-template-columns: 1fr 1fr; gap: 18px 22px; }
   .figures dt { font-size: clamp(17.6px, 5.6vw, 23px); }
   .chooser { grid-template-columns: 1fr 1fr; grid-template-rows: none; gap: 22px 12px; }

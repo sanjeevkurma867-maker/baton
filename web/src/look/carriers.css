@@ -33,11 +33,11 @@
 .record th.covering button, .record td.covering::before { --dot: 50%; padding-left: 17px; background: radial-gradient(circle at 5px var(--dot), var(--mustard) 4.8px, transparent 5.4px) no-repeat; }
 .record td.covering::before { --dot: 9.4px; }
 .record thead .icon { opacity: 0; transition: opacity 0.15s; }
-.record thead button:hover .icon { opacity: 0.5; }
+@media (hover: hover) { .record thead button:hover .icon { opacity: 0.5; } }
 .record thead [aria-sort] button { color: var(--ink); } .record thead [aria-sort] .icon { opacity: 1; }
 .record td, .record tbody th { vertical-align: middle; font-variant-numeric: tabular-nums; font-size: 17px; }
 .record tbody tr { transition: background 0.15s; position: relative; }
-.record tbody tr:hover { background: #f5f9f6; }
+@media (hover: hover) { .record tbody tr:hover { background: #f5f9f6; } }
 .record tbody tr:first-child > * { border-top: 0; }
 .record tbody th a { display: flex; align-items: center; gap: 13px; color: var(--ink); text-decoration: none; }
 .record tbody th a::after { content: ""; position: absolute; inset: 0; }
@@ -86,7 +86,7 @@ i.theirs { background: var(--leaf); }
 .marks .gap { color: var(--stop); font-weight: 650; }
 .caselink { display: flex; align-items: center; gap: 11px; padding: 13px 16px; border-radius: 13px; background: var(--stop-wash); color: #8f211c; font-weight: 600; text-decoration: none; }
 .caselink .icon:last-child { margin-left: auto; transition: translate 0.2s var(--quick); }
-.caselink:hover .icon:last-child { translate: 4px 0; }
+@media (hover: hover) { .caselink:hover .icon:last-child { translate: 4px 0; } }
 .label details { border-top: 1px solid var(--line); padding-top: 6px; }
 .label details > summary { min-height: 48px; }
 .label details[open] > :not(summary) { margin-top: 12px; }
@@ -105,7 +105,7 @@ i.theirs { background: var(--leaf); }
 
 @media (max-width: 860px) {
   .cards { grid-template-columns: minmax(0, 1fr); }
-  .totals { grid-template-columns: 1fr 1fr; align-items: end; }
+  .totals { grid-template-columns: 1fr 1fr; }
   /* Every row becomes a card of its own. */
   .record table { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 12px; background: none; box-shadow: none; border-radius: 0; overflow: visible; }
   .record thead { display: none; }
@@ -116,6 +116,13 @@ i.theirs { background: var(--leaf); }
   .record tbody tr:first-child td { border-top: 1px solid var(--line); }
   .record td::before { content: attr(data-name); font-size: 15px; line-height: 1.3; color: var(--soft); }
   .record td .share { grid-column: 1 / -1; width: 100%; margin-block: 7px 3px; }
+}
+@media (max-width: 560px) {
+  /* The sums grow with every parcel, so each one gets a line of its own. */
+  .totals { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .totals > div { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-block: 7px; }
+  .totals > div + div { border-top: 1px solid var(--line); }
+  .totals dd { flex: none; font-size: 22px; }
 }
 @media (max-width: 760px) {
   .carriers .banner .bar { margin-block: -16px 4px; }

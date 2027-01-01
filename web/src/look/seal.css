@@ -19,7 +19,7 @@
 .tricks b { line-height: 1.3; }
 .tricks span { grid-column: 2; font-size: 15px; color: var(--soft); line-height: 1.35; }
 .tricks em { grid-column: 3; grid-row: 1 / span 2; font-style: normal; animation: appear 0.3s; }
-.tricks button:hover:not(:disabled) { border-color: var(--leaf); background: #f6fbf8; }
+@media (hover: hover) { .tricks button:hover:not(:disabled) { border-color: var(--leaf); background: #f6fbf8; } }
 .tricks button[aria-pressed="true"] { border-color: var(--leaf); box-shadow: inset 0 0 0 1px var(--leaf); background: #eef8f3; }
 .tricks button:disabled { cursor: default; }
 .tricks button:disabled:not([aria-pressed="true"]) { opacity: 0.62; }
@@ -70,7 +70,7 @@
 .bars th, .bars td { padding: 7px 0; border: 0; vertical-align: middle; }
 .bars tbody tr:first-child th { padding-top: 14px; font-size: 15px; color: var(--soft); }
 .bars tr:not(:first-child) th { width: 46%; font-weight: 550; padding-right: 16px; }
-.bars td { display: grid; grid-template-columns: minmax(0, 1fr) 68px; gap: 14px; align-items: center; }
+.bars td { display: grid; grid-template-columns: minmax(0, 1fr) 4.3em; gap: 14px; align-items: center; }
 .bars i { height: 12px; border-radius: 6px; background: var(--wash); overflow: hidden; }
 .bars em { display: block; height: 100%; border-radius: 6px; background: var(--leaf); }
 .bars .wrong em { background: var(--stop); min-width: 12px; }
@@ -109,7 +109,7 @@
   .looks dl > div { grid-template-columns: minmax(0, 1fr); padding: 20px 20px 24px; }
   .looks svg { max-height: 190px; margin-bottom: 8px; }
   .bars th, .bars td { padding-block: 5px; }
-  .bars td { grid-template-columns: minmax(0, 1fr) 62px; gap: 10px; }
+  .bars td { gap: 10px; }
   .cannot li { grid-template-columns: 44px minmax(0, 1fr); gap: 14px; padding: 18px; }
   .cannot .icon { width: 44px; height: 44px; padding: 10px; }
 }

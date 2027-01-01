@@ -48,12 +48,16 @@ b { font-weight: 650; }
 img { display: block; max-width: 100%; height: auto; }
 img[data-picture="gone"] { visibility: hidden; }
 button, a, input, select { font: inherit; color: inherit; }
+/* Two quick taps press twice, and do not zoom. What a finger touches lights up for a moment. */
+button, a, label, summary, input, select { touch-action: manipulation; }
+html { -webkit-tap-highlight-color: rgb(13 122 85 / 0.16); }
+.field, .top, .foot { -webkit-tap-highlight-color: rgb(255 255 255 / 0.18); }
 /* A language that is only a name on a button uses the letters of the phone. Loading ours for that takes seconds on a weak signal. */
 :root:not(:lang(te)) button:lang(te), :root:not(:lang(hi)) button:lang(hi) { font-family: "Noto Sans Telugu", "Noto Sans Devanagari", "Kohinoor Telugu", "Kohinoor Devanagari", "Nirmala UI", system-ui, sans-serif; }
 button { cursor: pointer; }
 a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a:not([class]) { color: var(--leaf); font-weight: 550; }
-a:not([class]):hover { text-decoration-thickness: 2px; }
+@media (hover: hover) { a:not([class]):hover { text-decoration-thickness: 2px; } }
 :focus-visible { outline: 3px solid var(--leaf); outline-offset: 3px; border-radius: 6px; }
 h1:focus, h2:focus { outline: none; }
 code { font: 500 14px/1.4 ui-monospace, "SF Mono", Menlo, monospace; overflow-wrap: anywhere; letter-spacing: -0.02em; }
@@ -77,28 +81,28 @@ code { font: 500 14px/1.4 ui-monospace, "SF Mono", Menlo, monospace; overflow-wr
   font-size: 17.5px; font-weight: 650; line-height: 1.2; text-align: center; text-wrap: pretty; text-decoration: none; font-variant-numeric: tabular-nums;
   transition: background 0.15s, transform 0.15s var(--quick), box-shadow 0.15s;
 }
-.go:hover:not(:disabled) { background: var(--mustard-up); }
+@media (hover: hover) { .go:hover:not(:disabled) { background: var(--mustard-up); } }
 .go:active:not(:disabled) { transform: scale(0.98); }
 .go:disabled { background: #e3eae5; color: var(--soft); box-shadow: none; cursor: default; }
 .go.quiet { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
-.go.quiet:hover:not(:disabled) { background: var(--wash); box-shadow: inset 0 0 0 1.5px #93a69c; }
+@media (hover: hover) { .go.quiet:hover:not(:disabled) { background: var(--wash); box-shadow: inset 0 0 0 1.5px #93a69c; } }
 .go.quiet:disabled { background: transparent; color: var(--soft); }
 .go .icon { width: 20px; height: 20px; }
 /* When the words need two lines, they start next to the icon. Centred, they would leave it alone at the edge. */
 .go:has(> .icon:first-child) { text-align: start; }
 .field .go:disabled { background: var(--field-up); }
 .field > * .go.quiet, .field .go.quiet { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.38); }
-.field .go.quiet:hover:not(:disabled) { background: rgb(255 255 255 / 0.09); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.7); }
+@media (hover: hover) { .field .go.quiet:hover:not(:disabled) { background: rgb(255 255 255 / 0.09); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.7); } }
 [aria-busy="true"].go::before {
   content: ""; width: 18px; height: 18px; border: 2.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite;
 }
 @keyframes spin { to { rotate: 1turn; } }
 .linkish { background: none; border: 0; padding: 4px 0; min-height: 32px; color: var(--leaf); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.linkish:hover { text-decoration-thickness: 2px; }
+@media (hover: hover) { .linkish:hover { text-decoration-thickness: 2px; } }
 .linkish:disabled { color: var(--soft); text-decoration: none; cursor: default; }
 .field .linkish { color: var(--mustard); }
 .back { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 6px 2px; background: none; border: 0; font-weight: 600; font-size: 16px; text-decoration: none; }
-.back:hover { text-decoration: underline; }
+@media (hover: hover) { .back:hover { text-decoration: underline; } }
 .row { display: flex; flex-wrap: wrap; gap: 12px; }
 
 /* Cards */
@@ -142,7 +146,7 @@ tbody th { font-weight: 600; }
 .address { display: inline-flex; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; }
 .address code { color: inherit; }
 .address button, .address a { display: grid; place-items: center; width: 36px; height: 36px; background: none; border: 0; border-radius: 9px; color: var(--soft); }
-.address button:hover, .address a:hover { background: rgb(120 150 135 / 0.18); color: inherit; }
+@media (hover: hover) { .address button:hover, .address a:hover { background: rgb(120 150 135 / 0.18); color: inherit; } }
 .address .icon { width: 17px; height: 17px; }
 
 /* Something is still on its way */
@@ -160,7 +164,7 @@ tbody th { font-weight: 600; }
 
 @media (max-width: 760px) {
   :root { --round: 16px; --top: 60px; }
-  .wrap { padding-inline: 18px; }
+  .wrap { padding-inline: max(18px, env(safe-area-inset-left)); }
   .label { padding: 22px 20px 24px; }
   th, td { padding: 12px 12px; }
 }

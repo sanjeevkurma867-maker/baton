@@ -19,7 +19,7 @@
 .jump > div { position: relative; display: flex; gap: 4px; padding-block: 7px; overflow-x: auto; scrollbar-width: none; }
 .jump button { flex: none; min-height: 42px; padding: 6px 15px; border: 0; border-radius: 11px; background: none; font-size: 16px; font-weight: 550; color: var(--soft); transition: background 0.15s, color 0.15s; }
 .jump button:first-child { margin-left: -15px; }
-.jump button:hover { background: var(--wash); color: var(--ink); }
+@media (hover: hover) { .jump button:hover { background: var(--wash); color: var(--ink); } }
 .jump [aria-current] { background: var(--leaf-wash); color: #0a5f42; }
 
 #lies, #pays { padding-top: clamp(48px, 6vw, 84px); display: grid; gap: 28px; }

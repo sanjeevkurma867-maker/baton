@@ -31,6 +31,21 @@ test("a visitor who presses twice while the server wakes up still gets the whole
   assert.deepEqual(page.errors, []);
 });
 
+/** Somebody presses a story in the instant it appears. */
+const QUICK = `new MutationObserver((_, all) => {
+  const story = document.querySelector('a[href="#/play/courier-cash"]');
+  if (!story) return;
+  all.disconnect();
+  story.click();
+}).observe(document, { childList: true, subtree: true });`;
+
+test("a story opens, however quickly somebody presses it", { skip, timeout: 60_000 }, async () => {
+  const page = await visit("", QUICK);
+  await page.see("Choose another");
+  assert.equal(await page.run("location.hash"), "#/play/courier-cash");
+  assert.deepEqual(page.errors, []);
+});
+
 /** Nobody answers until `away` is false. */
 const AWAY = `{
   const real = window.fetch;
@@ -79,6 +94,43 @@ test("nothing reaches over the side of a small phone, in any language", { skip, 
     }
     assert.deepEqual(page.errors, []);
   }));
+});
+
+test("going back leads to the place where somebody was reading", { skip, timeout: 60_000 }, async () => {
+  const page = await visit("/#/how");
+  await page.ask("Emulation.setDeviceMetricsOverride", { width: 390, height: 740, deviceScaleFactor: 1, mobile: true });
+  const at = () => page.run<number>("Math.round(scrollY)");
+  const comes = async (to: number) => {
+    const end = Date.now() + 8_000;
+    while (Math.abs(await at() - to) > 2 && Date.now() < end) await new Promise((r) => setTimeout(r, 50));
+    assert.ok(Math.abs(await at() - to) <= 2, `it is at ${await at()}, and somebody was reading at ${to}`);
+  };
+  const show = (words: string) => page.run(`[...document.querySelectorAll("main a")].find((a) => a.innerText.trim() === "${words}").scrollIntoView({ block: "center", behavior: "instant" })`);
+  await page.see("See it happen");
+  await show("See it happen");
+  const reading = await at();
+  assert.ok(reading > 2_000, "far down on a long page");
+  await page.press("See it happen");
+  await page.see("The courier and the buyer lie together");
+  assert.equal(await at(), 0, "another page begins at its top");
+  await page.run("history.back()");
+  await page.see("One honest person against everybody else");
+  await comes(reading);
+  await page.run("setTimeout(() => location.reload())");
+  await new Promise((r) => setTimeout(r, 500));
+  await page.see("One honest person against everybody else");
+  await comes(reading);
+
+  await page.run(`location.hash = "#/"`);
+  await page.see("Hand over a real box");
+  await show("Print the label");
+  const choosing = await at();
+  await page.press("Print the label");
+  await page.see("Labels for the seal");
+  await page.press("Go back"); // it leads to the page they came from, and not always to the same one
+  await page.see("Hand over a real box");
+  await comes(choosing);
+  assert.deepEqual(page.errors, []);
 });
 
 test("the parcel on the home page stays on the screen, even when somebody turns the phone", { skip, timeout: 60_000 }, async () => {

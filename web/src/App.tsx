@@ -1,5 +1,5 @@
 import { CloudOff } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Chain } from "../../shared/chain.ts";
 import type { Net } from "../../shared/protocol.ts";
 import { getNet } from "./api.ts";
@@ -7,6 +7,7 @@ import { Foot, LostLine, TopBar } from "./Frame.tsx";
 import { Front } from "./Front.tsx";
 import { LiveChain } from "./live.tsx";
 import { BatonArt } from "./marks.tsx";
+import { arrive, settle } from "./places.ts";
 import { Play } from "./Play.tsx";
 import { Notice, Safety } from "./ui.tsx";
 import { Language, loadLang, saveLang, usePageLang, useWords } from "./useWords.tsx";
@@ -43,18 +44,22 @@ export function App() {
   };
   usePageLang(lang);
 
-  useEffect(() => {
+  // It listens as soon as the links are there. Otherwise a quick press would change the address and nothing else.
+  useLayoutEffect(() => {
     let last = readRoute()[0];
     const on = () => {
       const next = readRoute();
-      setBack(last === "play" && !next[0]);
+      const returned = arrive();
+      setBack(last === "play" && !next[0] && !returned);
       last = next[0];
       setRoute(next);
-      window.scrollTo({ top: 0, behavior: "instant" });
+      // Whoever uses the keyboard, or listens, goes on at the new page and not in the menu.
+      document.querySelector("main")!.focus({ preventScroll: true });
     };
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);
+  useLayoutEffect(settle, [route]);
   useEffect(() => { document.title = TITLES[page] ? `${tell(lang, TITLES[page])} · Baton` : "Baton: who swapped the phone?"; }, [page, lang]);
 
   useEffect(() => {

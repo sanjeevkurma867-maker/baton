@@ -117,7 +117,7 @@ kbd { display: inline-block; min-width: 28px; margin-left: 3px; padding: 2px 7px
 .escapes ul { display: flex; flex-wrap: wrap; gap: 8px; }
 .escapes li:has(p) { flex-basis: 100%; }
 .escapes button { padding: 8px 15px 9px; min-height: 44px; border: 1.5px solid #d9bd6a; border-radius: 11px; background: #fff; font-size: 16px; font-weight: 600; text-align: left; line-height: 1.25; transition: border-color 0.15s, background 0.15s; }
-.escapes button:hover:not(:disabled) { border-color: var(--ink); }
+@media (hover: hover) { .escapes button:hover:not(:disabled) { border-color: var(--ink); } }
 .escapes button:disabled { cursor: default; background: transparent; color: #6d6343; }
 .escapes li p { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 9px 0 4px; font-size: 16px; line-height: 1.4; animation: rise 0.3s var(--quick); }
 

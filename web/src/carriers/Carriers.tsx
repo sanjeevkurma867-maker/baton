@@ -1,6 +1,7 @@
 // Everyone who puts money behind their word, straight from the contract.
 import { ArrowDown, ArrowLeft, CloudOff, Search, ShieldCheck, TriangleAlert, Truck } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { isAddress, type Address } from "viem";
 import { explain, lineOf, type Chain } from "../../../shared/chain.ts";
 import { poolOf } from "../../../shared/passkey.ts";
@@ -10,6 +11,7 @@ import { Mark } from "../marks.tsx";
 import { keepKey, loadName, nameOf, ownFor, saveName } from "../phones/device.ts";
 import { Act } from "../phones/parts.tsx";
 import { Bar } from "../phones/Phone.tsx";
+import { backTo } from "../places.ts";
 import { newOwn, selfOf, useWays, Ways } from "../phones/ways.tsx";
 import { Bones, Icon, Notice } from "../ui.tsx";
 import { Tongues, useWords } from "../useWords.tsx";
@@ -36,7 +38,7 @@ function Top({ pick, back = false, art = true, children }: Pick & { back?: boole
   return (
     <div className="banner field glow">
       <div className="wrap">
-        <div className="bar">{back && <a className="back" href="#/carriers"><Icon of={ArrowLeft} />{t("All carriers")}</a>}<Tongues pick={pick} /></div>
+        <div className="bar">{back && <a className="back" href="#/carriers" onClick={backTo}><Icon of={ArrowLeft} />{t("All carriers")}</a>}<Tongues pick={pick} /></div>
         <div className="text">{children}</div>
         {art && <div className="art"><Mark place="courier" sizes="430px" /></div>}
       </div>
@@ -67,12 +69,20 @@ const COLUMNS: [Column, Sentence][] = [
 ];
 /** So many at first. The list can be long, and people should find what comes after it. */
 const FIRST = 8;
+/** Somebody asked for everyone. It stays so when they come back from one of them. */
+let asked = false;
 
 function List({ chain, pick }: Pick & { chain: Chain }) {
   const { t, line, known } = useWords();
   const [found, setFound] = useState<Found | null>(null);
   const [by, setBy] = useState<Column | null>(null);
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useState(asked);
+  const showAll = () => {
+    asked = true;
+    flushSync(() => setAll(true));
+    // The button is gone now, so the keyboard goes on at the first new one.
+    document.querySelectorAll<HTMLElement>(".record tbody a")[FIRST].focus({ preventScroll: true });
+  };
   /** Why it could not be read, and whether that was only the line. */
   const [failed, setFailed] = useState<{ why: string; line: boolean } | null>(null);
   const [tries, setTries] = useState(0);
@@ -113,7 +123,7 @@ function List({ chain, pick }: Pick & { chain: Chain }) {
           <label>
             <span className="unseen">{t("Look up an address")}</span><Icon of={Search} />
             <input
-              value={typed} spellCheck={false} autoComplete="off" placeholder={`${t("Look up an address")}: 0x…`} aria-invalid={wrong || undefined}
+              value={typed} spellCheck={false} autoComplete="off" autoCorrect="off" autoCapitalize="none" enterKeyHint="search" placeholder={`${t("Look up an address")}: 0x…`} aria-invalid={wrong || undefined}
               onChange={(e) => { setTyped(e.target.value); setWrong(false); }}
             />
           </label>
@@ -167,7 +177,7 @@ function List({ chain, pick }: Pick & { chain: Chain }) {
                 ))}
               </tbody>
             </table>
-            {!all && list.length > FIRST && <button className="go quiet more" onClick={() => setAll(true)}>{t("Show {n} more", { n: list.length - FIRST })}</button>}
+            {!all && list.length > FIRST && <button className="go quiet more" onClick={showAll}>{t("Show {n} more", { n: list.length - FIRST })}</button>}
           </>
         )}
         {found && all && found.total > found.list.length && <p className="small">{t("These are the newest {n} of {all}.", { n: found.list.length, all: found.total })}</p>}
