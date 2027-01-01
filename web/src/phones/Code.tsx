@@ -52,6 +52,8 @@ export function Scanner({ hint, read, cancel }: { hint: Sentence; read: (text: s
   const { t, known } = useWords();
   const video = useRef<HTMLVideoElement>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [dark, setDark] = useState(false);
+  const [round, setRound] = useState(0);
   const reader = useRef(read);
   reader.current = read;
 
@@ -85,19 +87,27 @@ export function Scanner({ hint, read, cancel }: { hint: Sentence; read: (text: s
       });
       if (gone) camera.stop();
     })().catch(() => {
-      if (!gone) setNote("The camera is not available. Allow it in your browser, or use your phone's camera app." satisfies Sentence);
+      if (gone) return;
+      setNote("The camera is not available. Allow it in your browser, or use your phone's camera app." satisfies Sentence);
+      setDark(true);
     });
     return () => {
       gone = true;
       camera?.stop();
     };
-  }, []);
+  }, [round]);
+  const again = () => {
+    setNote(null);
+    setDark(false);
+    setRound(round + 1);
+  };
 
   return (
     <div className="scanner">
-      <div className="finder"><video ref={video} playsInline muted /><span className="aim" /></div>
+      <div className="finder" hidden={dark}><video ref={video} playsInline muted /><span className="aim" /></div>
       <p aria-live="polite" className={note ? "oops" : undefined}>{note ? known(note) : t(hint)}</p>
-      <button className="go quiet" onClick={cancel}>{t("Stop scanning")}</button>
+      {dark && <button className="go" onClick={again}>{t("Try again")}</button>}
+      <button className="go quiet" onClick={cancel}>{t(dark ? "Go back" : "Stop scanning")}</button>
     </div>
   );
 }

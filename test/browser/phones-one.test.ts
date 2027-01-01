@@ -20,10 +20,17 @@ test("one computer can play everyone, with a wrong item at the end", { skip, tim
   await desk.press("Start");
   await desk.see("Scan this with each phone");
   const link = await desk.run<string>(`document.querySelector(".joincode .code").dataset.text`);
+  const cut = await chrome.device(link.slice(0, link.lastIndexOf(".")));
+  await cut.see("This link is not complete");
+  const first = await chrome.tab(link, desk.device);
+  await first.see("Who are you?");
   const me = new Hand(await chrome.tab(link, desk.device), "en");
+  await first.see("This table is open in another tab"); // two tabs with the same keys would get in each other's way
   for (const role of ["Seller", "Warehouse", "Courier", "Buyer"] as const) {
     await me.press(role);
-    if (role !== "Buyer") await me.press("Add another");
+    if (role === "Buyer") break;
+    await me.see("Not here yet");
+    await me.press("Add another");
   }
   await me.press("Use the box code");
   await me.press("In cash, at the door");
@@ -47,5 +54,5 @@ test("one computer can play everyone, with a wrong item at the end", { skip, tim
   await me.press("Courier");
   await me.press("See your record");
   await me.see("All the money behind this carrier is their own.");
-  assert.deepEqual([...me.page.errors, ...desk.errors], []);
+  assert.deepEqual([...me.page.errors, ...desk.errors, ...cut.errors, ...first.errors], []);
 });

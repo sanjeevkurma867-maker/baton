@@ -64,7 +64,24 @@ export const Art = ({ of, alt = "", className, half = true, eager = false, sizes
     />
   );
 };
-const SIZES = { opened: [1840, 1510], sealed: [1700, 1700], close: [1700, 1200], kit: [1600, 1200] } as const;
+const SIZES = { opened: [1840, 1510], sealed: [1700, 1700], close: [1700, 1200], kit: [1600, 1200], aim: [720, 720] } as const;
+
+/** What stands where a page cannot be shown: what happened, what is being done about it, and a way on. */
+export const Notice = ({ of = CircleAlert, title, calm = false, sub = false, away = false, alert = false, children }: {
+  of?: LucideIcon; title: string;
+  /** Nothing went wrong, it is only over. */
+  calm?: boolean;
+  /** There is a title above it already. */
+  sub?: boolean;
+  /** It says that Baton cannot be reached, so nothing else on the page has to. */
+  away?: boolean; alert?: boolean; children?: ReactNode;
+}) => (
+  <section className={away ? "notice away" : "notice"} role={alert ? "alert" : undefined}>
+    <span className={calm ? "sad calm" : "sad"}><Icon of={of} size={28} /></span>
+    {sub ? <h2>{title}</h2> : <h1>{title}</h1>}
+    {children}
+  </section>
+);
 
 /** If a page breaks, people see a way on and not a white screen. */
 export class Safety extends Component<{ children: ReactNode; page: string }, { broke: Error | null }> {
@@ -80,16 +97,14 @@ export class Safety extends Component<{ children: ReactNode; page: string }, { b
     if (!broke) return this.props.children;
     const t = (s: Sentence) => tell(this.context, s);
     return (
-      <section className="notice" role="alert">
-        <span className="sad"><Icon of={CircleAlert} size={28} /></span>
-        <h1>{t("Something on this page broke")}</h1>
+      <Notice alert title={t("Something on this page broke")}>
         <p>{t("Your parcel and your money are fine. The blockchain keeps the record, and not this page.")}</p>
         <p className="small">{broke.message}</p>
         <div className="row">
           <button className="go" onClick={() => location.reload()}>{t("Load the page again")}</button>
           <a className="go quiet" href="#/">{t("Go to the start")}</a>
         </div>
-      </section>
+      </Notice>
     );
   }
 }

@@ -3,8 +3,8 @@
 .theatre::before { background: radial-gradient(60% 90% at 50% 62%, #1a6650 0, #0a3a2d00 74%); }
 .crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 26px; padding-top: 12px; min-height: 56px; }
 .crumb .back { color: #d5e5dd; }
-.crumb > p:not(.steps) { font-size: 18px; color: #d5e5dd; }
-.crumb > p b { color: #fff; }
+.crumb h1 { max-width: none; font-size: 18px; font-weight: 400; line-height: inherit; letter-spacing: normal; color: #d5e5dd; }
+.crumb h1 b { color: #fff; }
 .steps { display: flex; align-items: center; gap: 5px; margin-left: auto; font-size: 15.5px; font-weight: 550; font-variant-numeric: tabular-nums; color: #d5e5dd; }
 .steps span { padding-right: 9px; }
 .steps i { width: 26px; height: 6px; border-radius: 3px; background: rgb(255 255 255 / 0.2); transition: background 0.4s; }
@@ -77,6 +77,10 @@ kbd { display: inline-block; min-width: 28px; margin-left: 3px; padding: 2px 7px
   linear-gradient(#fff, #fff) 0 0 / 34px 4px, linear-gradient(#fff, #fff) 0 0 / 4px 34px, linear-gradient(#fff, #fff) 100% 0 / 34px 4px, linear-gradient(#fff, #fff) 100% 0 / 4px 34px,
   linear-gradient(#fff, #fff) 0 100% / 34px 4px, linear-gradient(#fff, #fff) 0 100% / 4px 34px, linear-gradient(#fff, #fff) 100% 100% / 34px 4px, linear-gradient(#fff, #fff) 100% 100% / 4px 34px;
   background-repeat: no-repeat; animation: breathe 1.6s infinite alternate ease-in-out; }
+/* What belongs in the picture, until the camera shows something. */
+.finder .example { position: absolute; inset: 0; display: grid; animation: appear 0.4s; }
+.finder .example img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.6) saturate(0.85); }
+.finder figcaption { position: absolute; left: 50%; top: 3.4%; translate: -50% 0; width: max-content; max-width: 88%; padding: 7px 16px 8px; border-radius: 99px; background: rgb(7 19 14 / 0.86); color: #fff; font-size: 15.5px; font-weight: 600; line-height: 1.3; text-align: center; }
 @keyframes breathe { to { inset: 24%; opacity: 0.75; } }
 .finder > i { position: absolute; left: 0; bottom: 0; height: 7px; background: var(--mustard); border-radius: 0 4px 4px 0; transition: width 0.25s; }
 .finder.done > i { background: #3ddc97; }
@@ -125,7 +129,7 @@ kbd { display: inline-block; min-width: 28px; margin-left: 3px; padding: 2px 7px
 }
 @media (max-width: 760px) {
   .theatre { padding-bottom: 74px; }
-  .crumb > p:not(.steps) { order: 3; flex-basis: 100%; font-size: 17px; padding-bottom: 4px; }
+  .crumb h1 { order: 3; flex-basis: 100%; font-size: 17px; padding-bottom: 4px; }
   .crumb { gap: 2px 8px; }
   .steps { gap: 4px; }
   .steps i { width: 10px; }

@@ -85,7 +85,7 @@ On the page **How it works** you can switch off each part of this picture and se
 
 | What happened | What the receipts show | Who pays |
 |---|---|---|
-| The box never arrives | The last signature shows who had it | That carrier, from its locked money |
+| The box never arrives | The last signature shows who had it | That carrier, from its bond |
 | Someone opens it on the way | The next phone sees that the seeds have moved, so nobody signs for the box | Whoever has it |
 | The seal is whole but the item is wrong | The buyer and the courier both sign for what they saw | The seller, who closed the box |
 | The buyer says it never came | The buyer's own signature | Nobody. The seller keeps the money |
@@ -201,7 +201,7 @@ It covers routes with one to four carriers, paid in advance and in cash, with th
 
 **Broken on purpose.** `npm run test:mutants` damages the contracts in 464 ways, one at a time. It drops conditions, moves limits by one, skips steps and leaves fields out of what people sign. A test notices every one.
 
-**Whole journeys.** Another 152 contract tests include 39 attacks and random orders, with a check after every step that every rupee belongs to somebody. 93 app tests play up to five separate devices with their own keys and their own internet. 14 tests drive a real browser with a pretend camera and a pretend fingerprint reader. The same 14 also pass in WebKit, the engine that iPhones use (`npm run test:safari`, on a Mac).
+**Whole journeys.** Another 152 contract tests include 39 attacks and random orders, with a check after every step that every rupee belongs to somebody. 93 app tests play up to five separate devices with their own keys and their own internet. 17 tests drive a real browser with a pretend camera and a pretend fingerprint reader. The same 17 also pass in WebKit, the engine that iPhones use (`npm run test:safari`, on a Mac).
 
 **The basics.** Nobody has special rights, because there is no owner and no admin. Every function that moves money is protected against re-entry. A payment that cannot be delivered waits to be collected, so one bad address cannot freeze an order. A signature counts for one order, in one contract, on one chain.
 

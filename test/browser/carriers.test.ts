@@ -100,6 +100,9 @@ test("somebody starts as a courier on the website, and everyone can look them up
   await stranger.see("Would you give them your parcel?");
   await stranger.page.see(at.slice(0, 6));
   assert.deepEqual(await stranger.english(), []);
+  await stranger.page.type(stranger.say("Look up an address"), at.slice(0, 30));
+  await stranger.press("Look it up");
+  await stranger.see("An address begins with {start}, and 40 letters and numbers follow.", { start: "0x" });
   await stranger.page.type(stranger.say("Look up an address"), at);
   await stranger.press("Look it up");
   await stranger.see("Money behind this carrier");

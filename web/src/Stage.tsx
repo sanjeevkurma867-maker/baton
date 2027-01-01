@@ -110,7 +110,7 @@ export function Stage({ chain, story, again, leave }: { chain: Chain; story: Sto
         <div className="wrap">
           <div className="crumb">
             <button className="back" onClick={leave}><Icon of={ArrowLeft} />Choose another</button>
-            <p>{story.wide || story.who === "nobody" ? story.trick : <><b>{NAMES[story.who]}</b> {story.trick[0].toLowerCase() + story.trick.slice(1)}</>}</p>
+            <h1>{story.wide || story.who === "nobody" ? story.trick : <><b>{NAMES[story.who]}</b> {story.trick[0].toLowerCase() + story.trick.slice(1)}</>}</h1>
             <p className="steps"><span>{n ? `Step ${n} of ${story.steps}` : "Getting ready"}</span>{Array.from({ length: story.steps }, (_, k) => <i key={k} className={k < n ? "past" : undefined} />)}</p>
           </div>
           <Scene step={!step ? PACKING : looking && !looking.making ? { ...step, box: { ...step.box, at: looking.who } } : step} />

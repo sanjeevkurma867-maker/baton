@@ -128,12 +128,21 @@ export class Page {
   }
   text = () => this.run<string>("document.body.innerText");
 
-  /** Waits for some words to show up on the page. */
+  /** Waits for some words to show up on the page. The page watches for them itself, a second at a time. Some words
+   *  are only there for a moment, and a busy computer can take longer than that to answer a question. */
   async see(words: string | RegExp, seconds = 10): Promise<string> {
-    for (const end = Date.now() + seconds * 1000; ; await pause(80)) {
-      const text = await this.text().catch(() => "");
-      if (typeof words === "string" ? text.toLowerCase().includes(words.toLowerCase()) : words.test(text)) return text;
-      if (Date.now() > end) throw new Error(`Never saw ${words}. The page says:\n${text}`);
+    const there = typeof words === "string" ? `text.toLowerCase().includes(${JSON.stringify(words.toLowerCase())})` : `${words}.test(text)`;
+    const watch = `(async () => {
+      for (const end = performance.now() + 1000; ; await new Promise((r) => setTimeout(r, 40))) {
+        const text = document.body?.innerText ?? "";
+        if (${there}) return { text };
+        if (performance.now() > end) return null;
+      }
+    })()`;
+    for (const end = Date.now() + seconds * 1000; ; await pause(40)) {
+      const seen = await this.run<{ text: string } | null>(watch).catch(() => null); // the page may just be loading again
+      if (seen) return seen.text;
+      if (Date.now() > end) throw new Error(`Never saw ${words}. The page says:\n${await this.text().catch(() => "")}`);
     }
   }
 

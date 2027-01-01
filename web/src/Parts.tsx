@@ -25,7 +25,7 @@ const Slip = () => (
   </svg>
 );
 
-export function Parts({ net }: { net: Net }) {
+export function Parts({ net }: { net: Net | null }) {
   const [off, setOff] = useState<Off | null>(null);
   return (
     <section className="wrap parts" id="parts" data-off={off ?? "nothing"}>
@@ -61,7 +61,7 @@ export function Parts({ net }: { net: Net }) {
           <div className="way read"><p><Icon of={Smartphone} size={22} /><b>Every phone</b> reads the contract itself</p><Icon of={ArrowUp} size={24} /></div>
         </div>
         <div className="onchain">
-          <h3><Icon of={Link2} />{net.name}</h3>
+          <h3><Icon of={Link2} />{net?.name ?? "The blockchain"}</h3>
           <dl>
             <div><dt>Baton</dt><dd>Holds the money and decides who pays</dd></div>
             <div><dt>Pools</dt><dd>People put money behind a carrier</dd></div>

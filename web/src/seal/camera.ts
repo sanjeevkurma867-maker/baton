@@ -76,16 +76,22 @@ export async function watch(video: HTMLVideoElement, see: (img: Gray) => void): 
 /** Goes through a film from the phone's own camera app. That works without https too. */
 export async function film(file: Blob, video: HTMLVideoElement, see: (img: Gray) => boolean): Promise<void> {
   const url = URL.createObjectURL(file);
-  const once = (what: string) => new Promise<void>((ok, no) => {
-    video.addEventListener(what, () => ok(), { once: true });
-    video.addEventListener("error", () => no(oops("That film could not be read. Try another one.")), { once: true });
-  });
+  const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+  const once = (what: string) => Promise.race([
+    new Promise<void>((ok) => video.addEventListener(what, () => ok(), { once: true })),
+    Promise.race([new Promise((no) => video.addEventListener("error", no, { once: true })), wait(10_000)])
+      .then(() => { throw oops("That film could not be read. Try another one."); }),
+  ]);
   try {
     video.srcObject = null;
+    video.preload = "auto";
     video.src = url;
-    await once("loadeddata");
+    await once("loadedmetadata");
+    // An iPhone may load no picture of a film before somebody has played it.
+    await Promise.race([video.play().catch(() => {}), wait(2_000)]);
+    video.pause();
     const on = board();
-    for (let t = 0; t < Math.min(video.duration || 0, 20); t += 0.12) {
+    for (let t = 0.02; t < Math.min(video.duration || 0, 20); t += 0.12) {
       const ready = once("seeked");
       video.currentTime = t;
       await ready;

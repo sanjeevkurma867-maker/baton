@@ -91,6 +91,8 @@ const SHOTS: Record<string, Shot> = {
   opened: { make: "OPENED", size: [1840, 1510], tries: 420, from: [-20, 44, 62], to: [0.4, 5.9, 4.2], angle: 32.5, sharp: { open: 0.35, at: [0, 9, 4] }, low: [-22.5, 0, -18], high: [22.5, 16.5, 23.5], seeds: spilled },
   sealed: { make: "CLOSED WITH_PHONE", size: [1700, 1700], tries: 500, from: [-23, 42, 56], to: [2.6, 11.5, 1.5], angle: 33, sharp: { open: 0.3, at: [2, 14, 6] }, low: [-14, 0, -10], high: [19, 31, 14], seeds: pinch(10.42, 0.05, 0.75), film: [3.7, 2.75, 10.62, 0.03], behind: [-44, 40, -46] },
   close: { make: "CLOSED", size: [1700, 1200], tries: 500, from: [-6.5, 22.5, 11.5], to: [0.1, 10.4, -0.1], angle: 27, sharp: { open: 0.32, at: [0.1, 10.5, 0.2] }, low: [-14, 0, -10], high: [14, 11.2, 10], seeds: pinch(10.42, 0.05, 0.9), film: [3.9, 2.95, 10.62, 0.06], behind: [54, 50, -34] },
+  // What a phone should see when it reads a seal: the square in the middle, from about 20 cm above.
+  aim: { make: "CLOSED", size: [720, 720], tries: 2400, from: [0.15, 31, 1.7], to: [0, 10.4, -0.4], angle: 32, low: [-14, 0, -10], high: [14, 11.2, 10], seeds: pinch(10.42, 0.05, 0.9), film: [3.9, 2.95, 10.62, 0.06], behind: [54, 50, -34] },
   kit: { make: "KIT", size: [1600, 1200], tries: 500, from: [-9, 25, 27], to: [0.2, 1.2, 0.4], angle: 32, low: [-11.5, 0, -7], high: [8, 9.2, 7], k: 0.5, seeds: heap(190, -4.6, 4.2, 2.1) },
   shop: model("SHOP"), warehouse: model("WAREHOUSE"), van: model("VAN"), house: model("HOUSE"),
   "parcel-closed": parcel(0, false), "parcel-phone": parcel(1, false), "parcel-brick": parcel(2, false), "parcel-fake": parcel(3, false), "parcel-nothing": parcel(4, false),

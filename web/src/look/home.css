@@ -25,7 +25,7 @@
 .figures dd { padding-top: 4px; color: var(--soft); font-size: 16px; line-height: 1.4; max-width: 19em; }
 
 /* Choosing a cheat. The four places stand on one road, and their tricks hang below them. */
-.cheats { padding-block: clamp(48px, 6vw, 88px) clamp(40px, 5vw, 70px); }
+.cheats { padding-block: clamp(48px, 6vw, 88px) clamp(40px, 5vw, 70px); scroll-margin-top: -52px; }
 .cheats .head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 40px; padding-bottom: 22px; }
 .cheats .head p { color: var(--soft); max-width: 27em; }
 .chooser { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto repeat(3, auto); gap: 10px 14px; }
@@ -78,7 +78,7 @@
 .door > ul > li { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 0 24px 24px; background: var(--card); border-radius: 22px; box-shadow: var(--shade); overflow: clip; }
 .door h3 { font-size: 22px; line-height: 1.14; padding-top: 14px; }
 .door li > p { color: var(--soft); font-size: 16.5px; }
-.door li > a { margin-top: auto; padding-top: 6px; }
+.door li > a { margin-top: auto; padding-block: 10px 8px; margin-bottom: -8px; }
 .show { align-self: stretch; margin-inline: -24px; height: 208px; display: grid; place-items: center; background: var(--wash); overflow: clip; }
 .seeds .show img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
 .ledger { width: min(300px, 88%); padding: 6px 18px; background: var(--card); border-radius: 14px; box-shadow: var(--shade); font-size: 15.5px; }

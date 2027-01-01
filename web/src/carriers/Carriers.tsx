@@ -1,8 +1,8 @@
 // Everyone who puts money behind their word, straight from the contract.
-import { ArrowDown, ArrowLeft, Search, ShieldCheck, TriangleAlert, Truck } from "lucide-react";
+import { ArrowDown, ArrowLeft, CloudOff, Search, ShieldCheck, TriangleAlert, Truck } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { isAddress, type Address } from "viem";
-import { explain, type Chain } from "../../../shared/chain.ts";
+import { explain, lineOf, type Chain } from "../../../shared/chain.ts";
 import { poolOf } from "../../../shared/passkey.ts";
 import { showRupees } from "../../../shared/protocol.ts";
 import { OWN_PART, RENT, stake } from "../backing.ts";
@@ -11,12 +11,12 @@ import { keepKey, loadName, nameOf, ownFor, saveName } from "../phones/device.ts
 import { Act } from "../phones/parts.tsx";
 import { Bar } from "../phones/Phone.tsx";
 import { newOwn, selfOf, useWays, Ways } from "../phones/ways.tsx";
-import { Bones, Icon } from "../ui.tsx";
+import { Bones, Icon, Notice } from "../ui.tsx";
 import { Tongues, useWords } from "../useWords.tsx";
 import type { Lang, Sentence } from "../words.ts";
 import { CarrierPage } from "./Carrier.tsx";
 import { Face } from "./pieces.tsx";
-import { settle, short } from "./use.ts";
+import { ADDRESS, settle, short } from "./use.ts";
 
 /** `#/carriers`, `#/carriers/new`, `#/carriers/<address>`, and `#/back/<address>/<name>` for an invitation. */
 export function Carriers({ chain, route: [page, at, name], pick }: Pick & { chain: Chain; route: string[] }) {
@@ -67,15 +67,18 @@ const COLUMNS: [Column, Sentence][] = [
 ];
 
 function List({ chain, pick }: Pick & { chain: Chain }) {
-  const { t, known } = useWords();
+  const { t, line, known } = useWords();
   const [found, setFound] = useState<Found | null>(null);
   const [by, setBy] = useState<Column | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
+  /** Why it could not be read, and whether that was only the line. */
+  const [failed, setFailed] = useState<{ why: string; line: boolean } | null>(null);
+  const [tries, setTries] = useState(0);
   const [typed, setTyped] = useState("");
+  const [wrong, setWrong] = useState(false);
   useEffect(() => {
     let live = true;
     const read = () => {
-      if (!document.hidden) chain.parties().then((p) => { if (live) { setFound(p); setFailed(null); } }, (e) => live && setFailed(explain(e)));
+      if (!document.hidden) chain.parties().then((p) => { if (live) { setFound(p); setFailed(null); } }, (e) => live && setFailed({ why: explain(e), line: !!lineOf(e) }));
     };
     read();
     const timer = setInterval(read, 5_000);
@@ -83,7 +86,7 @@ function List({ chain, pick }: Pick & { chain: Chain }) {
       live = false;
       clearInterval(timer);
     };
-  }, [chain]);
+  }, [chain, tries]);
   const address = typed.trim();
   // The newest come first, until somebody presses the top of a column.
   const list = useMemo(() => {
@@ -97,14 +100,33 @@ function List({ chain, pick }: Pick & { chain: Chain }) {
       <Top pick={pick}>
         <h1>{t("Would you give them your parcel?")}</h1>
         <p className="lead">{t("The contract keeps a record of everyone who puts money behind their word. Nobody can delete a bad one, and no company can hide it from you.")}</p>
-        <form className="lookup" onSubmit={(e) => { e.preventDefault(); if (isAddress(address)) location.hash = `#/carriers/${address}`; }}>
-          <label><span className="unseen">{t("Look up an address")}</span><Icon of={Search} /><input value={typed} spellCheck={false} placeholder={`${t("Look up an address")}: 0x…`} onChange={(e) => setTyped(e.target.value)} /></label>
-          <button className="go" disabled={!isAddress(address)}>{t("Look it up")}</button>
+        <form
+          className="lookup" onSubmit={(e) => {
+            e.preventDefault();
+            if (isAddress(address)) location.hash = `#/carriers/${address}`;
+            else setWrong(true);
+          }}
+        >
+          <label>
+            <span className="unseen">{t("Look up an address")}</span><Icon of={Search} />
+            <input
+              value={typed} spellCheck={false} autoComplete="off" placeholder={`${t("Look up an address")}: 0x…`} aria-invalid={wrong || undefined}
+              onChange={(e) => { setTyped(e.target.value); setWrong(false); }}
+            />
+          </label>
+          <button className="go" disabled={!address}>{t("Look it up")}</button>
         </form>
+        {wrong && <p className="oops" role="alert">{line(ADDRESS)}</p>}
       </Top>
       <div className="wrap record">
-        {failed && <p className="oops" role="alert">{known(failed)}</p>}
-        {!found ? !failed && (
+        {failed && found && !failed.line && <p className="oops" role="alert">{known(failed.why)}</p>}
+        {!found ? failed ? (
+          <Notice sub of={failed.line ? CloudOff : undefined} title={t("We could not read the record")}>
+            <p>{known(failed.why)}</p>
+            <p className="small" role="status">{t("This page tries again by itself.")}</p>
+            <button className="go" onClick={() => { setFailed(null); setTries(tries + 1); }}>{t("Try again")}</button>
+          </Notice>
+        ) : (
           <div className="card reading"><p role="status">{t("Reading the record from {name}", { name: chain.net.name })}</p><Bones of={6} /></div>
         ) : !found.total ? (
           <div className="card nobody">
@@ -145,10 +167,10 @@ function List({ chain, pick }: Pick & { chain: Chain }) {
           </>
         )}
         {found && found.total > found.list.length && <p className="small">{t("These are the newest {n} of {all}.", { n: found.list.length, all: found.total })}</p>}
-        <div className="after">
+        {found && <div className="after">
           <p className="small">{t("A carrier can send parcels to themselves, or start again with an empty record. The money is harder to fake.")}</p>
           <a className="go" href="#/carriers/new"><Icon of={Truck} />{t("Become a courier")}</a>
-        </div>
+        </div>}
       </div>
     </>
   );

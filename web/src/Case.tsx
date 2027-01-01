@@ -1,9 +1,9 @@
-import { ArrowRight, CircleAlert, CircleCheckBig, ExternalLink, FileImage, Hourglass } from "lucide-react";
+import { ArrowRight, CircleCheckBig, CloudOff, ExternalLink, FileImage, Hourglass } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Hex } from "viem";
 import { explain, lineOf, type Chain } from "../../shared/chain.ts";
 import { loadPhoto } from "./phones/device.ts";
-import { AddressTag, Bones, Icon } from "./ui.tsx";
+import { AddressTag, Bones, Icon, Notice } from "./ui.tsx";
 import { useWords } from "./useWords.tsx";
 import { readCase, type Loaded } from "./verdict.ts";
 import type { Sentence } from "./words.ts";
@@ -46,16 +46,14 @@ export function CasePage({ chain, id, block }: { chain: Chain; id?: string; bloc
   const { explorer, name } = chain.net;
   if (failed && !data) {
     return (
-      <section className="notice">
-        <span className="sad"><Icon of={CircleAlert} size={28} /></span>
-        <h1>{t("We could not read that case")}</h1>
+      <Notice of={failed.line ? CloudOff : undefined} title={t("We could not read that case")}>
         <p>{known(failed.why)}</p>
         {failed.line && <p className="small" role="status">{t("This page tries again by itself.")}</p>}
         <div className="row">
           {failed.line && <button className="go" onClick={() => { setFailed(null); setTries(tries + 1); }}>{t("Try again")}</button>}
           <a className={failed.line ? "go quiet" : "go"} href="#/">{t("Play a story")}</a>
         </div>
-      </section>
+      </Notice>
     );
   }
   const open = data?.state !== "Closed";

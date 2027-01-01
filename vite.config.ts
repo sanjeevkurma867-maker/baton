@@ -6,7 +6,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
 /** The pictures that a phone shows at a door. The big ones on the other pages can wait for a signal. */
-const PICTURES = ["shop", "warehouse", "van", "house", "parcel-closed"].map((name) => `art/${name}-half.webp`);
+const PICTURES = ["shop", "warehouse", "van", "house", "parcel-closed", "aim"].map((name) => `art/${name}-half.webp`);
 const KEEP = [...PICTURES, "icon.svg", "icon-192.png", "manifest.webmanifest"];
 
 /** Writes the worker that keeps the app on the phone, with the name of every file it has to keep. */

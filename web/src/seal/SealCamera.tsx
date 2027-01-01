@@ -1,7 +1,9 @@
+import { Video } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Gray } from "../../../shared/seal/find.ts";
 import type { Sealed } from "../../../shared/seal/seal.ts";
 import { Session, type Sight, type Want, type Why } from "../../../shared/seal/session.ts";
+import { Art, Icon } from "../ui.tsx";
 import { useWords } from "../useWords.tsx";
 import type { Sentence } from "../words.ts";
 import { canWatch, film, watch, type Watching } from "./camera.ts";
@@ -45,9 +47,11 @@ export function Overlay({ sight, size }: { sight: Sight; size: number }) {
   );
 }
 
-export const Finder = ({ sight, size, children }: { sight: Sight | null; size: number; children: ReactNode }) => (
+/** `example` is what people see until the camera shows something. */
+export const Finder = ({ sight, size, example, children }: { sight: Sight | null; size: number; example?: ReactNode; children: ReactNode }) => (
   <div className={`finder ${sight?.step ?? "look"}`}>
     {children}
+    {!sight && example}
     {sight && <Overlay sight={sight} size={size} />}
     {!sight?.corners && <span className="aim" />}
     <i style={{ width: `${Math.round((sight?.done ?? 0) * 100)}%` }} />
@@ -56,7 +60,7 @@ export const Finder = ({ sight, size, children }: { sight: Sight | null; size: n
 
 /** Learns a new seal when there is none to look for, and otherwise checks one. */
 export function SealCamera({ want, done, refuse, cancel }: {
-  want: Want[] | null; done: (s: Sealed) => void; refuse?: (why: Why) => void; cancel: () => void;
+  want: Want[] | null; done: (s: Sealed, last: Sight) => void; refuse?: (why: Why, last: Sight) => void; cancel: () => void;
 }) {
   const { t, known } = useWords();
   const video = useRef<HTMLVideoElement>(null);
@@ -64,6 +68,7 @@ export function SealCamera({ want, done, refuse, cancel }: {
   const [sight, setSight] = useState<Sight | null>(null);
   const [size, setSize] = useState(1);
   const [failed, setFailed] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
   const [lamp, setLamp] = useState<((on: boolean) => void) | null>(null);
   const [lit, setLit] = useState(false);
   const live = canWatch();
@@ -79,7 +84,7 @@ export function SealCamera({ want, done, refuse, cancel }: {
     if (s.step !== "done" && s.step !== "stop") return true;
     navigator.vibrate?.(s.step === "done" ? 60 : [80, 60, 80]);
     // Leave the seeds on the screen for a moment, so people see what the phone saw.
-    if (s.step === "done") setTimeout(() => finish.current(s.sealed!), 1100);
+    if (s.step === "done") setTimeout(() => finish.current(s.sealed!, s), 1100);
     return false;
   };
 
@@ -107,6 +112,7 @@ export function SealCamera({ want, done, refuse, cancel }: {
     session.current = new Session(want);
     setSight(null);
     setFailed(null);
+    setReading(true);
     let ended = false;
     try {
       await film(file, video.current!, (img) => {
@@ -117,34 +123,44 @@ export function SealCamera({ want, done, refuse, cancel }: {
       if (!ended) setFailed("The film is too short or not sharp, or the seal is not all in it. Film it for about five seconds, from about 20 cm away." satisfies Sentence);
     } catch (e) {
       setFailed((e as Error).message);
+    } finally {
+      setReading(false);
     }
   };
 
   const stop = sight?.step === "stop" ? wordsFor(sight.why!, !want) : null;
+  const example = <figure className="example"><Art of="aim" eager sizes="(max-width: 760px) 90vw, 544px" /><figcaption>{t("It should look like this")}</figcaption></figure>;
   return (
     <div className="sealcam">
-      <Finder sight={sight} size={size}><video ref={video} playsInline muted /></Finder>
+      <Finder sight={sight} size={size} example={example}><video ref={video} playsInline muted /></Finder>
       {stop ? (
         <>
           <h2 className="oops">{t(stop[0])}</h2>
           <p>{t(stop[1])}</p>
           <button className="go quiet" onClick={() => setRound(round + 1)}>{t("Look again")}</button>
-          {refuse && <button className="go" onClick={() => refuse(sight!.why!)}>{t("Do not accept")}</button>}
+          {refuse && <button className="go" onClick={() => refuse(sight!.why!, sight!)}>{t("Do not accept")}</button>}
         </>
-      ) : failed ? <p className="oops">{known(failed)}</p> : live || sight ? (
-        <p className="say" aria-live="polite">{t(SAY[(sight?.step ?? "look") as keyof typeof SAY])}</p>
-      ) : (
-        <p>{t("Film the seal for about five seconds, from about 20 cm away, and tilt the phone slowly from side to side while you do.")}</p>
+      ) : failed ? (
+        <>
+          <p className="oops" role="alert">{known(failed)}</p>
+          {live && <button className="go quiet" onClick={() => setRound(round + 1)}>{t("Try again")}</button>}
+        </>
+      ) : (live || sight || reading) && (
+        <p className="say" aria-live="polite">{t(reading && sight?.step !== "done" ? "The phone is looking through your film." : SAY[(sight?.step ?? "look") as keyof typeof SAY])}</p>
       )}
-      {!live && !stop && (
-        <label className="pick">
-          <input type="file" accept="video/*" capture="environment" onChange={(e) => read(e.target.files?.[0])} />{t("Film the seal")}
-        </label>
+      {/* The phone's own camera app still works when a browser may not use the camera. */}
+      {(failed || !live) && !stop && !reading && sight?.step !== "done" && (
+        <>
+          {live && <h3>{t("Or use your camera app")}</h3>}
+          {(live || !failed) && <p>{t("Film the seal for about five seconds, from about 20 cm away, and tilt the phone slowly from side to side while you do.")}</p>}
+          <label className={live ? "pick" : "pick main"}>
+            <input type="file" accept="video/*" capture="environment" onChange={(e) => read(e.target.files?.[0])} /><Icon of={Video} />{t("Film the seal")}
+          </label>
+        </>
       )}
       {lamp && !stop && (
         <button className="linkish" onClick={() => { lamp(!lit); setLit(!lit); }}>{t(lit ? "Turn the light off" : "Turn the light on")}</button>
       )}
-      {failed && live && <button className="go quiet" onClick={() => setRound(round + 1)}>{t("Try again")}</button>}
       <button className="linkish" onClick={cancel}>{t("Go back")}</button>
     </div>
   );

@@ -4,10 +4,11 @@ import { Chain } from "../../shared/chain.ts";
 import type { Net } from "../../shared/protocol.ts";
 import { getNet } from "./api.ts";
 import { Foot, LostLine, TopBar } from "./Frame.tsx";
+import { Front } from "./Front.tsx";
 import { LiveChain } from "./live.tsx";
 import { BatonArt } from "./marks.tsx";
 import { Play } from "./Play.tsx";
-import { Icon, Safety } from "./ui.tsx";
+import { Notice, Safety } from "./ui.tsx";
 import { Language, loadLang, saveLang, usePageLang, useWords } from "./useWords.tsx";
 import { tell, type Lang, type Sentence } from "./words.ts";
 
@@ -16,6 +17,7 @@ const Carriers = lazy(() => import("./carriers/Carriers.tsx").then((m) => ({ def
 const CasePage = lazy(() => import("./Case.tsx").then((m) => ({ default: m.CasePage })));
 const How = lazy(() => import("./How.tsx").then((m) => ({ default: m.How })));
 const Phones = lazy(() => import("./phones/Phones.tsx").then((m) => ({ default: m.Phones })));
+const TableTop = lazy(() => import("./phones/Phones.tsx").then((m) => ({ default: m.TableTop })));
 const LabelSheet = lazy(() => import("./seal/Label.tsx").then((m) => ({ default: m.LabelSheet })));
 const SealPage = lazy(() => import("./seal/SealPage.tsx").then((m) => ({ default: m.SealPage })));
 
@@ -32,7 +34,8 @@ export function App() {
   const [failed, setFailed] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
   const [own, setOwn] = useState(loadLang);
-  const page = route[0];
+  const [back, setBack] = useState(false);
+  const page = Object.hasOwn(TITLES, route[0]) || route[0] === "play" ? route[0] : "";
   const lang: Lang = SPOKEN.includes(page) ? own : "en";
   const pick = (l: Lang) => {
     saveLang(l);
@@ -41,8 +44,12 @@ export function App() {
   usePageLang(lang);
 
   useEffect(() => {
+    let last = readRoute()[0];
     const on = () => {
-      setRoute(readRoute());
+      const next = readRoute();
+      setBack(last === "play" && !next[0]);
+      last = next[0];
+      setRoute(next);
       window.scrollTo({ top: 0, behavior: "instant" });
     };
     window.addEventListener("hashchange", on);
@@ -68,6 +75,9 @@ export function App() {
   const chain = useMemo(() => (net ? new Chain(net, location.origin) : null), [net]);
   // A phone in the middle of a handover needs the whole screen.
   const bare = page === "p" || page === "back";
+  const again = () => setTries((n) => n + 1);
+  // Whoever only wants to read does not wait for this. The rest of the pages show it until the chain is there.
+  const wait = failed ? <Unreachable why={failed} again={again} /> : <Waiting say="Connecting to the blockchain" />;
 
   return (
     <Language value={lang}><LiveChain chain={chain}>
@@ -75,24 +85,24 @@ export function App() {
       <main tabIndex={-1}>
         <Safety page={route.join("/")}>
           <Suspense fallback={<Waiting />}>
-            {page === "seal" ? <SealPage /> : page === "label" ? <LabelSheet /> : !net || !chain ? (
-              failed ? <Unreachable why={failed} again={() => setTries(tries + 1)} /> : <Waiting say="Connecting to the blockchain" />
-            ) : page === "case" ? (
-              <CasePage key={route[1]} chain={chain} id={route[1]} block={Number(route[2]) || net.deployBlock} />
-            ) : page === "phones" || page === "p" ? (
+            {page === "seal" ? <SealPage /> : page === "label" ? <LabelSheet /> : page === "how" ? <How net={net} /> : !page ? (
+              <Front net={net} back={back} />
+            ) : page === "phones" ? (
+              <TableTop chain={chain} wait={wait} />
+            ) : !chain ? wait : page === "case" ? (
+              <CasePage key={route[1]} chain={chain} id={route[1]} block={Number(route[2]) || chain.net.deployBlock} />
+            ) : page === "p" ? (
               <Phones chain={chain} route={route} pick={pick} />
-            ) : page === "carriers" || page === "back" ? (
-              <Carriers chain={chain} route={route} pick={pick} />
-            ) : page === "how" ? (
-              <How net={net} />
+            ) : page === "play" ? (
+              <Play chain={chain} id={route[1]} />
             ) : (
-              <Play chain={chain} id={page === "play" ? route[1] : undefined} />
+              <Carriers chain={chain} route={route} pick={pick} />
             )}
           </Suspense>
         </Safety>
       </main>
       {!bare && page !== "label" && <Foot net={net} />}
-      {!bare && <LostLine />}
+      {!bare && <LostLine away={failed && !net ? again : undefined} />}
     </LiveChain></Language>
   );
 }
@@ -105,12 +115,10 @@ function Waiting({ say }: { say?: Sentence }) {
 function Unreachable({ why, again }: { why: string; again: () => void }) {
   const { t, known } = useWords();
   return (
-    <section className="notice">
-      <span className="sad"><Icon of={CloudOff} size={28} /></span>
-      <h1>{t("Baton is not reachable")}</h1>
+    <Notice of={CloudOff} away title={t("Baton is not reachable")}>
       <p>{known(why)}</p>
       <p className="small" role="status">{t("It tries again by itself. Your receipts are safe on your own phone.")}</p>
       <button className="go" onClick={again}>{t("Try again")}</button>
-    </section>
+    </Notice>
   );
 }

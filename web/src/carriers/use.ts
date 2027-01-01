@@ -4,6 +4,10 @@ import { isAddress, type Address } from "viem";
 import { explain, type Account, type Chain, type Pool } from "../../../shared/chain.ts";
 import type { Call } from "../../../shared/protocol.ts";
 import { relay, where } from "../api.ts";
+import type { Line } from "../words.ts";
+
+/** For somebody who typed something else. */
+export const ADDRESS: Line = ["An address begins with {start}, and 40 letters and numbers follow.", { start: "0x" }];
 
 export type Carrier = {
   who: Address; account: Account; pool: Pool | null;

@@ -1,13 +1,13 @@
-import { Camera, Eye, Image, KeyRound, Printer, Scissors, Shuffle, Sprout, Undo2, type LucideIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Camera, Eye, Image, KeyRound, Layers, Printer, Scissors, Shuffle, Sprout, Undo2, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Trick } from "../../../shared/seal/draw.ts";
 import type { Sealed } from "../../../shared/seal/seal.ts";
-import type { Sight } from "../../../shared/seal/session.ts";
+import type { Sight, Why } from "../../../shared/seal/session.ts";
 import lights from "../../../docs/images/light.jpg";
 import lit from "../../../docs/light.json";
 import measured from "../../../docs/seal.json";
 import { Tick } from "../marks.tsx";
-import { Art, Bones, Icon } from "../ui.tsx";
+import { AddressTag, Art, Bones, Icon } from "../ui.tsx";
 import { SealLabel } from "./Label.tsx";
 import { Lens, LensView, useLens, wantOf, type Drawn as Seal } from "./lens.tsx";
 import { Cut, Height, Pattern } from "./Looks.tsx";
@@ -201,23 +201,81 @@ const Results = ({ sight }: { sight: Sight }) => {
   );
 };
 
+type Row = [LucideIcon, string, ReactNode];
+const MAKE: Row[] = [
+  [Printer, "A printed label", <>On plain paper, at its real size. <a href="#/label">Open the labels</a></>],
+  [Sprout, "A pinch of mustard seeds", "Drop about a hundred of them in the square."],
+  [Layers, "Clear tape on top", "Press it down, so that no seed can roll."],
+  [Camera, "About 20 cm from the camera", "When the page says so, tilt the phone or the label slowly."],
+];
+const FOOL: Row[] = [
+  [Image, "Photograph it", "Show the camera the photo and not the seal."],
+  [Undo2, "Peel the tape a little", "Then press it back, as if nothing happened."],
+  [Scissors, "Cut it through the middle", "Then join the two halves again."],
+  [Shuffle, "Make a second one", "With the same seeds and the same tape."],
+];
+const Rows = ({ of }: { of: Row[] }) => (
+  <ul className="howto">{of.map(([icon, what, how]) => <li key={what}><Icon of={icon} size={22} /><b>{what}</b><span>{how}</span></li>)}</ul>
+);
+
+/** The printed square, and every seed that counts in the place where the camera saw it. */
+function SeedMap({ sight: { corners, dots } }: { sight: Sight }) {
+  const [xs, ys] = [corners!.map((p) => p.x), corners!.map((p) => p.y)];
+  const [left, top] = [Math.min(...xs), Math.min(...ys)];
+  const side = Math.max(Math.max(...xs) - left, Math.max(...ys) - top);
+  const room = side * 0.09;
+  return (
+    <figure className="seedmap">
+      <svg viewBox={`${left - room} ${top - room} ${side + 2 * room} ${side + 2 * room}`} aria-hidden="true">
+        <polygon points={corners!.map((p) => `${p.x},${p.y}`).join(" ")} />
+        {dots.map((d, k) => <circle key={k} className={d.ok ? undefined : "off"} cx={d.x} cy={d.y} r={side * (d.ok ? 0.0125 : 0.02)} />)}
+      </svg>
+      <figcaption>{dots.every((d) => d.ok) ? "The dark spots that make the key" : "Nothing dark is left where the red spots are"}</figcaption>
+    </figure>
+  );
+}
+
 /** The same thing with a real label in front of a real camera. */
 function Own({ back }: { back: () => void }) {
   const [sealed, setSealed] = useState<Sealed | null>(null);
-  const [again, setAgain] = useState(false);
-  const [result, setResult] = useState<boolean | null>(null);
+  const [map, setMap] = useState<Sight | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [result, setResult] = useState<{ why?: Why; mm: number | null } | null>(null);
+  const card = useRef<HTMLDivElement>(null);
+  // Every button here is below the camera on a phone, and it is gone after somebody pressed it.
+  useEffect(() => {
+    card.current!.focus({ preventScroll: true });
+    card.current!.scrollIntoView();
+  }, [sealed, checking]);
+  const ended = ({ why, mm, corners, dots }: Sight) => {
+    setResult({ why, mm });
+    setChecking(false);
+    if (corners && dots.length) setMap({ ...map!, corners, dots });
+  };
+  const [title, body] = !sealed ? ["Show it your seal", "The page learns where every seed lies. The pictures stay on this device."]
+    : checking ? ["Show it a seal", "The same one, or one that you have changed."]
+      : !result ? ["It knows your seal", "In a real order, the contract knows this address before the box leaves."]
+        : result.why ? wordsFor(result.why, false)
+          : ["The seal is whole", `Every seed is in place, and they stand ${result.mm!.toFixed(1)} mm above the paper.`];
   return (
-    <div className="drawn own card">
-      <div className="lens">{!sealed ? <SealCamera want={null} done={setSealed} cancel={back} />
-        : again ? <SealCamera want={[wantOf(sealed)]} done={() => { setResult(true); setAgain(false); }} refuse={() => { setResult(false); setAgain(false); }} cancel={() => setAgain(false)} />
-          : <div className="sticker"><SealLabel /></div>}</div>
+    <div className="drawn own card" ref={card} tabIndex={-1}>
+      <div className="lens">
+        {!sealed ? <SealCamera want={null} done={(s, last) => { setSealed(s); setMap(last); }} cancel={back} />
+          : checking ? <SealCamera want={[wantOf(sealed)]} done={(_, last) => ended(last)} refuse={(_, last) => ended(last)} cancel={() => setChecking(false)} />
+            : <SeedMap sight={map!} />}
+      </div>
       <div className="label">
-        <h2>{!sealed ? "Show it your seal" : result === null ? "It knows your seal" : result ? "The seal is whole" : "It would not accept that"}</h2>
-        <p>{!sealed ? "The label, a pinch of mustard seeds in the square, and clear tape on top."
-          : result === null ? `Its key belongs to ${wantOf(sealed).address}. Now check it again, or try to fool it: take a photo of it, move a few seeds, or cut the label.`
-            : "Try something else with it, or start again with a new one."}</p>
-        {sealed && !again && <button className="go" onClick={() => { setResult(null); setAgain(true); }}>Check a seal</button>}
-        {sealed && !again && <button className="go quiet" onClick={() => { setSealed(null); setResult(null); }}>Learn a new one</button>}
+        <h2 aria-live="polite" className={!checking && result?.why ? "oops" : undefined}>{title}</h2>
+        <p>{body}</p>
+        {sealed && !checking && !result && <p className="ownkey"><AddressTag at={wantOf(sealed).address} full what="The seal" /></p>}
+        {sealed && !checking && (
+          <div className="row">
+            <button className="go" onClick={() => { setResult(null); setChecking(true); }}>{result ? "Check another one" : "Check a seal"}</button>
+            <button className="go quiet" onClick={() => { setSealed(null); setResult(null); }}>Learn a new one</button>
+          </div>
+        )}
+        {sealed && <h3>Can you fool it?</h3>}
+        <Rows of={sealed ? FOOL : MAKE} />
       </div>
     </div>
   );

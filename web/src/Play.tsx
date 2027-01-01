@@ -14,5 +14,5 @@ export function Play({ chain, id }: { chain: Chain; id?: string }) {
   };
   return story
     ? <Stage key={`${story.id} ${n}`} chain={chain} story={story} again={again} leave={() => { location.hash = "#/"; }} />
-    : <Front chain={chain} />;
+    : <Front net={chain.net} />;
 }

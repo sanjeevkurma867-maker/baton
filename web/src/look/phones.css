@@ -49,6 +49,8 @@ details.seen > :not(summary) { margin-top: 12px; }
 .handset > .field:not(:has(.tabs)) { padding-bottom: 12px; }
 .inner { width: min(512px, 100%); margin: -42px auto 0; padding: 0 16px max(36px, env(safe-area-inset-bottom)); display: grid; align-content: start; gap: 14px; }
 .inner.alone { margin-top: 22px; gap: 16px; }
+.handset .notice { width: 100%; margin: 6px 0 0; padding: 26px 22px 24px; }
+.handset .notice h1 { font-size: 29px; }
 .handset h1 { font-size: clamp(29px, 8.2vw, 36px); line-height: 1.06; }
 .handset .label { padding: 24px 20px 22px; gap: 15px; border-radius: 22px; box-shadow: var(--shade-up); }
 .handset .go { justify-self: stretch; min-height: 58px; padding-inline: 14px; font-size: clamp(16px, 4.6vw, 18px); border-radius: 15px; }
@@ -113,6 +115,8 @@ legend { padding: 0 0 9px; font-weight: 650; line-height: 1.35; }
 .pick.two b { display: block; font-size: 17.5px; color: var(--ink); }
 .pick input[type="file"] { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .pick:has([type="file"]) { justify-content: center; gap: 10px; font-weight: 600; }
+.pick.main { background: var(--mustard); border-color: transparent; box-shadow: inset 0 -2px 0 rgb(80 50 0 / 0.16); font-weight: 650; }
+.pick.main:hover { background: var(--mustard-up); border-color: transparent; }
 .pick:has(:focus-visible) { outline: 3px solid var(--leaf); outline-offset: 3px; }
 
 .extra { border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 12px; }
@@ -127,6 +131,7 @@ legend { padding: 0 0 9px; font-weight: 650; line-height: 1.35; }
 .checks .shot { grid-column: 1 / -1; max-height: 150px; }
 .scanner, .sealcam { display: grid; gap: 14px; }
 .sealcam > .linkish { justify-self: start; }
+.sealcam h3 { padding-top: 6px; }
 .sealcam .say { font-size: 20px; font-weight: 650; line-height: 1.3; min-height: 2.6em; }
 .scanner > p { font-weight: 550; }
 .scanner .finder, .sealcam .finder { border-radius: 20px; }

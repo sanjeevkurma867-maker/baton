@@ -27,7 +27,20 @@ export function Task({ me, room, scanned, used, change }: TaskProps) {
   const cash = !!terms?.cash;
   switch (now.kind) {
     case "wait":
-      return <><h1>{line(now.title)}</h1><p>{line(now.body)}</p>{!terms && carries(me.role) && <BehindMe me={me} room={room} change={change} />}</>;
+      return (
+        <>
+          <h1>{line(now.title)}</h1>
+          <p>{line(now.body)}</p>
+          {!room.ready && (
+            <ul className="checks">
+              {ROLES.map((r) => (
+                <li key={r}>{room.people[r] ? <Tick ok /> : <span className="tick wait" />}<span>{t(ROLE[r])}</span><b>{t(room.people[r] ? "Joined" : "Not here yet")}</b></li>
+              ))}
+            </ul>
+          )}
+          {!terms && carries(me.role) && <BehindMe me={me} room={room} change={change} />}
+        </>
+      );
     case "pool": return <Backers me={me} room={room} change={change} />;
     case "sell": return <Sell me={me} scanned={scanned} used={used} records={<Records room={room} />} />;
     case "receive": return <Receive me={me} room={room} scanned={scanned} used={used} />;

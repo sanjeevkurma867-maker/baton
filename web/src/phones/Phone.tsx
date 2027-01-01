@@ -1,4 +1,4 @@
-import { Volume2, VolumeX, WifiOff } from "lucide-react";
+import { AppWindow, ScanQrCode, Unlink, Volume2, VolumeX, WifiOff } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { Hex } from "viem";
 import type { Chain } from "../../../shared/chain.ts";
@@ -6,7 +6,7 @@ import { sendWith } from "../api.ts";
 import { BatonArt, Mark } from "../marks.tsx";
 import { PLACES } from "../scene.tsx";
 import type { Place } from "../story/world.ts";
-import { Icon } from "../ui.tsx";
+import { Icon, Notice } from "../ui.tsx";
 import { Tongues, useWords } from "../useWords.tsx";
 import { LANGS, type Lang } from "../words.ts";
 import { Codes } from "./Codes.tsx";
@@ -133,11 +133,16 @@ export function Phone({ chain, id, seed, pick }: { chain: Chain; id: string; see
   );
 
   if (asleep) {
-    return screen(<><h1>{t("This table is open in another tab")}</h1><button className="go" onClick={() => location.reload()}>{t("Use this one")}</button></>);
+    return screen(
+      <Notice of={AppWindow} calm title={t("This table is open in another tab")}>
+        <button className="go" onClick={() => location.reload()}>{t("Use this one")}</button>
+      </Notice>,
+    );
   }
-  if (!id.includes(".")) return screen(<><h1>{t("This link is not complete")}</h1><p>{t("Scan the code on the table again.")}</p></>);
+  const story = <a className="go quiet" href="#/">{t("Play a story")}</a>;
+  if (!id.includes(".")) return screen(<Notice of={Unlink} title={t("This link is not complete")}><p>{t("Scan the code on the table again.")}</p>{story}</Notice>);
   if (room.closed && !(players.length && room.terms)) {
-    return screen(<><h1>{t("This table has been cleared")}</h1><p>{t("Ask for a new code to scan.")}</p></>);
+    return screen(<Notice of={ScanQrCode} calm title={t("This table has been cleared")}><p>{t("Ask for a new code to scan.")}</p>{story}</Notice>);
   }
   if (!players.length || adding) return screen(<Join room={room} join={join} back={adding ? () => setAdding(false) : undefined} />);
 

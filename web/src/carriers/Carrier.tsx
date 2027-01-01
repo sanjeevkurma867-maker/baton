@@ -1,5 +1,5 @@
 // One carrier: the record nobody can edit, whose money is behind them, and a way to add some.
-import { ArrowRight, FileText, Timer } from "lucide-react";
+import { ArrowRight, FileText, Timer, Unlink } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode, type RefObject } from "react";
 import { getAddress, isAddress } from "viem";
 import type { Chain } from "../../../shared/chain.ts";
@@ -11,10 +11,10 @@ import { backerKey, keepKey, keptKeys, learnName, loadPut, nameOf, savePut, type
 import { Act, useSpan } from "../phones/parts.tsx";
 import { useSeconds } from "../phones/useRoom.ts";
 import { newOwn, selfOf, useWays, Ways } from "../phones/ways.tsx";
-import { AddressTag, Bones, Icon } from "../ui.tsx";
+import { AddressTag, Bones, Icon, Notice } from "../ui.tsx";
 import { useWords } from "../useWords.tsx";
 import { Face, Growing, Invite, Pile } from "./pieces.tsx";
-import { settle, short, timeOf, useCarrier, type Carrier } from "./use.ts";
+import { ADDRESS, settle, short, timeOf, useCarrier, type Carrier } from "./use.ts";
 
 const same = (a: string, b?: string) => a.toLowerCase() === b?.toLowerCase();
 /** A link can be broken in ways that make a browser throw. */
@@ -33,7 +33,7 @@ export function CarrierPage({ chain, at, given, asked, card, top }: {
   /** True when somebody opened an invitation, and the page is about joining in. */
   asked: boolean; card: RefObject<HTMLDivElement | null>;
 }) {
-  const { t, known } = useWords();
+  const { t, line, known } = useWords();
   const { net } = chain;
   const [own, setOwn] = useState(backerKey);
   const me = useMemo(() => own && selfOf(net, own), [net, own]);
@@ -46,12 +46,16 @@ export function CarrierPage({ chain, at, given, asked, card, top }: {
   }, [at, given]);
 
   if (!isAddress(at)) {
-    return top(<><h1>{t("That is not an address")}</h1><a className="go" href="#/carriers">{t("See all carriers")}</a></>);
+    const all = <a className="go" href="#/carriers">{t("See all carriers")}</a>;
+    return asked ? <Notice of={Unlink} title={t("This link is not complete")}><p>{t("Ask them to send it again.")}</p>{all}</Notice>
+      : top(<><h1>{t("That is not an address")}</h1><p className="lead">{line(ADDRESS)}</p>{all}</>);
   }
   if (!carrier) {
     return (
       <>
-        {top(<h1 className="reading">{lost ? known(lost) : t("Reading the record from {name}", { name: net.name })}</h1>)}
+        {top(lost
+          ? <><h1>{t("We could not read the record")}</h1><p className="lead">{known(lost)} {t("This page tries again by itself.")}</p></>
+          : <h1 className="reading">{t("Reading the record from {name}", { name: net.name })}</h1>)}
         <div className={asked ? "cards" : "wrap overlap cards"}><div className="label"><Bones of={6} /></div><div className="seen"><Bones of={4} /></div></div>
       </>
     );
@@ -63,7 +67,8 @@ export function CarrierPage({ chain, at, given, asked, card, top }: {
     <>
       {top(<>
         <h1>{!asked && <Face of={at} />}{!asked ? who : name ? t("Stand behind {name}", { name }) : t("Stand behind a carrier")}</h1>
-        <p className="lead">{t(!pool ? "All the money behind this carrier is their own."
+        <p className="lead">{t(!pool && !account.bond && !account.carried && !account.faults ? "This address has no bond and no record yet."
+          : !pool ? "All the money behind this carrier is their own."
           : asked ? "This carrier needs money behind each parcel. Put in some of yours, and they pay you for it every second."
             : "Other people's money stands behind this carrier too, and the carrier pays them for it every second.")}</p>
         {!asked && <AddressTag at={getAddress(at)} explorer={net.explorer} what={who} full />}

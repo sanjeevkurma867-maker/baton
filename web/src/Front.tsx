@@ -1,8 +1,8 @@
 // The front page. Before you choose anything, a phone leaves the shop and a brick arrives.
 import { ArrowRight, Check, FingerprintPattern, Minus, Play as Triangle } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import every from "../../docs/every.json";
-import type { Chain } from "../../shared/chain.ts";
+import type { Net } from "../../shared/protocol.ts";
 import { BoxArt, fetchBoxes, Mark, type Seen } from "./marks.tsx";
 import { Code } from "./phones/Code.tsx";
 import { NAMES, PLACES, spot } from "./scene.tsx";
@@ -44,8 +44,11 @@ function Street({ peek }: { peek: Peek | null }) {
   );
 }
 
-export function Front({ chain }: { chain: Chain }) {
+/** `back` is true for somebody who has just left a story. They want the next one, and not the top of the page. */
+export function Front({ net, back = false }: { net: Net | null; back?: boolean }) {
   const [peek, setPeek] = useState<Peek | null>(null);
+  const cheats = useRef<HTMLElement>(null);
+  useLayoutEffect(() => { if (back) cheats.current!.scrollIntoView({ behavior: "instant" }); }, [back]);
   const choice = (s: Story) => (
     <a
       key={s.id} href={`#/play/${s.id}`} onPointerEnter={() => setPeek(s.peek)} onPointerLeave={() => setPeek(null)}
@@ -81,7 +84,7 @@ export function Front({ chain }: { chain: Chain }) {
         </dl>
       </section>
 
-      <section className="wrap cheats">
+      <section className="wrap cheats" ref={cheats}>
         <div className="head">
           <h2 className="ask">Choose who cheats</h2>
           <p>Thirteen stories, played on the real contract with real signatures.</p>
@@ -97,7 +100,7 @@ export function Front({ chain }: { chain: Chain }) {
         </div>
         <div className="cheat wide">{stories.filter((s) => s.wide).map(choice)}</div>
         <p className="small under">
-          Every story runs on {chain.net.name} with new keys and play money. You do not need a wallet.
+          Every story runs on {net?.name ?? "a test network"} with new keys and play money. You do not need a wallet.
         </p>
       </section>
 

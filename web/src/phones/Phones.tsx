@@ -1,10 +1,10 @@
 import { ArrowRight, Package, Smartphone, Sprout, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { explain, type Chain } from "../../../shared/chain.ts";
 import { CONTENTS, NO_HASH } from "../../../shared/protocol.ts";
-import { rooms } from "../api.ts";
+import { NoRelay, rooms } from "../api.ts";
 import { invitation, useOrigin } from "../carriers/use.ts";
 import { BatonArt, Mark, Tick } from "../marks.tsx";
 import { Moves, NAMES, PLACES, Scene, Trail } from "../scene.tsx";
@@ -30,7 +30,8 @@ const key = privateKeyToAccount;
 const and = (names: string[]) => names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
 const time = (at: number) => new Date(at * 1000).toLocaleTimeString("en-IN", { hour12: false });
 
-function TableTop({ chain }: { chain: Chain }) {
+/** The page opens before the network has answered. `wait` stands in for a table that is laid already. */
+export function TableTop({ chain, wait }: { chain: Chain | null; wait?: ReactNode }) {
   const [table, setTable] = useState(loadTable);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -39,6 +40,7 @@ function TableTop({ chain }: { chain: Chain }) {
     setBusy(true);
     setFailed(null);
     try {
+      if (!chain) throw new NoRelay();
       const t: Table = {
         room: await rooms.create(), secret: newSecret(), funder: generatePrivateKey(),
         panel: [generatePrivateKey(), generatePrivateKey(), generatePrivateKey()], seals: [newSeed(), newSeed()],
@@ -57,7 +59,7 @@ function TableTop({ chain }: { chain: Chain }) {
     setTable(null);
   };
 
-  if (table) return <Watching key={table.room} chain={chain} table={table} clear={clear} />;
+  if (table) return chain ? <Watching key={table.room} chain={chain} table={table} clear={clear} /> : wait;
   return (
     <>
       <section className="banner field glow">

@@ -15,7 +15,7 @@ const sum = (...names: (keyof typeof gas)[]) => names.reduce((all, n) => all + g
 const BUYS = "Buyer pays into the contract", GETS = "Buyer's signature is recorded", PAYS = "Final payout after the return window";
 
 const cases: [string, string, string][] = [
-  ["The box never arrives", "The last signature shows who had it", "That carrier, from its locked money"],
+  ["The box never arrives", "The last signature shows who had it", "That carrier, from its bond"],
   ["Someone opens it on the way", "The next phone sees that the seeds have moved, so nobody signs for the box", "Whoever has it"],
   ["The seal is whole but the item is wrong", "The buyer and the courier both sign for what they saw", "The seller, who closed the box"],
   ["The buyer says it never came", "The buyer's own signature", "Nobody. The seller keeps the money"],
@@ -86,7 +86,7 @@ function Jump() {
   );
 }
 
-export function How({ net }: { net: Net }) {
+export function How({ net }: { net: Net | null }) {
   return (
     <div className="how">
       <section className="banner field glow">
@@ -290,13 +290,13 @@ export function How({ net }: { net: Net }) {
       </section>
 
       <section className="wrap contracts" id="contracts">
-        <h2>The contracts on {net.name}</h2>
+        <h2>{net ? `The contracts on ${net.name}` : "The contracts"}</h2>
         <dl className="card">
-          <Address net={net} name="Baton" at={net.baton}>Holds the money and decides who pays</Address>
-          <Address net={net} name="Pools" at={net.pools}>Lets people put money behind a carrier</Address>
-          <Address net={net} name="Passkeys" at={net.passkeys}>Makes wallets that open with a fingerprint</Address>
-          <Address net={net} name="Test rupee" at={net.token}>Play money that anyone can make</Address>
-          <Address net={net} name="Batch" at={net.batch}>Sends several signed actions as one transaction</Address>
+          <Address net={net} name="Baton" at={net?.baton}>Holds the money and decides who pays</Address>
+          <Address net={net} name="Pools" at={net?.pools}>Lets people put money behind a carrier</Address>
+          <Address net={net} name="Passkeys" at={net?.passkeys}>Makes wallets that open with a fingerprint</Address>
+          <Address net={net} name="Test rupee" at={net?.token}>Play money that anyone can make</Address>
+          <Address net={net} name="Batch" at={net?.batch}>Sends several signed actions as one transaction</Address>
         </dl>
       </section>
 
@@ -311,6 +311,6 @@ const Lie = ({ icon, who, children }: { icon: LucideIcon; who: string; children:
   <div><Icon of={icon} size={26} /><dt>{who}</dt><dd>{children}</dd></div>
 );
 
-const Address = ({ net, name, at, children }: { net: Net; name: string; at: string; children: ReactNode }) => (
-  <div><dt>{name}<span>{children}</span></dt><dd><AddressTag at={at} explorer={net.explorer} what={name} full /></dd></div>
+const Address = ({ net, name, at, children }: { net: Net | null; name: string; at?: string; children: ReactNode }) => (
+  <div><dt>{name}<span>{children}</span></dt><dd>{at ? <AddressTag at={at} explorer={net?.explorer} what={name} full /> : "…"}</dd></div>
 );

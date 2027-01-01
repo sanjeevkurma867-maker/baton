@@ -69,7 +69,7 @@ function Network({ net }: { net: Net }) {
         <i className={`light ${state}`} /><span className="name">{name}</span>{block !== null && <b>{count(block)}</b>}
       </summary>
       <div>
-        <h3>{t(SAYS[state])}</h3>
+        <p className="now">{t(SAYS[state])}</p>
         <dl>
           <div><dt>{t("Network")}</dt><dd>{name}</dd></div>
           <div><dt>{t("Newest block")}</dt><dd>{block === null ? "…" : count(block)}</dd></div>
@@ -81,29 +81,29 @@ function Network({ net }: { net: Net }) {
   );
 }
 
-/** Says when the network is gone, keeps trying, and says when it is back. */
-export function LostLine() {
+/** Says when the network is gone, keeps trying, and says when it is back. `away` asks for Baton itself once more. */
+export function LostLine({ away }: { away?: () => void }) {
   const { t } = useWords();
   const { state, heard, again } = useLive();
   const [was, setWas] = useState(false);
   const [fine, setFine] = useState(false);
   useEffect(() => {
-    if (state === "lost") setWas(true);
+    if (state === "lost" || away) setWas(true);
     if (state !== "live" || !was) return;
     setWas(false);
     setFine(true);
-  }, [state, was]);
+  }, [state, was, away]);
   useEffect(() => {
     if (!fine) return;
     const timer = setTimeout(() => setFine(false), 2_600);
     return () => clearTimeout(timer);
   }, [fine]);
-  if (state === "lost") {
+  if (state === "lost" || away) {
     return (
       <div className="lostline" role="status">
         <Icon of={WifiOff} />
-        <span>{t(heard ? "The connection is gone. What you see is the last we heard." : "The blockchain does not answer yet.")}</span>
-        <button onClick={again}>{t("Try now")}</button>
+        <span>{t(away ? "Baton is not reachable" : heard ? "The connection is gone. What you see is the last we heard." : "The blockchain does not answer yet.")}</span>
+        <button onClick={away ?? again}>{t("Try now")}</button>
       </div>
     );
   }

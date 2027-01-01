@@ -1,23 +1,25 @@
 /* What stands around every page: the bar on top, the state of the network, and the end of the page. */
 .top { position: sticky; top: 0; z-index: 40; background: var(--field); color: #fff; border-bottom: 1px solid rgb(255 255 255 / 0.1); }
-.top > div { display: flex; align-items: center; gap: 28px; width: min(1280px, 100%); min-height: var(--top); margin-inline: auto; padding-inline: 24px; }
+/* The menu is in the middle, whatever stands on either side. So nothing moves when the network answers. */
+.top > div { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 28px; width: min(1280px, 100%); min-height: var(--top); margin-inline: auto; padding-inline: 24px; }
 .top :focus-visible { outline-color: var(--mustard); }
 main:focus { outline: none; }
-/* A new page fades in, so it does not jump at people. */
-main > * { animation: appear 0.3s; }
+/* A new page fades in, so it does not jump at people. Its green top is there at once, like that of the page before. */
+main > :not(.waiting, .field, :has(> .field:first-child)), main > .field > *, main > * > .field:first-child > *, main > * > .field:first-child ~ * { animation: appear 0.3s; }
 .skip { position: absolute; z-index: 2; left: 12px; top: 10px; min-height: 48px; padding: 8px 20px; border: 0; border-radius: 12px; background: var(--mustard); color: var(--ink); font-weight: 650; }
 .skip:not(:focus) { opacity: 0; pointer-events: none; translate: 0 -70px; }
+.top .brand { justify-self: start; }
 .brand { display: inline-flex; align-items: center; gap: 11px; font-size: 26px; font-weight: 720; letter-spacing: -0.03em; text-decoration: none; }
 .brand .batonart { width: 38px; }
 .batonart { display: block; overflow: visible; rotate: -24deg; }
-.top nav { display: flex; gap: 4px; margin-inline: auto; }
+.top nav { display: flex; gap: 4px; }
 .top nav a { padding: 9px 14px; border-radius: 10px; font-size: 16.5px; font-weight: 550; text-decoration: none; color: #dbe9e2; transition: background 0.15s, color 0.15s; }
 .top nav a:hover { background: rgb(255 255 255 / 0.09); color: #fff; }
 .top nav a[aria-current] { background: rgb(255 255 255 / 0.13); color: #fff; }
 .burger { display: none; width: 46px; height: 46px; margin-right: -10px; place-items: center; background: none; border: 0; border-radius: 12px; color: #fff; }
 
 /* Is the network there? */
-.net { position: relative; }
+.net { position: relative; justify-self: end; animation: appear 0.3s; }
 .net summary { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 5px 14px; border-radius: 99px; background: rgb(255 255 255 / 0.1); font-size: 15px; font-weight: 550; cursor: pointer; list-style: none; white-space: nowrap; }
 .net summary::-webkit-details-marker { display: none; }
 .net summary:hover { background: rgb(255 255 255 / 0.17); }
@@ -31,6 +33,7 @@ main > * { animation: appear 0.3s; }
 .net dt { color: var(--soft); }
 .net dd { font-weight: 600; font-variant-numeric: tabular-nums; }
 .net p { padding-top: 10px; border-top: 1px solid var(--line); }
+.net .now { padding: 0 0 8px; border: 0; font-size: 19px; font-weight: 650; line-height: 1.25; }
 
 /* It says so when the connection is gone, and when it is back. */
 .lostline { position: fixed; z-index: 60; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 28px); padding: 12px 18px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 550; line-height: 1.35; box-shadow: 0 18px 44px -10px rgb(3 24 17 / 0.5); animation: rise 0.25s var(--quick); }
@@ -44,7 +47,8 @@ main > * { animation: appear 0.3s; }
 .banner > .wrap { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px 56px; align-items: center; padding-block: clamp(36px, 4.6vw, 68px); }
 .banner > .wrap:not(:has(> .art)) { grid-template-columns: minmax(0, 1fr); }
 .banner .text { display: grid; gap: 18px; justify-items: start; }
-.banner .text > p { max-width: 36em; color: #d5e5dd; }
+.banner .text > p { max-width: 36em; }
+.banner .text > p:not(.oops) { color: #d5e5dd; }
 .banner h1 { font-size: clamp(38px, 5vw, 70px); }
 .banner h1.reading { font-size: clamp(26px, 3vw, 38px); }
 .banner .art { justify-self: center; margin-block: -30px; }
@@ -58,9 +62,13 @@ main > * { animation: appear 0.3s; }
 
 /* When a page cannot be shown */
 .notice { width: min(620px, calc(100% - 36px)); margin: clamp(36px, 8vw, 96px) auto; padding: 34px 36px 36px; display: grid; gap: 14px; justify-items: start; }
-.notice h1 { font-size: clamp(30px, 4vw, 42px); }
+.notice :is(h1, h2) { font-size: clamp(30px, 4vw, 42px); }
 .notice .sad { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: var(--stop-wash); color: var(--stop); }
-.waiting { display: grid; place-items: center; align-content: center; gap: 22px; min-height: calc(100dvh - 160px); padding: 30px; text-align: center; font-size: 20px; font-weight: 550; }
+.notice .calm { background: var(--leaf-wash); color: var(--leaf); }
+/* One of them is enough. */
+main:has(.away) ~ .lostline { display: none; }
+/* Every page begins green, so this does too. It fills the screen, or the end of the page would show for a moment. */
+.waiting { display: grid; place-items: center; align-content: center; gap: 22px; min-height: calc(100dvh - var(--top)); padding: 30px 30px 90px; background: var(--field); color: #fff; text-align: center; font-size: 20px; font-weight: 550; }
 .waiting .batonart { width: 116px; animation: pass 1.6s var(--slow) infinite alternate; }
 @keyframes pass { from { transform: translateX(-26px) rotate(-10deg); } to { transform: translateX(26px) rotate(10deg); } }
 
@@ -80,12 +88,15 @@ main > * { animation: appear 0.3s; }
 .foot dt { font-weight: 600; }
 .foot .last { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 30px; border-top: 1px solid var(--line); padding-top: 22px; color: var(--soft); font-size: 15px; }
 
-@media (max-width: 1020px) {
+@media (max-width: 1060px) {
   .top nav { position: fixed; inset: var(--top) 0 0; z-index: 39; flex-direction: column; gap: 6px; padding: 18px; background: var(--field); visibility: hidden; opacity: 0; translate: 0 -10px; transition: opacity 0.2s, translate 0.2s var(--quick), visibility 0.2s; }
   .top nav a { padding: 15px 18px; font-size: 21px; border-radius: 14px; }
   .open nav { visibility: visible; opacity: 1; translate: 0; }
-  .net { margin-left: auto; }
-  .burger { display: grid; }
+  .top > div { grid-template-columns: 1fr auto auto; }
+  .burger { display: grid; grid-column: 3; }
+  /* The menu button stands to the right of the light, so this hangs from the whole bar and not from the light. */
+  .net { position: static; }
+  .net > div { right: 16px; top: calc(100% + 8px); }
 }
 @media (max-width: 760px) {
   .top > div { padding-inline: 18px; gap: 12px; }
