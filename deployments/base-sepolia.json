@@ -1,0 +1,43 @@
+{
+  "net": {
+    "chainId": 84532,
+    "name": "Base Sepolia",
+    "rpcUrl": "https://base-sepolia-rpc.publicnode.com",
+    "backup": "https://sepolia.base.org",
+    "explorer": "https://sepolia.basescan.org",
+    "baton": "0x175913daa86826e394a2a4973ca266ed49f439a2",
+    "token": "0xa72b82f54b4a98c37b74e6b1f8fd0cc5545f8773",
+    "batch": "0x05c5c7463cd99d21414bf6d040e8d94ec4e1b2d3",
+    "passkeys": "0x9ae9e309b2a8dac4fb09ce73e9b0c1cb13715b83",
+    "pools": "0x138ca4afb6449ab804ef06289f8d33d6086a01d1",
+    "deployBlock": 79455565
+  },
+  "minWindow": 10,
+  "txs": {
+    "TestRupee": {
+      "address": "0xa72b82f54b4a98c37b74e6b1f8fd0cc5545f8773",
+      "tx": "0x13f515a19b393489e5f0005e12eff07748cdb8109108d74c38dc143f0c1459f2",
+      "gas": "1043093"
+    },
+    "Baton": {
+      "address": "0x175913daa86826e394a2a4973ca266ed49f439a2",
+      "tx": "0x0e738d579d8e498d7af68d519a0d416f3be53ade14a76d81a360c74f424475e4",
+      "gas": "5236104"
+    },
+    "Batch": {
+      "address": "0x05c5c7463cd99d21414bf6d040e8d94ec4e1b2d3",
+      "tx": "0x034044d0b264eaf4080347f45ac90526f13365193177631515ebc03014bdad7a",
+      "gas": "169099"
+    },
+    "Passkeys": {
+      "address": "0x9ae9e309b2a8dac4fb09ce73e9b0c1cb13715b83",
+      "tx": "0x343c7786f09fda58085384cebcb5329573144508e5b8f02aed5603ebef62358c",
+      "gas": "1189710"
+    },
+    "Pools": {
+      "address": "0x138ca4afb6449ab804ef06289f8d33d6086a01d1",
+      "tx": "0x4e51872da001171d4431d760a9eb1d95840aa74a1d5aac05bf725f802349d62a",
+      "gas": "2267989"
+    }
+  }
+}

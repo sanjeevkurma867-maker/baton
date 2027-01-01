@@ -38,7 +38,15 @@ You need no wallet, no account and no test money.
 | <img src="docs/images/seal.jpg" width="230" alt="A phone in Telugu. The camera sees the seal, and every seed has a yellow mark because it is where it should be."> | <img src="docs/images/codes.jpg" width="230" alt="A phone in Telugu with no internet. It shows its signature as a moving code for the other phone to read."> | <img src="docs/images/carrier.jpg" width="400" alt="A courier's public record: 22,500 rupees behind them, 2,500 of it their own, one parcel delivered, never found responsible."> |
 
 <!-- contracts:start -->
-The contracts are not on a public test network yet. `npm run deploy -- base-sepolia` puts them there and fills in this table.
+The contracts are live on **Base Sepolia** (chain 84532).
+
+| Contract | What it does | Address | Deployed in |
+|---|---|---|---|
+| **Baton** | Holds the money and decides who pays | [`0x175913daa86826e394a2a4973ca266ed49f439a2`](https://sepolia.basescan.org/address/0x175913daa86826e394a2a4973ca266ed49f439a2#code) | [0x0e738d57…](https://sepolia.basescan.org/tx/0x0e738d579d8e498d7af68d519a0d416f3be53ade14a76d81a360c74f424475e4) |
+| **TestRupee** | Play money that anyone can make | [`0xa72b82f54b4a98c37b74e6b1f8fd0cc5545f8773`](https://sepolia.basescan.org/address/0xa72b82f54b4a98c37b74e6b1f8fd0cc5545f8773#code) | [0x13f515a1…](https://sepolia.basescan.org/tx/0x13f515a19b393489e5f0005e12eff07748cdb8109108d74c38dc143f0c1459f2) |
+| **Batch** | Sends several signed actions as one transaction | [`0x05c5c7463cd99d21414bf6d040e8d94ec4e1b2d3`](https://sepolia.basescan.org/address/0x05c5c7463cd99d21414bf6d040e8d94ec4e1b2d3#code) | [0x034044d0…](https://sepolia.basescan.org/tx/0x034044d0b264eaf4080347f45ac90526f13365193177631515ebc03014bdad7a) |
+| **Passkeys** | Makes wallets that open with a fingerprint | [`0x9ae9e309b2a8dac4fb09ce73e9b0c1cb13715b83`](https://sepolia.basescan.org/address/0x9ae9e309b2a8dac4fb09ce73e9b0c1cb13715b83#code) | [0x343c7786…](https://sepolia.basescan.org/tx/0x343c7786f09fda58085384cebcb5329573144508e5b8f02aed5603ebef62358c) |
+| **Pools** | Lets people stand behind a carrier with their money | [`0x138ca4afb6449ab804ef06289f8d33d6086a01d1`](https://sepolia.basescan.org/address/0x138ca4afb6449ab804ef06289f8d33d6086a01d1#code) | [0x4e51872d…](https://sepolia.basescan.org/tx/0x4e51872da001171d4431d760a9eb1d95840aa74a1d5aac05bf725f802349d62a) |
 <!-- contracts:end -->
 
 | If you want to know | Read |
