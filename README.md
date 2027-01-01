@@ -4,6 +4,8 @@
 
 **Video:** https://youtu.be/xSEj6VYRDWI (4 min 42 s). Jump to [the seal](https://youtu.be/xSEj6VYRDWI?t=25), [the thief](https://youtu.be/xSEj6VYRDWI?t=102), [the architecture](https://youtu.be/xSEj6VYRDWI?t=186) or [what Baton cannot do](https://youtu.be/xSEj6VYRDWI?t=265).
 
+**Run it yourself:** `npm install`, then `npm run demo`. It needs Node 24 and no settings. [All the steps](#run-it-yourself)
+
 ![Baton's front page asks: Who swapped the phone? Next to it is an open parcel with a brick in it, and a torn seal.](docs/images/home.jpg)
 
 **When a parcel goes wrong, the company that runs the warehouse usually decides who pays. Baton gives that job to a smart contract.**
@@ -250,7 +252,7 @@ It covers routes with one to four carriers, paid in advance and in cash, with th
 
 **Broken on purpose.** `npm run test:mutants` damages the contracts in 464 ways, one at a time. It drops conditions, moves limits by one, skips steps and leaves fields out of what people sign. A test notices every one.
 
-**Whole journeys.** Another 152 contract tests include 39 attacks and random orders, with a check after every step that every rupee belongs to somebody. 99 app tests play up to five separate devices with their own keys and their own internet. 22 tests drive a real browser with a pretend camera and a pretend fingerprint reader. The same 22 also pass in WebKit, the engine that iPhones use (`npm run test:safari`, on a Mac).
+**Whole journeys.** Another 152 contract tests include 39 attacks and random orders, with a check after every step that every rupee belongs to somebody. 100 app tests play up to five separate devices with their own keys and their own internet. 22 tests drive a real browser with a pretend camera and a pretend fingerprint reader. The same 22 also pass in WebKit, the engine that iPhones use (`npm run test:safari`, on a Mac).
 
 **The basics.** Nobody has special rights, because there is no owner and no admin. Every function that moves money is protected against re-entry. A payment that cannot be delivered waits to be collected, so one bad address cannot freeze an order. A signature counts for one order, in one contract, on one chain.
 
@@ -304,14 +306,39 @@ More in [docs/SECURITY.md](docs/SECURITY.md), including ten mistakes we found in
 
 ## Run it yourself
 
-You need Node 24 or newer, on macOS or Linux (on Windows, use WSL).
+You need Node 24 or newer, on macOS or Linux (on Windows, use WSL). There is nothing else to install, and nothing to configure.
 
 ```bash
+git clone https://github.com/sanjeevkurma867-maker/baton
+cd baton
 npm install
 npm run demo
 ```
 
 That compiles the contracts, builds the site, starts a private chain and opens everything at http://localhost:4600. To use real phones, connect them to the same Wi-Fi and open **Use real phones**. The live camera, fingerprints and starting without internet need a secure address, so on a phone they work on the hosted site. On your own Wi-Fi the phone's camera app films the seal, and the page reads the film.
+
+### Settings, for a public network
+
+To run the same site on Base Sepolia, with the contracts that are there already:
+
+```bash
+npm run keys
+npm run build
+npm start
+```
+
+The first command makes a new test account, keeps it in a file called `.env`, and says where to get free test ETH for it. Git ignores that file. These are the settings in it, and [.env.example](.env.example) explains them too:
+
+| Setting | What it is for |
+|---|---|
+| `RELAYER_KEY` | The account that pays the gas for everyone who uses the site. It has no special rights |
+| `DEPLOYER_KEY` | The account that puts contracts on the network. You need it only for contracts of your own, with `npm run deploy -- base-sepolia` |
+| `NETWORK` | `base-sepolia`, `sepolia` or `local` |
+| `RPC_URL` | Your own node, if the public one is slow. You can leave it out |
+
+To put the site online, [render.yaml](render.yaml) tells Render how to build and start it. That is how the live site runs.
+
+### All the commands
 
 | Command | What it does |
 |---|---|
