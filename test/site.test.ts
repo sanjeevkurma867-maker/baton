@@ -106,6 +106,7 @@ test("the README and the site send people to the same video and the same code", 
   for (const [, to] of readme.matchAll(/https:\/\/youtu\.be\/([\w-]+)/g)) assert.ok(VIDEO.endsWith(to), `an old video: ${to}`);
   assert.ok(readme.includes(`(${CODE}/actions/`), "the sign for the tests belongs to this repository");
   for (const what of ["Live site", "Video", "Project document", "Contract", "Run it yourself"]) assert.match(readme.slice(0, 2500), new RegExp(`^\\*\\*${what}:\\*\\* `, "m"), `${what} is missing at the top`);
+  assert.match(readme, /^## Project abstract$/m, "the organisers ask for a project abstract");
   const { net } = JSON.parse(readFileSync("deployments/base-sepolia.json", "utf8")) as { net: Net };
   assert.equal(/^\*\*Contract:\*\* \[(0x\w{40})\]/m.exec(readme)?.[1], net.baton, "the contract at the top is the one that is online");
 });

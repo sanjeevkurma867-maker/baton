@@ -4,13 +4,15 @@
 
 **Video:** https://youtu.be/xSEj6VYRDWI (4 min 42 s). Jump to [the seal](https://youtu.be/xSEj6VYRDWI?t=25), [the thief](https://youtu.be/xSEj6VYRDWI?t=102), [the architecture](https://youtu.be/xSEj6VYRDWI?t=186) or [what Baton cannot do](https://youtu.be/xSEj6VYRDWI?t=265).
 
-**Project document:** [Baton.pdf](docs/Baton.pdf), seven pages with the problem, the solution and the architecture
+**Project document:** [Baton.pdf](docs/Baton.pdf), seven pages with the problem, the solution and the architecture. [Short abstract](#project-abstract)
 
 **Contract:** [0x175913daa86826e394a2a4973ca266ed49f439a2](https://base-sepolia.blockscout.com/address/0x175913daa86826e394a2a4973ca266ed49f439a2?tab=contract) on Base Sepolia, a public test network. Its source code is there too. [All five contracts](#the-contracts)
 
 **Run it yourself:** `npm install`, then `npm run demo`. It needs Node 24 and no settings. [All the steps](#run-it-yourself)
 
 ![Baton's front page asks: Who swapped the phone? Next to it is an open parcel with a brick in it, and a torn seal.](docs/images/home.jpg)
+
+## Project abstract
 
 **When a parcel goes wrong, the company that runs the warehouse usually decides who pays. Baton gives that job to a smart contract.**
 
