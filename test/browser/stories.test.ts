@@ -50,7 +50,7 @@ test("cases from the public network are shown there, and on no other network", {
   const there = await visit("/#/how", PUBLIC);
   await there.see("Cases this contract has decided");
   const links = await there.run<string[]>(`[...document.querySelectorAll(".decided a")].map((a) => a.getAttribute("href"))`);
-  assert.deepEqual(links, [...live.stories, live.phones].map((c) => c.case));
+  assert.deepEqual(links, [...live.stories, ...live.more].map((c) => c.case));
   for (const link of links) assert.match(link, /^#\/case\/0x[0-9a-f]{64}\/\d+$/);
 });
 

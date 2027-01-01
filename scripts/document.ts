@@ -55,7 +55,7 @@ const pages = [
   </div>
   <p class="rule">You are responsible for a parcel until you show that the next person signed for it in good condition.</p>
   <dl class="facts">
-    <div><dt>${live.stories.length} of ${live.stories.length}</dt><dd>stories played on ${live.network}, with ${live.transactions} real transactions</dd></div>
+    <div><dt>${live.stories.length} of ${live.stories.length}</dt><dd>stories played on ${live.network}. With a belt and four phones, that made ${live.transactions} real transactions</dd></div>
     <div><dt>${million(every.moves)}</dt><dd>moves tried against one honest person, who never lost the item or its price</dd></div>
     <div><dt>About 30 paise</dt><dd>is what the network charges for an honest order on Base</dd></div>
     <div><dt>Nobody</dt><dd>owns the contract, can pause it, or can change it</dd></div>
@@ -222,7 +222,7 @@ const pages = [
   ], "addresses")}
   <h3 class="gap">Every story, played there through the site</h3>
   <p class="wide">A computer pressed the buttons in a real browser, and everything after that was real. Each number opens a transaction.</p>
-  ${table(["Who cheats", "How it ended", "Transactions"], [...live.stories, live.phones].map((s) =>
+  ${table(["Who cheats", "How it ended", "Transactions"], [...live.stories, ...live.more].map((s) =>
     [s.title, s.end, s.txs.map((x, i) => a(`${net.explorer}/tx/${x.hash}`, String(i + 1))).join(" ")]), "played")}
   <h3 class="gap">It has to work at a real door</h3>
   <div class="cards three">

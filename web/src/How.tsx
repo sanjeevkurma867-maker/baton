@@ -323,10 +323,11 @@ const Decided = () => (
     <p>
       On {new Date(live.played).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })} a
       computer played every story on {live.network}. It also took one order to the door and back on the pages of four
-      phones. Open a case to read what the contract recorded, with a link to every transaction.
+      phones, and sent six parcels over the belt of the warehouse. Open a case to read what the contract recorded, with a
+      link to every transaction.
     </p>
     <ul>
-      {[...live.stories, live.phones].map((c) => (
+      {[...live.stories, ...live.more].map((c) => (
         <li key={c.id}><a className="lit" href={c.case}><b>{c.title}</b><span>{c.end}</span><Icon of={ArrowRight} /></a></li>
       ))}
     </ul>

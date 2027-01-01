@@ -1,10 +1,11 @@
 // Plays every story on the public test network, in a real browser and with real clicks, and keeps the proof: how each
-// one ended, and the transactions that anybody can open. Meanwhile the pages of four phones take one order to the door and back.
+// one ended, and the transactions that anybody can open. Meanwhile the pages of four phones take one order to the door and
+// back, and six parcels run over the belt of a warehouse.
 //
 //   npm run live                          the site on this computer, on the network named in .env
 //   npm run live -- https://…             the site that is online
 //   npm run live -- check https://…       one story and nothing written down. Do this before you show it to anybody
-//   npm run live -- honest phones         only these, and the others stay as they were
+//   npm run live -- honest phones belt    only these, and the others stay as they were
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createPublicClient, formatEther, http, type Hex } from "viem";
 import type { Net } from "../shared/protocol.ts";
@@ -28,7 +29,7 @@ type Played = { id: string; title: string; end: string; seconds: number; case: s
 /** What docs/live.json holds. */
 export type Found = {
   network: string; chainId: number; baton: string; explorer: string | null; played: string; transactions: number; gas: number;
-  eth: string; stories: Played[]; phones: Played;
+  eth: string; stories: Played[]; more: Played[];
 };
 
 const net = await (await fetch(`${url}/api/config`)).json() as Net;
@@ -79,6 +80,29 @@ async function phones(chrome: Browser): Promise<Played> {
   return { id: "phones", title: "Cash at the door, and the buyer sends it back", end: "The item went back to the seller", seconds, case: link, txs };
 }
 
+/** Six parcels run over the belt. One box has been opened, one scanner is stolen, and two parcels get lost. */
+async function belt(chrome: Browser): Promise<Played> {
+  const began = Date.now();
+  const page = await chrome.device(`${url}/#/warehouse`);
+  const end = "Each loss was paid by whoever signed last";
+  for (const [press, see] of [
+    ["Start the belt", "Five boxes left, and one stayed"],
+    ["A thief takes the courier's scanner", "One signature stops the stolen scanner"],
+    ["Two parcels never arrive", "The receipts say who had them last"],
+    ["Sign with the stolen scanner", "The contract refuses the stolen scanner"],
+    ["Let the time run out", end],
+  ]) {
+    await page.press(press);
+    await page.see(see, 180);
+  }
+  const seconds = Math.round((Date.now() - began) / 1000);
+  if (page.errors.length) throw new Error(page.errors.join("\n"));
+  const [link, txs] = await page.run<[string, Tx[]]>(`[document.querySelector('.dock a[href^="#/case/"]').getAttribute("href"), ${TXS}]`);
+  console.log(`  Six parcels on the belt of a warehouse: ${seconds} s, ${txs.length} transactions`);
+  return { id: "belt", title: "Six parcels on a belt, and two of them get lost", end, seconds, case: link, txs };
+}
+const MORE = { phones, belt };
+
 const chrome = await launch();
 try {
   if (check) {
@@ -90,33 +114,38 @@ try {
     const FILE = new URL("../docs/live.json", import.meta.url);
     const old = existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")) as Found : null;
     const named = (id: string) => words.includes(id);
-    const some = old?.baton === net.baton && (named("phones") || stories.some((s) => named(s.id)));
-    // All at the same time, as if seventeen people were on the site.
-    const table = !some || named("phones") ? phones(chrome) : Promise.resolve(old!.phones);
-    const games = stories.map((s) => (!some || named(s.id) ? play(chrome, s) : Promise.resolve(old!.stories.find((o) => o.id === s.id)!)));
-    const wrong = (await Promise.allSettled([table, ...games])).flatMap((r) => (r.status === "rejected" ? [`  ✖ ${(r.reason as Error).message}`] : []));
+    const some = old?.baton === net.baton && [...Object.keys(MORE), ...stories.map((s) => s.id)].some(named);
+    const again = (id: string, run: () => Promise<Played>) => {
+      const before = some && !named(id) && [...old.stories, ...old.more].find((o) => o.id === id);
+      return before ? Promise.resolve(before) : run();
+    };
+    // All at the same time, as if eighteen people were on the site.
+    const games = stories.map((s) => again(s.id, () => play(chrome, s)));
+    const others = Object.entries(MORE).map(([id, run]) => again(id, () => run(chrome)));
+    const wrong = (await Promise.allSettled([...games, ...others])).flatMap((r) => (r.status === "rejected" ? [`  ✖ ${(r.reason as Error).message}`] : []));
     if (wrong.length) throw new Error(`${wrong.length} went wrong.\n${wrong.join("\n")}`);
-    const [home, played] = [await table, await Promise.all(games)];
-    const all = [...played, home].flatMap((p) => p.txs.map((x) => x.hash));
-    if ([...played, home].some((p) => !p.txs.length)) throw new Error("A page did not show its transactions.");
+    const [played, more] = [await Promise.all(games), await Promise.all(others)];
+    const every = [...played, ...more];
+    const all = every.flatMap((p) => p.txs.map((x) => x.hash));
+    if (every.some((p) => !p.txs.length)) throw new Error("A page did not show its transactions.");
     const receipts = await Promise.all(all.map((hash) => client.getTransactionReceipt({ hash })));
     if (receipts.some((r) => r.status !== "success")) throw new Error("One of the transactions failed.");
     const fees = receipts.reduce((sum, r) => sum + r.gasUsed * r.effectiveGasPrice + BigInt((r as { l1Fee?: Hex }).l1Fee ?? 0), 0n);
     const found: Found = {
       network: net.name, chainId: net.chainId, baton: net.baton, explorer: net.explorer, played: new Date().toISOString().slice(0, 10),
-      transactions: all.length, gas: Number(receipts.reduce((sum, r) => sum + r.gasUsed, 0n)), eth: formatEther(fees), stories: played, phones: home,
+      transactions: all.length, gas: Number(receipts.reduce((sum, r) => sum + r.gasUsed, 0n)), eth: formatEther(fees), stories: played, more,
     };
     writeFileSync(FILE, `${JSON.stringify(found, null, 2)}\n`);
-    const day = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    const day = new Date(found.played).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); // as on the explorer
     const link = (x: Tx, i: number) => `[${i + 1}](${net.explorer}/tx/${x.hash})`;
     const line = ({ title, end, txs }: Played) => `| ${title} | ${end} | ${txs.map(link).join(" ")} |`;
     fill("README.md", "live", [
       `**All thirteen stories have been played on ${net.name}**${url.startsWith("https") ? ` through the [live site](${url})` : ""}, on ${day}, in a real browser, with real clicks, and all of them at the same time.`,
-      "Then the pages of four phones took one order to the door and back. The computer pressed their buttons and pretended their fingerprints, and everything after that was real:",
+      "Meanwhile the pages of four phones took one order to the door and back, and six parcels ran over the belt of the warehouse page. The computer pressed the buttons and pretended the fingerprints, and everything after that was real:",
       `${all.length} transactions, and together they cost ${Number(formatEther(fees)).toFixed(6)} test ETH. \`npm run live\` plays them again.`,
       "", "<details><summary><b>Open any of the transactions</b></summary>", "",
       "| Who cheats | How it ended | Transactions |", "|---|---|---|",
-      ...[...played, home].map(line),
+      ...every.map(line),
       "", "</details>",
     ]);
     console.log(`${all.length} transactions for ${formatEther(fees)} test ETH. Wrote docs/live.json and README.md.`);
