@@ -10,6 +10,8 @@
 
 **Run it yourself:** `npm install`, then `npm run demo`. It needs Node 24 and no settings. [All the steps](#run-it-yourself)
 
+**Team:** [sanjeevkurma867-maker](https://github.com/sanjeevkurma867-maker) and [saimahithat-cmd](https://github.com/saimahithat-cmd)
+
 [![An open parcel with a brick in it, and the question: Who swapped the phone? Press the picture to watch the video.](docs/images/film.jpg)](https://youtu.be/cDgDT1bAoyE)
 
 ## Project abstract
