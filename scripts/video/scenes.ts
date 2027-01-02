@@ -100,7 +100,6 @@ const door: Scene = async (cam, { url }) => {
     [0.2, () => cam.watch(money)],
   ]);
   await t.desk.see("+₹19,600", 60);
-  cam.hear("money");
   await pause(1200);
 };
 

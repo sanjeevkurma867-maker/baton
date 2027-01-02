@@ -4,8 +4,8 @@ import { Banknote, Check, CodeXml, Coins, Equal, Gavel, Globe, KeyRound, Link2, 
 import { Fragment, type ReactNode } from "react";
 import type { Line } from "../lines.ts";
 import { At, BatonMark, Rise } from "./Film.tsx";
-import type { Pane, Shot } from "./paint.ts";
-import type { Story } from "./story.ts";
+import { EDGE, place, type Pane, type Ring, type Shot } from "./paint.ts";
+import { FLIGHT, flights, type Story } from "./story.ts";
 import { chance, clamp, glide, land, LEAD, mix, pop, RATE, soft, there } from "./time.ts";
 
 export type Script = {
@@ -147,7 +147,7 @@ const seal = (film: Story): Script => {
           {[...pairs.values()].map(([a, b], k) => <Draw key={k} d={`M${at[a]}L${at[b]}`} k={soft(t, nobody + chance(k) * 1.3, nobody + 0.45 + chance(k) * 1.3)} color="#f6a800" wide={3.4} />)}
           {at.map(([x, y], k) => <circle key={k} cx={x} cy={y} r={13 * pop(t, nobody + chance(k + 900) * 1.2, 0.3)} fill="none" stroke="#f6a800" strokeWidth="3.4" />)}
         </svg>
-        {t > turns - 0.2 && <At x={1494} y={490 + 60 * (1 - land(t, turns - 0.15, 0.5))} show={land(t, turns - 0.15, 0.4) * (1 - out)} className="card key"><p><KeyRound size={38} />The key of this box</p><div /></At>}
+        {t > turns - 0.2 && <At x={1494} y={490 + 60 * (1 - land(t, turns - 0.15, 0.5))} show={land(t, turns - 0.15, 0.4) * (1 - out)} className="card key"><p><KeyRound size={38} />This box signs as</p><div /></At>}
         {fly > 0 && [...key].map((c, n) => {
           const from = at[(n * 29 + 7) % at.length], [x, y] = glyph(n), k = soft(t, turns + n * 0.012, turns + 0.62 + n * 0.012), lift = Math.sin(k * Math.PI) * (60 + 90 * chance(n));
           return <At key={n} x={mix(from[0], x, k)} y={mix(from[1], y, k) - lift} scale={mix(0.5, 1, k)} show={clamp(k * 6) * (1 - out)} className="glyph" style={{ color: k > 0.97 ? "#0f1f19" : "#f6a800" }}>{c}</At>;
@@ -220,21 +220,42 @@ const door = (film: Story): Script => {
   const { tracks } = film.reel, looks = film.acts("look");
   // Everybody can be seen at first. Then one screen after the other comes to the front.
   const WIDEVIEW = [[420, 498, 1.06, 20], [905, 498, 1.06, 4], [1450, 498, 1.16, -16]];
-  const close = (k: number) => tracks.map((_, n) => (n === k ? [k === 2 ? 1180 : 900, 496, k === 2 ? 1.5 : 1.14, 0] : n < k ? [(k === 2 ? 360 : 360) - (k - n - 1) * 470, 510, 0.92, 26] : [(k === 0 ? 1410 : 1490) + (n - k - 1) * 560, 510, 0.92, -26]));
+  const close = (k: number) => tracks.map((_, n) => (n === k ? [k === 2 ? 1030 : 900, 496, k === 2 ? 1.5 : 1.14, 0] : n < k ? [360 - (k - n - 1) * 470, 510, 0.92, 26] : [(k === 0 ? 1410 : 1490) + (n - k - 1) * 560, 510, 0.92, -26]));
   const goals = [{ at: 0, to: WIDEVIEW.flat() }, ...looks.map((l) => ({ at: l.at, to: (l.k === undefined ? WIDEVIEW : close(l.k)).flat() }))];
+  // Row by row, the table on the third screen shows where the money goes.
+  const money = flights(film), row = (n: number) => ({ x: 30, y: 125 + n * 34, width: 460, height: 30 });
+  const rings = (t: number): Ring[] => money.flatMap(({ from, to, at, go, end }) => [[from, at], [to, go + FLIGHT - 0.15]].map(([n, begin]) => (
+    { box: row(n), strength: soft(t, begin - 0.1, begin + 0.3) * (1 - soft(t, end - 0.1, end + 0.25)), drawn: land(t, begin - 0.05, 0.75) }
+  ))).filter((r) => r.strength > 0);
   const way = glide(goals, film.reel.seconds + 1, 0.12, 0.42), lit = glide([{ at: 0, to: tracks.map(() => 1) }, ...looks.map((l) => ({ at: l.at, to: tracks.map((_, k) => (l.k === undefined || l.k === k ? 1 : 0)) }))], film.reel.seconds + 1, 0.1, 0.3);
   const panes = (t: number): Pane[] => {
     const at = way(t), light = lit(t);
     return tracks.map((track, k) => {
       const [x, y, scale, turn] = at.slice(k * 4, k * 4 + 4), come = land(t, LEAD - 0.35 + k * 0.12, 0.9);
-      return { ...film.seen(k, t), phone: true, width: track.width, height: track.height, x: x + 500 * (1 - come), y, scale, turn: turn - 40 * (1 - come), tilt: 2 * (1 - light[k]), alpha: clamp(come * 1.5), dark: 0.5 * (1 - light[k]) };
+      return { ...film.seen(k, t), phone: true, width: track.width, height: track.height, x: x + 500 * (1 - come), y, scale, turn: turn - 40 * (1 - come), tilt: 2 * (1 - light[k]), alpha: clamp(come * 1.5), dark: 0.5 * (1 - light[k]), rings: k === 2 ? rings(t) : [], dim: 0.42 };
     });
   };
   return {
     panes,
     Art: ({ t }) => {
-      const light = lit(t);
-      return <>{panes(t).map((p, k) => <At key={k} x={p.x} y={p.y - (p.height / 2 + 11) * p.scale - 30} show={(p.alpha ?? 1) * (0.35 + 0.65 * light[k]) * (p.y - (p.height / 2) * p.scale > 60 ? 1 : 0)} className="screen">{tracks[k].title}</At>)}</>;
+      const light = lit(t), all = panes(t);
+      return <>
+        {all.map((p, k) => <At key={k} x={p.x} y={p.y - (p.height / 2 + 11) * p.scale - 30} show={(p.alpha ?? 1) * (0.35 + 0.65 * light[k]) * (p.y - (p.height / 2) * p.scale > 60 ? 1 : 0)} className="screen">{tracks[k].title}</At>)}
+        {money.map(({ from, to, sum, words, go, end }) => {
+          const [a, b] = [from, to].map((n) => place(all[2], EDGE + 497, EDGE + row(n).y + 15)), out = 1 - soft(t, end - 0.1, end + 0.25), k = soft(t, go, go + FLIGHT), wide = 250;
+          if (k <= 0 || out <= 0) return null;
+          // The arrow goes out of the one row, around, and into the other. The sum flies ahead of it.
+          const on = (p: number, q: number, r: number, s: number) => (1 - k) ** 3 * p + 3 * (1 - k) ** 2 * k * q + 3 * (1 - k) * k * k * r + k ** 3 * s;
+          return <Fragment key={sum}>
+            <svg className="whole" opacity={out}>
+              <Draw d={`M${a.x} ${a.y}C${a.x + wide} ${a.y} ${b.x + wide} ${b.y} ${b.x + 8} ${b.y}`} k={k} color="#f6c217" wide={7} />
+              <Draw d={`M${b.x + 30} ${b.y - 19}L${b.x + 8} ${b.y}l22 19`} k={land(t, go + FLIGHT - 0.12, 0.25)} color="#f6c217" wide={7} />
+            </svg>
+            <At x={on(a.x, a.x + wide, b.x + wide, b.x)} y={on(a.y, a.y, b.y, b.y)} scale={0.7 + 0.3 * Math.sin(Math.PI * k)} show={clamp(k * 12) * (1 - soft(t, go + FLIGHT - 0.14, go + FLIGHT + 0.06)) * out} className="sum"><Banknote size={34} />{sum}</At>
+            <div className="flight" style={{ left: a.x + wide * 0.75 + 30, top: (a.y + b.y) / 2, opacity: soft(t, go + 0.4, go + 0.75) * out, transform: `translate(${24 * (1 - land(t, go + 0.4, 0.6))}px, -50%)` }}><b>{sum}</b><p>{words}</p></div>
+          </Fragment>;
+        })}
+      </>;
     },
   };
 };

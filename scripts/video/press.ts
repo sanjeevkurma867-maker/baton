@@ -26,6 +26,13 @@ function key() {
   return privateKeyToAccount(made.sealed.key).address;
 }
 
+const moving = (shot: string, n: number) => join(MOVES, shot, `${String(n).padStart(4, "0")}.jpg`);
+/** While a 3D shot is not finished, the picture before has to do. Then everything that is drawn over it has to wait too. */
+function shown(shot: string, n: number) {
+  for (let k = n; k >= 0 && n - k < 40; k--) if (existsSync(moving(shot, k))) return k;
+  return n;
+}
+
 export function factsOf(links: string[], live: boolean): Facts {
   const code = readFileSync("contracts/src/Baton.sol", "utf8").split("\n"), from = code.findIndex((l) => l.includes("function _checkSignatures")), to = code.indexOf("    }", from);
   const gas = JSON.parse(readFileSync("docs/gas.json", "utf8")) as Record<string, number>;
@@ -34,7 +41,7 @@ export function factsOf(links: string[], live: boolean): Facts {
     key: key(), links, live,
     lines: code.slice(from, to + 1).map((text, k): [number, string] => [from + k + 1, text.slice(4)]).filter(([, text]) => !/Hashes\.WRONG|block\.timestamp/.test(text)),
     gas: ["Buyer pays into the contract", "Buyer's signature is recorded", "Final payout after the return window"].map((name) => [name, gas[name]]),
-    marks: Object.fromEntries(shots.filter((name) => existsSync(join(MOVES, name, "marks.json"))).map((name) => [name, JSON.parse(readFileSync(join(MOVES, name, "marks.json"), "utf8"))])),
+    marks: Object.fromEntries(shots.filter((name) => existsSync(join(MOVES, name, "marks.json"))).map((name) => [name, (JSON.parse(readFileSync(join(MOVES, name, "marks.json"), "utf8")) as [number, number][][]).map((_, n, all) => all[shown(name, n)])])),
     frames: Object.fromEntries(shots.map((name) => [name, Math.max(...readdirSync(join(MOVES, name)).map((f) => parseInt(f)).filter((n) => n >= 0)) + 1])),
   };
 }
@@ -45,9 +52,8 @@ export async function serve(facts: Facts): Promise<string> {
   const text = JSON.stringify(facts);
   const server = createServer((ask, answer) => {
     const name = decodeURIComponent(new URL(ask.url!, "http://film").pathname);
-    let file = name.startsWith("/reels/") ? join(REELS, name.slice(7)) : name.startsWith("/moves/") ? join(MOVES, name.slice(7)) : name.startsWith("/art/") ? join("web/public", name) : join(PAGE, name === "/" ? "index.html" : name);
-    // While a 3D shot is not finished, the picture before has to do.
-    for (let back = 0; name.startsWith("/moves/") && !existsSync(file) && back < 40; back++) file = file.replace(/(\d{4})\.jpg$/, (_, n: string) => `${String(Math.max(0, Number(n) - 1)).padStart(4, "0")}.jpg`);
+    const [, shot, n] = name.match(/^\/moves\/([a-z]+)\/(\d+)\.jpg$/) ?? [];
+    const file = name.startsWith("/reels/") ? join(REELS, name.slice(7)) : shot ? moving(shot, shown(shot, Number(n))) : name.startsWith("/art/") ? join("web/public", name) : join(PAGE, name === "/" ? "index.html" : name);
     if (name === "/facts.json") return void answer.writeHead(200, { "content-type": "application/json" }).end(text);
     if (!existsSync(file)) return void answer.writeHead(404).end();
     answer.writeHead(200, { "content-type": KINDS[extname(file)] ?? "application/octet-stream", "cache-control": "no-store" }).end(readFileSync(file));

@@ -104,8 +104,8 @@ const PANE = `${HEAD}${SHARP}
 uniform sampler2D page, old, bar;
 uniform vec2 size;
 uniform vec4 how; // bar, edge, round, fade
-uniform vec4 box[2];
-uniform vec3 ring[2]; // strength, drawn, how much it dims the rest
+uniform vec4 box[4];
+uniform vec3 ring[4]; // strength, drawn, how much it dims the rest
 uniform vec2 shade; // dark, alpha
 void main() {
   vec2 p = at * size, low = vec2(how.y, how.y + how.x), inner = size - low - how.y, uv = (p - low) / inner;
@@ -113,11 +113,16 @@ void main() {
   vec2 s = stepOf(uv);
   vec3 c = look(page, uv, s);
   if (how.w > 0.) c = mix(c, look(old, uv, s), how.w);
-  float light = 1.;
-  for (int k = 0; k < 2; k++) if (ring[k].x > 0.) light -= ring[k].x * ring[k].z * smoothstep(0., 5., edge(p - low, box[k].xy + box[k].zw * .5, box[k].zw * .5 + 3., 16.));
+  // What is in none of the boxes gets darker. Several boxes can be lit at the same time.
+  float all = 0., here = 0., dim = 0.;
+  for (int k = 0; k < 4; k++) if (ring[k].x > 0.) {
+    all += ring[k].x; dim = ring[k].z;
+    here += ring[k].x * (1. - smoothstep(0., 5., edge(p - low, box[k].xy + box[k].zw * .5, box[k].zw * .5 + 3., 16.)));
+  }
+  float light = 1. - dim * clamp(min(all, 1.) - here, 0., 1.);
   c = mix(vec3(3, 27, 20) / 255., c, light);
   if (how.x > 0. && p.y < how.x) { vec2 b = vec2(at.x, p.y / how.x); c = look(bar, b, stepOf(b)); c = mix(vec3(3, 27, 20) / 255., c, mix(1., light, .75)); }
-  for (int k = 0; k < 2; k++) if (ring[k].x > 0.) {
+  for (int k = 0; k < 4; k++) if (ring[k].x > 0.) {
     vec2 middle = box[k].xy + box[k].zw * .5, q = (p - low - middle) / (box[k].zw * .5);
     float d = edge(p - low, middle, box[k].zw * .5 + 5., 16.), turn = fract(atan(q.y, q.x) / 6.28319 + .625);
     float on = ring[k].x * smoothstep(ring[k].y + .004, ring[k].y - .004, turn * .992);
@@ -253,10 +258,10 @@ export class Painter {
         return [(q.x / (WIDE / 2) - 1) * q.w, (1 - q.y / (HIGH / 2)) * q.w, 0, q.w];
       });
       this.draw(SHADOW, corners(0.22, 22), { size, how: [round, 64, 0.5 * alpha] }, {}, [0.22, 0.22]);
-      const two = [0, 1].map((k) => rings[k] ?? { box: { x: 0, y: 0, width: 1, height: 1 }, strength: 0, drawn: 0 });
+      const four = [0, 1, 2, 3].map((k) => rings[k] ?? { box: { x: 0, y: 0, width: 1, height: 1 }, strength: 0, drawn: 0 });
       this.draw(PANE, corners(0), {
         size, how: [p.bar === undefined || p.phone ? 0 : BAR, p.phone ? EDGE : 0, round, p.before ? p.fade ?? 0 : 0], shade: [dark, alpha],
-        box: two.flatMap(({ box }) => [box.x, box.y, box.width, box.height]), ring: two.flatMap(({ strength, drawn }) => [strength, drawn, p.dim ?? 0.5]),
+        box: four.flatMap(({ box }) => [box.x, box.y, box.width, box.height]), ring: four.flatMap(({ strength, drawn }) => [strength, drawn, p.dim ?? 0.5]),
       }, { page: p.file, old: p.before && p.fade ? p.before : p.file, bar: p.bar === undefined ? p.file : `bar ${p.bar}` });
     }
     this.draw(SHADE, whole, { how: [top, bottom] });

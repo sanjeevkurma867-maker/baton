@@ -45,6 +45,8 @@ const MORE: Record<number, (film: Story) => Timed[]> = {
     const box = { x: 40, y: 95, width: 562, height: 505 };
     return [{ at: film.word("2.4", "The", 2) - 0.3, do: "look", box, zoom: 1.24 }, { at: film.word("2.4", "shows") - 0.15, do: "ring", box }];
   },
+  // The coins are heard when the money has come to its new row.
+  4: (film) => flights(film).map(({ go }) => ({ at: go + FLIGHT - 0.1, do: "sound", what: "money" })),
   // The two rows with the money that the warehouse and the courier lock. Then it goes close to what the thief tries.
   5: (film) => [
     { at: film.word("5.2", "warehouse") + 0.15, do: "ring", box: { x: 571, y: 432, width: 299, height: 97 } },
@@ -60,6 +62,16 @@ const MORE: Record<number, (film: Story) => Timed[]> = {
       { at: film.word("7.3", "so") - 0.1, do: "look", box: { x: 0, y: 69, width: 1280, height: 580 }, zoom: 1.25 },
     ];
   },
+};
+
+/** The money that moves when the courier signs at the door: from which row of the table to which one, and when. */
+export const FLIGHT = 0.95;
+export const flights = (film: Story) => {
+  const w = (text: string) => film.word("4.4", text);
+  return [
+    { from: 5, to: 2, sum: "₹20,000", words: "waits in the contract", at: w("₹20,000"), go: w("leaves") + 0.1, end: w("funder") },
+    { from: 7, to: 3, sum: "₹19,600", words: "paid early, for 2%", at: w("funder"), go: w("pays"), end: film.reel.seconds + 1 },
+  ];
 };
 
 export class Story {

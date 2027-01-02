@@ -69,8 +69,16 @@ async function film() {
   env?.stop();
 }
 
+const facts = () => factsOf(site().links, site().live), played = new Map<number, ReturnType<typeof layers>>();
+/** The voice, the music and the sounds of a part. */
+function play(n: number) {
+  if (!played.has(n)) played.set(n, layers(reelOf(n), facts()));
+  return played.get(n)!;
+}
+
 async function draw() {
-  const { links, live: open } = site(), url = await serve(factsOf(links, open)), from = Date.now();
+  parts.forEach(play); // a mistake in the sounds shows now, and not only when everything is drawn
+  const url = await serve(facts()), from = Date.now();
   const jobs = parts.flatMap((part) => {
     rmSync(`${PICTURES}/${part}`, { recursive: true, force: true });
     mkdirSync(`${PICTURES}/${part}`, { recursive: true });
@@ -96,7 +104,7 @@ async function draw() {
 async function join() {
   const missing = every.filter((n) => !existsSync(`${REELS}/${n}/reel.json`) || pictures(n).some((f) => !existsSync(f)));
   if (missing.length) return void console.log(`These parts are not there yet: ${missing.join(", ")}.`);
-  const { links, live: open } = site(), facts = factsOf(links, open), reels = every.map(reelOf), from = Date.now(), { all: sound } = together(reels.map((r) => layers(r, facts)));
+  const reels = every.map(reelOf), from = Date.now(), { all: sound } = together(every.map(play));
   save(`${CACHE}/baton.wav`, sound);
   writeFileSync(`${CACHE}/baton.txt`, every.flatMap(pictures).join("\n"));
   await run(await tool("movie"), [`${OUT}/baton.mp4`, `${CACHE}/baton.wav`, `${CACHE}/baton.txt`, String(RATE), "10"]);

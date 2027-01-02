@@ -31,7 +31,7 @@ function landings(marks: [number, number][][]) {
 const scenes: Record<number, (film: Story, fx: Ears, facts: Facts) => void> = {
   1: (film, fx) => {
     const named = ["seller", "warehouse", "courier", "buyer"].map((n) => film.word("1.2", n)), w = film.word;
-    const [brick, count, full, market, baton] = [w("1.1", "brick") - 0.1, w("1.3", "In") - 0.3, w("1.3", "425") + 0.12, w("1.4", "Today") - 0.25, w("1.6", "Baton") - 0.45];
+    const [brick, count, full, market, baton] = [w("1.1", "brick") - 0.1, w("1.3", "In", 0) - 0.3, w("1.3", "425") + 0.12, w("1.4", "Today") - 0.25, w("1.6", "Baton") - 0.45];
     put(fx, boxes(), { at: 0.42, from: 0, long: 0.62, loud: 1.7, fade: 0.2 });
     put(fx, boxes(), { at: 1.02, from: 1, long: 0.3, loud: 1.6, side: -0.3, fade: 0.1 });
     put(fx, boxes(), { at: 1.36, from: 1.44, long: 0.36, loud: 1.5, side: 0.3, fade: 0.1 });
