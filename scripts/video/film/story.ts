@@ -121,7 +121,7 @@ export class Story {
     return [hold(box.x, box.width, w, FREE.right - FREE.left), hold(box.y + BAR, box.height, h, FREE.bottom - FREE.top), Math.log(zoom)];
   }
 
-  /** The newest picture of a screen, and the one before a cut while they change places. */
+  /** The newest picture of a screen. After a cut, or when another page opens, the one before it goes over into the new one. */
   seen(k: number, t: number) {
     const { pictures } = this.reel.tracks[k];
     const at = (s: number) => {
@@ -129,8 +129,8 @@ export class Story {
       while (low < high) { const m = (low + high + 1) >> 1; if (pictures[m].at <= s + 1e-4) low = m; else high = m - 1; }
       return `/reels/${this.reel.part}/${pictures[low].file}`;
     };
-    const cut = this.acts("cut").findLast((c) => c.at <= t && t < c.at + 0.5);
-    return cut ? { file: at(Math.max(t, cut.at + 0.06)), before: at(cut.at - 0.02), fade: 1 - soft(t, cut.at, cut.at + 0.5) } : { file: at(t) };
+    const cut = [...this.acts("cut").map(({ at }) => ({ at, to: at + 0.06 })), ...this.acts("turn")].findLast((c) => c.at <= t && t < Math.max(c.at + 0.5, c.to));
+    return cut ? { file: at(Math.max(t, cut.to)), before: at(cut.at - 0.02), fade: 1 - soft(t, cut.at, cut.at + 0.5) } : { file: at(t) };
   }
 
   /** What is lit up on the page. Two at a time, because one goes out while the next one comes. */

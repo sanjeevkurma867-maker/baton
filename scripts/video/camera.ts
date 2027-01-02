@@ -17,7 +17,7 @@ export type Box = { x: number; y: number; width: number; height: number };
 /** What happened on the screen, in seconds of the film. `k` is the screen it happened on, when there are several. */
 export type Act = { at: number; k?: number } & (
   | { do: "move"; x: number; y: number; ms: number } | { do: "press" } | { do: "tap"; x: number; y: number } | { do: "rest" }
-  | { do: "ring"; box: Box | null } | { do: "look"; box: Box | null; zoom?: number } | { do: "scroll" } | { do: "cut" } | { do: "note"; words: string } | { do: "address"; url: string }
+  | { do: "ring"; box: Box | null } | { do: "look"; box: Box | null; zoom?: number } | { do: "scroll" } | { do: "cut" } | { do: "turn"; to: number } | { do: "note"; words: string } | { do: "address"; url: string }
   | { do: "stamp"; words: string } | { do: "sound"; what: "yes" | "no" | "money" }
 );
 export type Track = { title: string; phone: boolean; width: number; height: number; pictures: { at: number; file: string }[] };
@@ -131,9 +131,10 @@ export class Camera {
   private do(act: Record<string, unknown>) { this.acts.push({ at: Date.now() / 1000, act }); }
   /** Writes down which page this is, whenever it is another one. */
   private async where() {
-    const url = await this.page.run<string>("location.host + location.pathname + location.hash").catch(() => this.address);
-    if (url !== this.address) this.do({ do: "address", url });
+    const url = await this.page.run<string>("location.host + location.pathname + location.hash").catch(() => this.address), other = url !== this.address;
+    if (other) this.do({ do: "address", url });
     this.address = url;
+    return other;
   }
 
   /** A sentence over pictures that do not come from the site. Nothing is filmed in the meantime. */
@@ -211,8 +212,20 @@ export class Camera {
     await pause(90);
     this.do({ do: "press" });
     await pause(60);
+    await this.page.run("void (window.old = document.querySelector('main > *'))");
+    const at = Date.now() / 1000;
     await click(this.page, x, y);
-    await this.where();
+    if (await this.where()) this.turn(at);
+  }
+  /** The old page goes over into the new one. What the site shows while it gets the new page is left out. */
+  private turn(at: number) {
+    const act = { do: "turn", to: at };
+    this.acts.push({ at, act });
+    const ready = `(async () => {
+      const busy = () => old.isConnected || document.querySelector(".waiting") || document.getAnimations().some((a) => a.animationName === "appear" && a.playState === "running");
+      do await new Promise((r) => setTimeout(r, 30)); while (busy());
+    })()`;
+    void this.page.run(ready).then(() => { act.to = Date.now() / 1000; }).catch(() => {});
   }
   /** Goes closer to something, or back to the whole page. */
   async look(what?: string, zoom?: number) { this.do({ do: "look", box: what ? this.box(await this.inView(what)) : null, zoom }); }
@@ -266,7 +279,7 @@ export class Camera {
     const reel: Reel = {
       part, seconds: Math.round((film(to) + TAIL) * RATE) / RATE, // a whole number of pictures
       tracks: this.screens.map(({ title, phone, width, height }, k) => ({ title, phone, width, height, pictures: this.files[k].map(({ at, file }) => ({ at: film(at), file })) })),
-      acts: this.acts.map(({ at, act }) => ({ at: film(at), ...act }) as Act), says: this.said.map(({ at, line }) => ({ line, at: film(at), ...this.voice(line) })),
+      acts: this.acts.map(({ at, act }) => ({ ...act, at: film(at), ...(act.to ? { to: film(act.to as number) } : {}) }) as Act), says: this.said.map(({ at, line }) => ({ line, at: film(at), ...this.voice(line) })),
     };
     writeFileSync(join(this.folder, "reel.json"), JSON.stringify(reel));
     return reel;
