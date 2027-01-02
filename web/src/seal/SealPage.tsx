@@ -94,7 +94,7 @@ export function SealPage() {
         <div className="cannot">
           <h2>What it cannot do</h2>
           <ul>
-            <li><Icon of={Camera} size={24} /><p>A computer made all of these pictures, with tilt, blur, shadows and shine. Real seeds and real phones still have to be tried.</p></li>
+            <li><Icon of={Camera} size={24} /><p>A computer made all of these pictures, with tilt, blur, shadows and shine. These numbers do not cover real seeds and real phones yet.</p></li>
             <li><Icon of={Sprout} size={24} /><p>Somebody could print the seeds on a sheet and raise it by a millimetre. The camera cannot tell, but a finger can, so the app asks people to feel the seeds before they sign.</p></li>
             <li><Icon of={KeyRound} size={24} /><p>The key is no secret. Anyone who has seen the seal can make it again, so it says which seal this is. The person who takes the box checks that it is whole, because they pay if it is not.</p></li>
           </ul>

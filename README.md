@@ -219,7 +219,7 @@ Anyone who has seen a seal can make its key again, so the key says *which* box t
 
 All 48 whole seals were accepted. All 48 photos and all 48 that had been cut and joined 0.2 mm off were refused, and so were 46 of the 48 in which one seed in twenty had moved. These pictures also showed us mistakes that simpler ones had hidden, and we fixed them.
 
-A computer made all of these pictures. **Real seeds and real phones still have to be tried.** `npm run seal` and `npm run light` measure it again, and `npm run film` reads films of real seals from a phone, with the same code.
+A computer made all of these pictures, so **these numbers do not cover real seeds and real phones yet.** `npm run seal` and `npm run light` measure it again, and `npm run film` reads films of real seals from a phone, with the same code.
 
 The seal has to sign **before** anyone opens the box, because opening it moves the seeds. So the seal signs the moment of the handover, and the two people then sign what they found. We got this wrong in our first version, and it matters in practice.
 

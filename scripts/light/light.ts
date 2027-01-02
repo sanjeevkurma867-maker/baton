@@ -1,7 +1,7 @@
 // Light is what fools a camera. This takes pictures of seals in six kinds of light, with the shadows and
 // reflections that light really makes, and lets the code read them that runs on the phones. The seller's
 // phone learns each seal in one kind of light, and the next person looks at it in another, with another
-// phone. Real seeds, real tape and real phones still have to be tried by hand.
+// phone. Real seeds, real tape and real phones are not part of these numbers.
 //
 //   npm run light          8 seals in each light, about four minutes, needs a Mac
 //   npm run light -- 2     fewer seals, and nothing is written down

@@ -2,7 +2,7 @@
 // belt and looks at the seal while the box moves past. That does the same: the camera sees the seeds from one
 // side first and from the other side later. This measures it on drawn pictures, with the same code that runs on
 // the phones. Only a seal that is clearly whole passes, and a person looks at every other box. Real belts, real
-// seeds and real cameras still have to be tried.
+// seeds and real cameras are not part of these numbers.
 //
 //   npm run belt        24 seals for each camera and each speed, and the table in the README
 //   npm run belt -- 4   fewer seals, and nothing is written down

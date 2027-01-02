@@ -1,6 +1,6 @@
 // Measures the seal on about two thousand drawn pictures: how often a whole seal passes, and what the
 // phone says to a printed copy, to another seal and to one that was opened and closed again. Real
-// seeds, real tape and real phones still have to be tried by hand.  npm run seal
+// seeds, real tape and real phones are not part of these numbers.  npm run seal
 import { writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";

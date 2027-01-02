@@ -137,7 +137,7 @@ const pages = [
     <figure><img src="${picture("seal")}" alt="A phone in Telugu checks a seal of mustard seeds"><figcaption>The warehouse's phone checks the seal, here in Telugu.</figcaption></figure>
   </div>
   <p class="wide gap">Anyone who has seen a seal can make its key again, and we say that openly. The key says <i>which</i> box this is. Whether the seal is still whole is a question for the phone of the person taking the box, because that person pays if it is not.</p>
-  <figure class="strip"><img src="${picture("light")}" alt="One seal in six kinds of light"><figcaption>A computer made these pictures. It follows every ray of light from the lamp through the tape to the seeds and back. All 48 whole seals were accepted. All 48 photos and all 48 seals that were cut and joined 0.2 mm off were refused, and so were 46 of 48 in which one seed in twenty had moved. Real seeds and real phones still have to be tried.</figcaption></figure>`,
+  <figure class="strip"><img src="${picture("light")}" alt="One seal in six kinds of light"><figcaption>A computer made these pictures. It follows every ray of light from the lamp through the tape to the seeds and back. All 48 whole seals were accepted. All 48 photos and all 48 seals that were cut and joined 0.2 mm off were refused, and so were 46 of 48 in which one seed in twenty had moved. These numbers do not cover real seeds and real phones yet.</figcaption></figure>`,
 
   // ───────────────────────────── The warehouse ───────────────
   `<div class="field band">
@@ -251,7 +251,7 @@ const pages = [
   <h2>What is new, and what comes next</h2>
   <div class="two">
     <p>Signed pickups on a chain, seals made of lentils, and recognising a random pattern again have all been done before, and the README names them. We did not find anyone who uses them <b>to decide who pays</b>. In Baton the box signs for itself, responsibility travels with it, every parcel is fully covered, and the courier's bond pays for the cash at the door.</p>
-    <p>Next are tests with real seeds, real couriers and a real belt, and reviewers who are chosen at random from a larger group. Zero-knowledge proofs could hide the price and the addresses. ONDC would be a good first home, because there the seller's app, the buyer's app and the courier are different companies already.</p>
+    <p>Next is a trial with real parcels, real couriers and a real belt, and reviewers who are chosen at random from a larger group. Zero-knowledge proofs could hide the price and the addresses. ONDC would be a good first home, because there the seller's app, the buyer's app and the courier are different companies already.</p>
   </div>
   <p class="small">Built with Solidity 0.8.30, OpenZeppelin, Foundry, TypeScript, viem, React, Vite and Hono. The seal is read by our own code, with no image library. A computer made the pictures of the box, the seal and the places in this document.</p>`,
 ];
