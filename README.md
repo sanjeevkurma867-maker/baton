@@ -235,7 +235,7 @@ The seal has to sign **before** anyone opens the box, because opening it moves t
 
 **Nobody has a wallet.** A fingerprint or a face signs. The phone keeps the key, so not even our page can read it, and the contract checks the signature itself. The relay pays the gas. Anyone who has a wallet can use that instead.
 
-**Somebody does not read English.** The phones speak Telugu, Hindi and English and can read every step aloud. We wrote the translations ourselves, and native speakers still have to check them.
+**Somebody does not read English.** The phones speak Telugu, Hindi and English and can read every step aloud. Native speakers still have to check both translations.
 
 **Nobody knows the courier.** The contract keeps a record for each seller and carrier: parcels carried, times found responsible, money behind them. It comes straight from the chain, so no company can polish it.
 
