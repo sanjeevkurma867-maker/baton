@@ -19,7 +19,7 @@ i, em { font-style: normal; }
 
 /* The name of a part */
 .chapter { position: absolute; inset: 0; background: radial-gradient(1100px 760px at 28% 24%, #135240, #0a3a2d 70%, #07291f 100%); overflow: hidden; }
-.number { position: absolute; right: 60px; top: 50%; margin-top: -560px; font-size: 1120px; line-height: 1120px; font-weight: 780; letter-spacing: -0.06em; color: transparent; -webkit-text-stroke: 4px #24604d; }
+.number { font-size: 1120px; font-weight: 780; text-anchor: end; fill: url(#wall); stroke: #24604d; stroke-width: 7px; stroke-linejoin: round; paint-order: stroke; }
 .name { position: absolute; left: 170px; top: 430px; }
 .name h1 { margin-top: 26px; font-size: 168px; line-height: 1.02; font-weight: 740; letter-spacing: -0.036em; }
 .name h1 span, .big span, .title span, .sign h1 span { display: inline-block; overflow: clip; overflow-clip-margin: 4px; padding-bottom: 0.12em; margin-bottom: -0.12em; }

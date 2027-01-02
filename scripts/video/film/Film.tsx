@@ -82,13 +82,21 @@ function Stripes({ k }: { k: number }) {
   return <svg className="whole">{STRIPES.map(([a, b, c]) => <path key={a} d={`M${x + a + LEAN} 0H${x + b + LEAN + 1}L${x + b - LEAN + 1} 1080H${x + a - LEAN}z`} fill={c} />)}</svg>;
 }
 
+/** The number of a part, as an outline. Inside it has the colors of the wall behind it, which hide the lines where the strokes of a digit cross. */
+const Outline = ({ n, x }: { n: number; x: number }) => (
+  <svg className="whole">
+    <radialGradient id="wall" gradientUnits="userSpaceOnUse" cx="537.6" cy="259.2" r="1100" gradientTransform="matrix(1 0 0 0.6909 0 80.1)"><stop stopColor="#135240" /><stop offset="0.7" stopColor="#0a3a2d" /><stop offset="1" stopColor="#07291f" /></radialGradient>
+    <text className="number" x={x} y="933">{n}</text>
+  </svg>
+);
+
 /** The name of a part. It covers the picture first, and then the stripes wipe it away. At the end of a part they bring it back. */
 function Chapter({ film, script, t }: { film: Story; script: Script; t: number }) {
   const { part, seconds } = film.reel, opens = part === 1 ? 0 : soft(t, LEAD - 0.5, LEAD + 0.12), closes = script.last ? 0 : soft(t, seconds - TAIL, seconds + 0.02);
   const card = (clip: string, name: boolean) => (
     <div className="chapter" style={{ clipPath: clip }}>
       {name && <>
-        <b className="number" style={{ transform: `translateX(${mix(60, 0, land(t, 0, 0.9)) - t * 14}px)` }}>{part}</b>
+        <Outline n={part} x={1926 + mix(60, 0, land(t, 0, 0.9)) - t * 14} />
         <div className="name">
           <div style={{ transform: `translateX(${mix(-300, 0, land(t, 0.02, 0.5))}px)`, opacity: soft(t, 0, 0.2) }}><BatonMark width={150} /></div>
           <h1>{TITLES[part].split(" ").map((w, k) => <Rise key={k} k={land(t, 0.04 + k * 0.05, 0.5)}>{w}&nbsp;</Rise>)}</h1>

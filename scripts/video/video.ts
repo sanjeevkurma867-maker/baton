@@ -111,7 +111,9 @@ async function join() {
   writeFileSync(`${OUT}/baton.vtt`, subtitles(reels));
   writeFileSync(`${OUT}/chapters.txt`, chapters(reels));
   const seconds = reels.reduce((sum, r) => sum + r.seconds, 0);
-  await poster(`${CACHE}/moves/opening/0124.jpg`, "docs/images/film.jpg", TITLES[1], `Watch the video, ${clock(seconds)}`);
+  const still = `${CACHE}/moves/opening/0124.jpg`;
+  await poster(still, "docs/images/film.jpg", TITLES[1], `Watch the video, ${clock(seconds)}`);
+  await poster(still, `${OUT}/cover.jpg`, TITLES[1]); // for the place where the film is shown
   console.log(`${OUT}/baton.mp4: ${clock(seconds)} minutes, ${(statSync(`${OUT}/baton.mp4`).size / 1e6).toFixed(0)} MB, ${loudness(sound).all.toFixed(1)} LUFS, written in ${since(from)}`);
   if (seconds > 300) console.log("That is too long. The rules allow five minutes at most.");
 }

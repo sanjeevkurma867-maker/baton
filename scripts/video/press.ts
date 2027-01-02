@@ -89,7 +89,7 @@ export class Press {
 }
 
 /** A 3D picture of the film with a button on it, for people who read about the project and have not seen the film yet. */
-export async function poster(still: string, to: string, question: string, button: string) {
+export async function poster(still: string, to: string, question: string, button?: string) {
   const chrome = await new Chrome().start(), page = await chrome.device("about:blank"), font = readFileSync("node_modules/@fontsource-variable/anek-latin/files/anek-latin-latin-wght-normal.woff2", "base64");
   await page.ask("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1.25, mobile: false });
   await page.run(`document.documentElement.innerHTML = ${JSON.stringify(`<style>
@@ -99,7 +99,8 @@ export async function poster(still: string, to: string, question: string, button
     h1 { position: absolute; left: 0; right: 0; top: 44px; margin: 0; text-align: center; color: #fff; font-size: 104px; line-height: 1; font-weight: 740; letter-spacing: -0.036em; }
     div { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); display: flex; align-items: center; gap: 20px; padding: 13px 40px 13px 13px; border-radius: 60px; background: #f6c217; color: #0a3a2d; font-size: 37px; line-height: 1; font-weight: 720; letter-spacing: -0.015em; white-space: nowrap; box-shadow: 0 18px 50px rgb(2 20 14 / 0.6); }
     span { padding-top: 5px; }
-  </style><img src="data:image/jpeg;base64,${readFileSync(still, "base64")}"><section></section><h1>${question}</h1><div><svg width="74" height="74" viewBox="0 0 74 74"><circle cx="37" cy="37" r="37" fill="#0a3a2d"/><path d="M29 22.5v29a2 2 0 0 0 3 1.7l24-14.5a2 2 0 0 0 0-3.4L32 20.8a2 2 0 0 0-3 1.7z" fill="#f6c217"/></svg><span>${button}</span></div>`)}; Promise.all([document.fonts.load("720 37px Anek"), ...[...document.images].map((i) => i.decode())]).then(() => 1)`);
+    p { position: absolute; left: 48px; bottom: 30px; margin: 0; display: flex; align-items: center; gap: 20px; color: #fff; font-size: 74px; line-height: 1; font-weight: 760; letter-spacing: -0.042em; }
+  </style><img src="data:image/jpeg;base64,${readFileSync(still, "base64")}"><section></section><h1>${question}</h1>${button ? `<div><svg width="74" height="74" viewBox="0 0 74 74"><circle cx="37" cy="37" r="37" fill="#0a3a2d"/><path d="M29 22.5v29a2 2 0 0 0 3 1.7l24-14.5a2 2 0 0 0 0-3.4L32 20.8a2 2 0 0 0-3 1.7z" fill="#f6c217"/></svg><span>${button}</span></div>` : `<p><svg width="120" viewBox="0 0 120 34" style="overflow: visible; transform: rotate(-14deg)"><rect width="120" height="34" rx="17" fill="#f6c217"/><path d="M44 0h32v34H44z" fill="#fff"/></svg>Baton</p>`}`)}; Promise.all([document.fonts.load("720 37px Anek"), ...[...document.images].map((i) => i.decode())]).then(() => 1)`);
   const { data } = await page.ask<{ data: string }>("Page.captureScreenshot", { format: "jpeg", quality: 86 });
   writeFileSync(to, data, "base64");
   chrome.stop();
