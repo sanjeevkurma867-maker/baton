@@ -8,6 +8,7 @@ import belts from "../docs/belt.json" with { type: "json" };
 import { table } from "../scripts/belt-table.ts";
 import { calls, rupees } from "../shared/protocol.ts";
 import { dice } from "../shared/seal/draw.ts";
+import { Session, type Sight } from "../shared/seal/session.ts";
 import { COMPLAINTS } from "../web/src/links.ts";
 import { LEAD, pack, PITCH, run, STEP, type Look } from "../web/src/warehouse/belt.ts";
 import { costs, GAS, SEALING } from "../web/src/warehouse/numbers.ts";
@@ -79,6 +80,26 @@ test("the camera over the belt reads every whole seal, and refuses the opened bo
   assert.ok(answers.some(([n, says]) => n === OPENED && says === "again"), "nobody is blamed after one look");
   for (const [k, { s }] of seen.entries()) assert.ok(!k || Math.abs(s - seen[k - 1].s) <= STEP + 1e-6, "the belt never jumps");
   assert.ok(seen.at(-1)!.s >= LEAD + (GOODS.length - 1) * PITCH + PITCH - 2 * STEP, "the last box gets away from under the camera");
+});
+
+test("a box that the camera doubts twice is not lost: a person holds a phone over it", { timeout: 120_000 }, () => {
+  const r = dice(78), box = { size: "usual" as const, packed: pack(r) }, { key } = box.packed.sealed;
+  const sight: Sight = { step: "tilt", done: 0, corners: null, dots: [], mm: null };
+  /** What happens to the box if the camera's looks at it go like this. "real" is a real look. */
+  const after = (opened: number, ...looks: ("unsure" | "wrong" | "real")[]) => {
+    const said: string[] = [];
+    for (const { says } of run(r, [box], opened, (want) => {
+      const how = looks.shift();
+      return how === "real" ? new Session(want) : { add: () => ({ ...sight, step: how === "wrong" ? "stop" : "tilt", why: "moved" }) };
+    })) if (says) said.push(says === "again" ? says : !("key" in says) ? "refused" : says.key !== key ? "another key" : says.phone ? "whole, says a phone" : "whole");
+    assert.equal(looks.length, 0, "every look was used");
+    return said;
+  };
+  for (const first of ["unsure", "wrong"] as const) {
+    assert.deepEqual(after(-1, first, "real"), ["again", "whole"]);
+    for (const second of ["unsure", "wrong"] as const) assert.deepEqual(after(-1, first, second), ["again", "whole, says a phone"]);
+  }
+  assert.deepEqual(after(0, "unsure", "wrong"), ["again", "refused"], "the phone does not let an opened box through");
 });
 
 test("the README says what was measured on the belt, what a parcel costs, and what people complained about", () => {

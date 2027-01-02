@@ -7,8 +7,8 @@ import { CAMERA, type Look, type Packed, type Size } from "./belt.ts";
 export const SLOWER = 4;
 /** Pictures that wait for their turn. Each of them is 216 kB. */
 const AHEAD = 36;
-/** So long the belt stands still when the camera has something to say, in seconds. */
-const HOLD = { again: 1.1, why: 0.9 };
+/** So long the belt stands still when the camera has something to say, or a person, in seconds. */
+const HOLD = { again: 1.1, why: 0.9, phone: 2.6 };
 
 export type Seal = { packed: Packed; small: Gray };
 export type Playing = {
@@ -85,8 +85,9 @@ export class Reel {
           helper.postMessage({ more: 1 } satisfies Ask);
           if (!here.says) continue;
           says(here);
-          if (here.says === "again" || "why" in here.says) {
-            [hold, part] = [here.says === "again" ? HOLD.again : HOLD.why, 0];
+          const wait = here.says === "again" ? HOLD.again : "why" in here.says ? HOLD.why : here.says.phone ? HOLD.phone : 0;
+          if (wait) {
+            [hold, part] = [wait, 0];
             break;
           }
         }

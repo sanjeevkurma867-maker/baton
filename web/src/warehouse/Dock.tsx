@@ -35,7 +35,7 @@ export function Dock({ chain, again }: { chain: Chain | null; again: () => void 
   const [step, setStep] = useState<Step>("packing");
   const [packed, setPacked] = useState(0);
   const [marks, setMarks] = useState<Mark[]>(() => GOODS.map(() => "waiting"));
-  const [now, setNow] = useState<{ box: number; mark: Mark } | null>(null);
+  const [now, setNow] = useState<{ box: number; mark: Mark; phone?: boolean } | null>(null);
   const [receipts, setReceipts] = useState(0);
   const [took, setTook] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -78,10 +78,10 @@ export function Dock({ chain, again }: { chain: Chain | null; again: () => void 
     setStep("belt");
     let refused: number | null = null, box = -1, before: Look | null = null, doubt: Look | null = null, [sum, count] = [0, 0];
     const said = GOODS.map((): Mark => "waiting");
-    const say = (n: number, mark: Mark) => {
+    const say = (n: number, mark: Mark, phone = false) => {
       said[n] = mark;
       setMarks([...said]);
-      setNow({ box: n, mark });
+      setNow({ box: n, mark, phone });
     };
     const end = await r.play({
       frame: (look, at) => {
@@ -102,14 +102,14 @@ export function Dock({ chain, again }: { chain: Chain | null; again: () => void 
           [refused, doubt] = [n, look];
           return say(n, "refused");
         }
-        say(n, "signed");
+        say(n, "signed", says!.phone);
         signing.push(s.take(n, says!.key).then(() => setReceipts((k) => k + 1)));
       },
     });
     setTook(Math.round(sum / count));
     await Promise.all(signing);
-    // It has never happened in our tests, but a camera may be unsure about a good box, and then this is another story.
-    if (said.some((mark, n) => mark !== (n === OPENED ? "refused" : "signed"))) throw new Error("The camera was not sure about one of the good boxes. Run the belt once more.");
+    // It has never happened in our tests, but even the phone may be unsure about a good box, and then this is another story.
+    if (said.some((mark, n) => mark !== (n === OPENED ? "refused" : "signed"))) throw new Error("The camera and the phone were not sure about one of the good boxes. Run the belt once more.");
     setNow(null);
     if (doubt) show(canvas.current, doubt, "refused"); // what the camera did not like stays on the screen
     await glide(900, (part) => place(end + AWAY * smooth(part), refused));
@@ -200,6 +200,8 @@ export function Dock({ chain, again }: { chain: Chain | null; again: () => void 
               <>
                 {now?.mark === "again" ? (
                   <>{head(`The camera does not like box ${now.box + 1}`)}<p>Nobody is blamed after one look. So the belt runs back, and the camera looks at it once more.</p></>
+                ) : now?.phone ? (
+                  <>{head(`A person looks at box ${now.box + 1}`)}<p>The camera was not sure twice, so somebody held a phone over the seal. Every seed is where the seller left it, and the box goes on.</p></>
                 ) : marks[OPENED] === "refused" && now && now.box <= OPENED + 1 ? (
                   <>{head(`The courier does not take box ${OPENED + 1}`)}<p>Some of its seeds are not where the seller left them, so somebody has opened it in here. The courier's scanner does not sign, and the warehouse still answers for it.</p></>
                 ) : (
@@ -253,7 +255,7 @@ export function Dock({ chain, again }: { chain: Chain | null; again: () => void 
             ) : <canvas ref={canvas} width={CANVAS[0]} height={CANVAS[1]} role="img" aria-label="What the camera over the belt sees" />}
             <figcaption>
               {step === "packing" ? <><b>The seller's phone learns each seal</b><span>{packed} of {GOODS.length}</span></>
-                : running ? <><b>{now ? SAYS[now.mark](now.box + 1) : receipts ? "All six boxes have passed" : "The camera waits for the first box"}</b><span>{SLOWER} times slower</span></>
+                : running ? <><b>{now ? now.phone ? `Box ${now.box + 1}: a phone looked, and it is whole` : SAYS[now.mark](now.box + 1) : receipts ? "All six boxes have passed" : "The camera waits for the first box"}</b><span>{SLOWER} times slower</span></>
                 : <><b>Box {OPENED + 1}, which the camera refused</b>{took > 0 && <span>Read in {took} ms</span>}</>}
             </figcaption>
           </figure>
