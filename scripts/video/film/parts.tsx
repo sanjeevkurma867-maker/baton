@@ -3,7 +3,7 @@
 import { Banknote, Check, CodeXml, Coins, Equal, Gavel, Globe, KeyRound, Link2, LockKeyhole, Scale, ScrollText, ShieldCheck, Smartphone, Store, Wallet, X, type LucideIcon } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import type { Line } from "../lines.ts";
-import { At, BatonMark } from "./Film.tsx";
+import { At, BatonMark, Rise } from "./Film.tsx";
 import type { Pane, Shot } from "./paint.ts";
 import type { Story } from "./story.ts";
 import { chance, clamp, glide, land, LEAD, mix, pop, RATE, soft, there } from "./time.ts";
@@ -19,6 +19,8 @@ export type Script = {
   Art?: (p: { t: number }) => ReactNode;
   note?: (t: number) => string;
   corner?: (t: number) => number;
+  /** How dark the picture gets at the top and at the bottom, where the words are. */
+  edges?: (t: number) => number;
   stamp?: [x: number, y: number][];
 };
 
@@ -27,13 +29,12 @@ const shot = (film: Story, name: string, seconds: number, how: Partial<Shot> = {
   ({ file: `/moves/${name}/${String(clamp(Math.round(seconds * RATE), 0, film.facts.frames[name] - 1)).padStart(4, "0")}.jpg`, ...how });
 const DRAWN = "3D picture, drawn by a computer";
 
-/** Words that come one by one, each when it is spoken. */
-function Big({ film, t, line, from = 0, to, lit = [], className = "" }: { film: Story; t: number; line: Line; from?: number; to?: number; lit?: number[]; className?: string }) {
+/** Words that come one by one, each when it is spoken. Some are yellow, and with some a new line begins. */
+function Big({ film, t, line, from = 0, to, lit = [], rows = [], className = "" }: { film: Story; t: number; line: Line; from?: number; to?: number; lit?: number[]; rows?: number[]; className?: string }) {
   const { at, words } = film.said(line);
   return (
     <h2 className={`big ${className}`}>{words.slice(from, to).map((w, k) => {
-      const come = land(t, at + w.from - 0.1, 0.4);
-      return <Fragment key={k}><span><i style={{ transform: `translateY(${(1 - come) * 108}%)`, color: lit.includes(from + k) ? "#f6c217" : undefined }}>{w.text}</i></span> </Fragment>;
+      return <Fragment key={k}>{rows.includes(from + k) && <br />}<Rise k={land(t, at + w.from - 0.1, 0.4)} color={lit.includes(from + k) ? "#f6c217" : undefined}>{w.text}</Rise> </Fragment>;
     })}</h2>
   );
 }
@@ -50,7 +51,7 @@ const Art = ({ name, width }: { name: string; width: number }) => <img src={`/ar
 // ── 1. Who swapped the phone? ──
 const problem = (film: Story): Script => {
   const named = ["seller", "warehouse", "courier", "buyer"].map((n) => film.word("1.2", n));
-  const [who, places, count, market, lost, baton] = [film.word("1.2", "Who"), named[0] - 0.5, film.word("1.3", "In") - 0.3, film.word("1.4", "Today") - 0.25, film.word("1.5", "So") - 0.15, film.word("1.6", "Baton") - 0.45];
+  const [who, places, count, market, lost, baton] = [film.word("1.2", "Who"), named[0] - 0.5, film.word("1.3", "In", 0) - 0.3, film.word("1.4", "Today") - 0.25, film.word("1.5", "So") - 0.15, film.word("1.6", "Baton") - 0.45];
   const [judge, twice] = [film.word("1.5", "it"), film.word("1.5", "judges")];
   return {
     note: (t) => (t < count ? DRAWN : ""),
@@ -85,8 +86,10 @@ const problem = (film: Story): Script => {
             [400, <Art key="a" name="warehouse" width={190} />, "runs the warehouse", film.word("1.4", "runs")], [960, <Round key="b" of={Banknote} size={104} ground="#dff3e9" color="#0d7a55" />, "holds the money", film.word("1.4", "holds")],
             [1520, <Round key="c" of={ScrollText} size={104} ground="#dff3e9" color="#0d7a55" />, "keeps the records", film.word("1.4", "keeps")],
           ];
+          // The marketplace is alone at first, so the camera is close. It goes back when there is more to see.
+          const close = 1 - soft(t, spots[0][3] - 0.75, spots[0][3] + 0.15), zoom = 1 + 0.8 * close + 0.02 * (t - market) * close;
           const gone = soft(t, baton, baton + 0.35), fall = soft(t, film.word("1.5", "loses") - 0.1, film.word("1.5", "parcel") + 0.35), shake = there(t, film.word("1.5", "loses") - 0.1, film.word("1.5", "loses") + 0.5, 0.15) * Math.sin(t * 60) * 7, away = soft(t, judge - 0.25, judge + 0.15);
-          return <>
+          return <div className="whole" style={{ transformOrigin: "0 0", transform: `translate(${960 - 960 * zoom}px, ${mix(350, 490, close) - 350 * zoom}px) scale(${zoom})` }}>
             <svg className="whole" opacity={tree}>{spots.map(([x, , , at]) => <Draw key={x} d={`M960 470C960 560 ${x} 520 ${x} 606`} k={soft(t, at - 0.2, at + 0.25)} color="#f6c217" wide={6} />)}</svg>
             {spots.map(([x, icon, text, at], k) => {
               const mine = k === 0, hold = mine ? 1 - away : 1 - soft(t, lost, lost + 0.4);
@@ -105,12 +108,12 @@ const problem = (film: Story): Script => {
               <At x={1330} y={708} turn={3} scale={pop(t, film.word("1.5", "itself") - 0.05, 0.35)} show={1 - gone} className="tag red">The accused</At>
               <At x={960} y={470} scale={pop(t, film.word("1.5", "itself"), 0.35)} show={1 - gone}><Equal size={110} strokeWidth={3.4} color="#f6c217" /></At>
             </>}
-          </>;
+          </div>;
         })()}
 
         {t > baton && <>
           <At x={mix(-700, 960, land(t, baton, 0.75))} y={265} turn={mix(-200, -14, land(t, baton, 0.95))}><BatonMark width={350} /></At>
-          <At x={960} y={500} show={soft(t, baton + 0.35, baton + 0.5)} className="title"><span><i style={{ transform: `translateY(${(1 - land(t, baton + 0.35, 0.6)) * 105}%)` }}>Baton</i></span></At>
+          <At x={960} y={500} show={soft(t, baton + 0.35, baton + 0.5)} className="title"><Rise k={land(t, baton + 0.35, 0.6)}>Baton</Rise></At>
           <At x={960} y={700} className="line">
             <span style={{ opacity: soft(t, film.word("1.6", "smart") - 0.15, film.word("1.6", "smart") + 0.15) }}>A smart contract decides. </span>
             <em style={{ opacity: soft(t, film.word("1.6", "nobody") - 0.15, film.word("1.6", "nobody") + 0.15) }}>Nobody controls it.</em>
@@ -151,7 +154,7 @@ const seal = (film: Story): Script => {
         })}
       </>;
     },
-    stamp: [[440, 270]],
+    stamp: [[356, 640]],
   };
 };
 
@@ -244,7 +247,7 @@ const thief = (film: Story): Script => {
     note: (t) => (on(t) > 0.5 ? "3D picture. Only you can look through this window" : ""),
     shots: (t) => (on(t) > 0 ? [shot(film, "swap", t - begin, { alpha: on(t), zoom: mix(1.22, 1, soft(t, from, from + 0.5)) + 0.12 * soft(t, to, to + 0.45) })] : []),
     site: (t) => soft(t, LEAD - 0.5, LEAD + 0.35) * (1 - 0.999 * soft(t, from + 0.1, from + 0.45) * (1 - soft(t, to, to + 0.5))),
-    stamp: [[1330, 330], [1330, 330]],
+    stamp: [[1490, 520], [1490, 520]],
   };
 };
 
@@ -361,24 +364,25 @@ const inside = (film: Story): Script => {
 
 // ── 9. The limits, and the end ──
 const limits = (film: Story): Script => {
-  const begin = film.said("9.2").at - 0.4, baton = film.word("9.2", "That") - 0.1;
+  const begin = film.said("9.2").at - 0.4, baton = film.word("9.2", "That", 1) - 0.1;
   const iconOf = (link: string) => (link.startsWith("0x") ? Wallet : link.startsWith("github") ? CodeXml : Globe);
   return {
     last: true,
     big: ["9.2"],
     corner: (t) => 1 - soft(t, begin, begin + 0.3),
-    note: (t) => (t > begin + 0.3 ? DRAWN : ""),
+    edges: (t) => 1 - soft(t, begin, begin + 0.55),
     shots: (t) => (t < begin ? [] : [shot(film, "end", t - begin, { alpha: soft(t, begin, begin + 0.55) })]),
     site: (t) => soft(t, LEAD - 0.5, LEAD + 0.35) * (1 - soft(t, begin - 0.05, begin + 0.45)),
     Art: ({ t }) => {
       const up = soft(t, baton - 0.25, baton + 0.3);
       return t < begin ? null : <div className="last">
-        <div style={{ opacity: 1 - up, transform: `translateY(${-70 * up}px)` }}><Big film={film} t={t} line="9.2" from={1} to={15} lit={[9, 10]} /></div>
+        <div style={{ opacity: 1 - up, transform: `translateY(${-70 * up}px)` }}><Big film={film} t={t} line="9.2" to={15} lit={[11, 12]} rows={[3, 6, 10]} /></div>
         {t > baton - 0.3 && <div className="sign">
           <div style={{ transform: `translateX(${mix(-600, 0, land(t, baton - 0.2, 0.7))}px) rotate(${mix(-120, -14, land(t, baton - 0.2, 0.9))}deg)` }}><BatonMark width={230} /></div>
-          <h1><span><i style={{ transform: `translateY(${(1 - land(t, baton + 0.1, 0.55)) * 105}%)` }}>Baton</i></span></h1>
+          <h1><Rise k={land(t, baton + 0.1, 0.55)}>Baton</Rise></h1>
           {film.facts.links.map((l, k) => { const Of = iconOf(l), come = land(t, baton + 0.75 + k * 0.16, 0.5); return <p key={l} style={{ opacity: come, transform: `translateX(${(1 - come) * -40}px)` }}><Of size={32} />{l}</p>; })}
         </div>}
+        <p className="note" style={{ opacity: soft(t, begin + 0.3, begin + 0.7) }}>{DRAWN}</p>
       </div>;
     },
   };

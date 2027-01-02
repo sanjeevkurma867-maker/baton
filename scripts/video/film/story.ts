@@ -36,7 +36,31 @@ export function rows({ words }: Said) {
   return out;
 }
 
+type Timed = Act & { at: number };
 type Of<K extends Act["do"]> = Extract<Act, { do: K }> & { at: number };
+/** What the film lights up although the camera did not look there while the site was filmed. */
+const MORE: Record<number, (film: Story) => Timed[]> = {
+  // It stays close to the seeds that rolled, and lights them up.
+  2: (film) => {
+    const box = { x: 40, y: 95, width: 562, height: 505 };
+    return [{ at: film.word("2.4", "The", 2) - 0.3, do: "look", box, zoom: 1.24 }, { at: film.word("2.4", "shows") - 0.15, do: "ring", box }];
+  },
+  // The two rows with the money that the warehouse and the courier lock. Then it goes close to what the thief tries.
+  5: (film) => [
+    { at: film.word("5.2", "warehouse") + 0.15, do: "ring", box: { x: 571, y: 432, width: 299, height: 97 } },
+    { at: film.word("5.6", "courier"), do: "look", box: { x: 24, y: 80, width: 520, height: 300 }, zoom: 1.8 },
+    { at: film.word("5.6", "refused", 0) + 0.32, do: "look", box: { x: 24, y: 130, width: 520, height: 364 }, zoom: 1.8 },
+  ],
+  // What the camera over the belt sees, then the numbers for the handovers, then the box that was opened, and back.
+  7: (film) => {
+    const eye = { x: 688, y: 100, width: 571, height: 300 }, numbers = { x: 592, y: 594, width: 334, height: 120 }, opened = film.word("7.3", "Box") - 0.1;
+    return [
+      { at: film.word("7.2", "signs") + 0.3, do: "look", box: eye, zoom: 2.14 }, { at: film.word("7.2", "These") - 0.1, do: "look", box: numbers, zoom: 1.7 },
+      { at: film.word("7.2", "These") + 0.3, do: "ring", box: numbers }, { at: opened, do: "ring", box: null }, { at: opened, do: "look", box: eye, zoom: 2.14 },
+      { at: film.word("7.3", "so") - 0.1, do: "look", box: { x: 0, y: 69, width: 1280, height: 580 }, zoom: 1.25 },
+    ];
+  },
+};
 
 export class Story {
   readonly reel: Reel;
@@ -45,10 +69,10 @@ export class Story {
   private readonly camera: (t: number) => number[];
   private readonly whole: [number, number];
 
-  constructor(reel: Reel, facts: Facts, more: Act[] = []) {
-    this.reel = reel;
+  constructor(reel: Reel, facts: Facts) {
+    this.reel = { ...reel };
     this.facts = facts;
-    if (more.length) reel.acts = [...reel.acts, ...more].sort((a, b) => a.at - b.at);
+    this.reel.acts = [...reel.acts, ...(MORE[reel.part]?.(this) ?? [])].sort((a, b) => a.at - b.at);
     const { width, height } = reel.tracks[0];
     this.whole = [width, height + BAR];
     this.base = Math.min((FREE.bottom - FREE.top) / this.whole[1], (FREE.right - FREE.left) / this.whole[0]);
@@ -59,24 +83,30 @@ export class Story {
 
   acts = <K extends Act["do"]>(what: K) => this.reel.acts.filter((a) => a.do === what) as Of<K>[];
   said = (line: Line) => this.reel.says.find((s) => s.line === line)!;
-  /** When a word is spoken. `nth` is for a word that comes more than once. */
-  word = (line: Line, text: string, nth = 0) => {
+  /** When a word is spoken. If it comes more than once, `nth` says which one is meant. */
+  word = (line: Line, text: string, nth?: number) => {
     const { at, words } = this.said(line), bare = (w: string) => w.toLowerCase().replace(/[.,:?!]+$/, "");
-    const found = words.filter((w) => bare(w.text) === bare(text))[nth];
+    const all = words.filter((w) => bare(w.text) === bare(text)), found = all[nth ?? 0];
     if (!found) throw new Error(`Nobody says "${text}" in ${line}.`);
+    if (nth === undefined && all.length > 1) throw new Error(`"${text}" comes ${all.length} times in ${line}. Which one is it?`);
     return at + found.from;
   };
   /** When a sentence is over. */
   end = (line: Line) => this.said(line).at + this.said(line).seconds;
 
-  /** The place and the size that show a box well: middle of the page, and how much bigger than usual. */
-  private aim(box: Box | null, most = 1.62) {
-    const [w, h] = this.whole;
+  /** The place and the size that show a box well: middle of the page, and how much bigger than usual. What is read comes to
+   *  the middle. For something that is only pressed, the page moves no further than it must, so that no words are cut off. */
+  private aim(box: Box | null, most?: number) {
+    const [w, h] = this.whole, pressed = most !== undefined;
+    most ??= 1.62;
     if (!box) return [w / 2, h / 2, 0];
     const zoom = clamp(Math.min(((FREE.right - FREE.left) * 0.84) / (box.width * this.base), ((FREE.bottom - FREE.top) * 0.86) / (box.height * this.base)), 1, most), s = this.base * zoom;
     // The edge of the page may come into the picture, but not far.
-    const hold = (middle: number, size: number, room: number) => (size * s <= room ? size / 2 : clamp(middle, room / 2 / s - 26, size - room / 2 / s + 26));
-    return [hold(box.x + box.width / 2, w, FREE.right - FREE.left), hold(box.y + BAR + box.height / 2, h, FREE.bottom - FREE.top), Math.log(zoom)];
+    const hold = (begin: number, long: number, size: number, room: number) => {
+      const middle = begin + long / 2, play = Math.max(0, (room / s - long) / 2 - 50), edge = room / 2 / s - 26;
+      return size * s <= room + 1 ? size / 2 : clamp(pressed ? clamp(size / 2, middle - play, middle + play) : middle, edge, size - edge);
+    };
+    return [hold(box.x, box.width, w, FREE.right - FREE.left), hold(box.y + BAR, box.height, h, FREE.bottom - FREE.top), Math.log(zoom)];
   }
 
   /** The newest picture of a screen, and the one before a cut while they change places. */

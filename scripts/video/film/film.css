@@ -101,10 +101,11 @@ i, em { font-style: normal; }
 .check i { display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%; }
 
 /* The end */
-.last { position: absolute; left: 110px; top: 0; width: 800px; height: 940px; }
+.last { position: absolute; left: 110px; top: 0; width: 800px; height: 1080px; }
+.last .note { left: 0; right: auto; top: auto; bottom: 46px; }
 .last > div { position: absolute; left: 0; top: 250px; width: 800px; }
-.last .big { font-size: 104px; }
-.last .sign { top: 190px; }
-.sign h1 { margin: 42px 0 22px; font-size: 230px; line-height: 1; font-weight: 760; letter-spacing: -0.045em; }
-.sign p { display: flex; align-items: center; gap: 18px; font-size: 35px; line-height: 1.75; font-weight: 600; letter-spacing: -0.008em; }
+.last .big { font-size: 86px; white-space: nowrap; }
+.last .sign { top: 176px; }
+.sign h1 { margin: 76px 0 24px; font-size: 230px; line-height: 1; font-weight: 760; letter-spacing: -0.045em; }
+.sign p { display: flex; align-items: center; gap: 18px; font-size: 31.5px; line-height: 1.9; font-weight: 600; letter-spacing: -0.008em; }
 .sign p svg { color: #f6c217; flex: none; }

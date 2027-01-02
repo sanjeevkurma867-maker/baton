@@ -136,7 +136,7 @@ const scores: Record<number, (film: Story, band: Band) => Section[]> = {
     ...(film.reel.says.some((s) => s.line === "8.8") ? [{ from: film.said("8.8").at - 0.1, chords: "D G Bm A", run: 0.85, sticks: 0.5, held: 0.65, bass: 0.9, kick: 0.6, shaker: 0.5, clap: 0.45 }] : []),
   ],
   9: (film, band) => {
-    const begin = film.said("9.2").at - 0.35, baton = film.word("9.2", "That") - 0.05, { seconds } = film.reel, rest = seconds - baton;
+    const begin = film.said("9.2").at - 0.35, baton = film.word("9.2", "That", 1) - 0.05, { seconds } = film.reel, rest = seconds - baton;
     swell(band.light, baton - 1.9, 1.9, 0.3);
     play(band.light, "crash", { at: baton, key: 49, long: rest, loud: 0.25, release: 0.8 });
     boom(band.low, baton, 0.8);

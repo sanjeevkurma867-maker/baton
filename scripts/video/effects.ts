@@ -138,7 +138,7 @@ const scenes: Record<number, (film: Story, fx: Ears, facts: Facts) => void> = {
     yes(fx, w("8.7", "lost") + 0.1, 0.4, -0.4);
   },
   9: (film, fx) => {
-    const begin = film.said("9.2").at - 0.4, baton = film.word("9.2", "That") - 0.1;
+    const begin = film.said("9.2").at - 0.4, baton = film.word("9.2", "That", 1) - 0.1;
     whoosh(fx, begin - 0.05, 0.75, 0.34);
     whoosh(fx, baton - 0.28, 0.62, 0.5, { from: -0.9, until: 0, peak: 0.75 });
     [0, 1, 2].forEach((k) => pop(fx, baton + 0.8 + k * 0.16, 0.42, 74 + k * 2, -0.6));

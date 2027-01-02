@@ -15,6 +15,11 @@ export const BatonMark = ({ width }: { width: number }) => (
   <svg viewBox="0 0 120 34" width={width} style={{ overflow: "visible", display: "block" }}><rect width="120" height="34" rx="17" fill="#f6c217" /><path d="M44 0h32v34H44z" fill="#fff" /></svg>
 );
 
+/** A word that comes up from below an edge that nobody sees. Once it is there, the edge is gone too. */
+export const Rise = ({ k, color, children }: { k: number; color?: string; children: ReactNode }) => (
+  <span style={k < 1 ? undefined : { overflow: "visible" }}><i style={{ transform: k < 1 ? `translateY(${(1 - k) * 110}%)` : undefined, color }}>{children}</i></span>
+);
+
 const known = new Map<Said, [number, number][]>();
 
 /** The sentence that is spoken. The word of the moment lights up. */
@@ -86,7 +91,7 @@ function Chapter({ film, script, t }: { film: Story; script: Script; t: number }
         <b className="number" style={{ transform: `translateX(${mix(60, 0, land(t, 0, 0.9)) - t * 14}px)` }}>{part}</b>
         <div className="name">
           <div style={{ transform: `translateX(${mix(-300, 0, land(t, 0.02, 0.5))}px)`, opacity: soft(t, 0, 0.2) }}><BatonMark width={150} /></div>
-          <h1>{TITLES[part].split(" ").map((w, k) => <span key={k}><i style={{ transform: `translateY(${mix(112, 0, land(t, 0.04 + k * 0.05, 0.5))}%)` }}>{w}&nbsp;</i></span>)}</h1>
+          <h1>{TITLES[part].split(" ").map((w, k) => <Rise key={k} k={land(t, 0.04 + k * 0.05, 0.5)}>{w}&nbsp;</Rise>)}</h1>
         </div>
       </>}
     </div>
