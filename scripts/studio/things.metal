@@ -4,6 +4,8 @@
 using namespace metal;
 
 struct Stuff { float3 base; float rough, shine, metal; float3 glow; };
+/** Where the moving parts are at this moment. What the numbers mean depends on the scene. */
+struct Now { float4 pose[6]; float time; };
 constexpr sampler soft(filter::linear, mip_filter::linear, address::clamp_to_edge, max_anisotropy(8));
 
 static float hash(float3 p) { p = fract(p * float3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
@@ -78,21 +80,17 @@ static Stuff telephoneStuff(float3 q, texture2d<float> screen) {
   return { float3(0.62, 0.60, 0.55), 0.24, 0.04, 1, 0 };
 }
 
-static float3 bend(float3 q, float s, float c) {
+/**
+ * One flap in its own directions: along the edge, out of the board, and away from the hinge. The first two rows of the
+ * pose are the sine and cosine of how far each one is open, and the third says how high it lies and how much it bends.
+ */
+static float3 flap(float3 p, int which, thread const Now& now) {
+  int k = which - FRONT;
+  float s = now.pose[0][k], c = now.pose[1][k], y = p.y - 2 * B.y - now.pose[2][k];
+  float3 q = which == FRONT ? float3(p.x, y, p.z - B.z) : which == BACK ? float3(p.x, y, -p.z - B.z) : which == LEFT ? float3(p.z, y, -p.x - B.x) : float3(p.z, y, p.x - B.x);
   float3 r = float3(q.x, c * q.y + s * q.z, s * q.y - c * q.z);
-  r.y += 0.010 * r.z * r.z; // it bends a little on the way out
+  r.y += now.pose[3][k] * r.z * r.z; // it bends a little on the way out
   return r;
-}
-/** One flap in its own directions: along the edge, out of the board, and away from the hinge. */
-static float3 flap(float3 p, int which) {
-  constexpr float A[4] = { 3.42, 2.16, 3.55, 3.72 };
-  float y = p.y - 2 * B.y;
-  switch (which) {
-    case FRONT: return bend(float3(p.x, y, p.z - B.z), sin(A[0]), cos(A[0]));
-    case BACK: return bend(float3(p.x, y, -p.z - B.z), sin(A[1]), cos(A[1]));
-    case LEFT: return bend(float3(p.z, y, -p.x - B.x), sin(A[2]), cos(A[2]));
-    default: return bend(float3(p.z, y, p.x - B.x), sin(A[3]), cos(A[3]));
-  }
 }
 static float brick(float3 q) {
   float d = box(q, float3(11.0, 3.5, 5.3), 0.45);
@@ -102,7 +100,12 @@ static float brick(float3 q) {
   d += 0.16 * (cloud(q * 0.9) - 0.5) + 0.10 * (cloud(q * 2.7 + 5) - 0.5) + 0.05 * (cloud(q * 8) - 0.5);
   return d + 0.16 * smoothstep(0.70, 0.86, cloud(q * 2.1 + 31));
 }
-static float3 brickAt(float3 p) { float3 q = p - float3(0.3, 6.6, 0.1); q.xz = turn(q.xz, 0.09); q.xy = turn(q.xy, -0.035); return q; }
+#ifdef PLAIN
+constant float DEEP = 5.75; // low enough for the lids to close over it
+#else
+constant float DEEP = 6.6;
+#endif
+static float3 brickAt(float3 p) { float3 q = p - float3(0.3, DEEP, 0.1); q.xz = turn(q.xz, 0.09); q.xy = turn(q.xy, -0.035); return q; }
 static Stuff brickStuff(float3 q) {
   float a = cloud(q * 0.55), b = cloud(q * 5.5), c = cloud(q * 15);
   float3 t = mix(rgb(142, 54, 38), rgb(190, 92, 64), a * 0.6 + b * 0.4) * (0.78 + 0.4 * c);
@@ -120,36 +123,50 @@ static float tissue(float3 p) {
 }
 /** Half of the seal, cut off and dropped in front of the box. */
 static float3 half_(float3 p) { float3 q = p - float3(5.2, 0, 19.4); q.xz = turn(q.xz, 0.42); return q; }
-static float2 things(float3 p) {
+static float2 things(float3 p, thread const Now& now) {
   float d = max(box(p - float3(0, B.y, 0), B, 0.14), -box(p - float3(0, B.y + T + 4, 0), float3(B.x - T, B.y + 4, B.z - T), 0.1));
   float2 h = float2(d, CARD);
   for (int k = FRONT; k <= RIGHT; k++) {
     bool ends = k >= LEFT;
-    float3 q = flap(p, k);
+    float3 q = flap(p, k, now);
     float deep = ends ? 8.4 : B.z - 0.15;
-    h = both(h, float2(box(q - float3(0, -T * 0.5, deep * 0.5 + 0.12), float3((ends ? B.z : B.x) - 0.2, T * 0.5, deep * 0.5), 0.07) * 0.92, k));
+#ifdef PLAIN
+    float gap = ends ? 0.45 : 0.03; // a lid that closes has to reach the corners
+#else
+    float gap = 0.2;
+#endif
+    h = both(h, float2(box(q - float3(0, -T * 0.5, deep * 0.5 + 0.12), float3((ends ? B.z : B.x) - gap, T * 0.5, deep * 0.5), 0.07) * 0.92, k));
   }
   float inside = max(abs(p.x) - B.x + T + 0.05, abs(p.z) - B.z + T + 0.05);
-  h = both(h, float2(inside > 0.5 ? inside : p.y > 12.6 ? (p.y - 11.6) * 0.42 : max(max((p.y - tissue(p)) * 0.42, inside), T - p.y), TISSUE));
+  h = both(h, float2(inside > 0.5 ? inside : p.y > 10.4 ? (p.y - 9.85) * 0.42 : max(max((p.y - tissue(p)) * 0.42, inside), T - p.y), TISSUE));
   h = both(h, float2(brick(brickAt(p)) * 0.86, BRICK));
+#ifndef PLAIN
   float3 q = half_(p);
   float curl = 0.05 + 0.030 * max(0.0f, q.x + 1.2) * max(0.0f, q.x + 1.2);
   h = both(h, float2(max(abs(q.y - curl) - 0.022, card(q.xz, float2(4.2, 2.3), 0.05)) * 0.7, LABEL));
+#endif
   return h;
 }
-static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints) {
+static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints, thread const Now& now) {
   if (id == CARD) {
     if (p.y > 2 * B.y - 0.02) return edge(abs(p.x) > B.x - T ? p.z : p.x, 0);
     Stuff s = kraft(p, n);
     if (p.z > B.z - 0.03 && n.z > 0.7) { float4 ink = prints[1].sample(soft, float2(p.x / (2 * B.x) + 0.5, 1 - p.y / (2 * B.y))); s.base = mix(s.base, ink.xyz / max(ink.w, 0.01), ink.w * 0.93); }
+#ifdef PLAIN
+    if (abs(n.x) > 0.7 && p.y > 2 * B.y - 4.6 && abs(p.z) < 2.4) { s.base *= 0.86; s.rough = 0.13; s.shine = 0.05; }
+#endif
     return s;
   }
   if (id >= FRONT && id <= RIGHT) {
-    float3 q = flap(p, id);
+    float3 q = flap(p, id, now);
     float e = 0.02;
-    float3 up = normalize(float3(flap(p + float3(e, 0, 0), id).y - q.y, flap(p + float3(0, e, 0), id).y - q.y, flap(p + float3(0, 0, e), id).y - q.y));
+    float3 up = normalize(float3(flap(p + float3(e, 0, 0), id, now).y - q.y, flap(p + float3(0, e, 0), id, now).y - q.y, flap(p + float3(0, 0, e), id, now).y - q.y));
     if (abs(dot(n, up)) < 0.5) return edge(q.x + q.z, (q.y + T * 0.5) / (T * 0.5));
-    return kraft(q.xzy, float3(0, 0, 1));
+    Stuff s = kraft(q.xzy, float3(0, 0, 1));
+#ifdef PLAIN
+    if (id <= BACK && q.y > -T * 0.5 && q.z > B.z - 2.55) { s.base *= 0.86; s.rough = 0.13; s.shine = 0.05; } // its half of the tape
+#endif
+    return s;
   }
   if (id == TISSUE) return { float3(0.80, 0.77, 0.71), 0.7, 0.02, 0, 0 };
   if (id == BRICK) return brickStuff(brickAt(p));
@@ -163,22 +180,26 @@ static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints
 #if defined(CLOSED)
 constant float SIZE = 1, STRIDE = 0.9;
 #ifdef WITH_PHONE
-constant float3 HELD = float3(10.4, 21.6, 5.0);
-static float3 held(float3 p) { float3 q = p - HELD; q.xz = turn(q.xz, -0.34); q.yz = turn(q.yz, 0.56); q.xy = turn(q.xy, 0.10); return q; }
+/** The fifth row of the pose says where the phone is, and the sixth how it is turned. */
+static float3 held(float3 p, thread const Now& now) {
+  float3 q = p - now.pose[4].xyz, a = now.pose[5].xyz;
+  q.xz = turn(q.xz, a.x); q.yz = turn(q.yz, a.y); q.xy = turn(q.xy, a.z);
+  return q;
+}
 #endif
-static float2 things(float3 p) {
+static float2 things(float3 p, thread const Now& now) {
   float d = box(p - float3(0, B.y, 0), B, 0.20);
   d = max(d, -max(box(p - float3(0, 2 * B.y, 0), float3(B.x + 1, 0.22, 0.055), 0.0), -card(turn(p.xz, 0.05), float2(4.2, 4.6), 0.0))); // where the flaps meet, except under the seal
   float2 h = float2(d, CARD);
 #ifdef WITH_PHONE
-  float3 q = held(p);
+  float3 q = held(p, now);
   h = both(h, float2(min(telephone(q), lenses(q)), TELEPHONE));
 #endif
   return h;
 }
-static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints) {
+static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints, thread const Now& now) {
 #ifdef WITH_PHONE
-  if (id == TELEPHONE) return telephoneStuff(held(p), prints[0]);
+  if (id == TELEPHONE) return telephoneStuff(held(p, now), prints[0]);
 #endif
   Stuff s = kraft(p, n);
   if (n.z > 0.7) { float4 ink = prints[1].sample(soft, float2(p.x / (2 * B.x) + 0.5, 1 - p.y / (2 * B.y))); s.base = mix(s.base, ink.xyz / max(ink.w, 0.01), ink.w * 0.93); }
@@ -195,22 +216,36 @@ static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints
 #if defined(PARCEL)
 constant float SIZE = 1, STRIDE = 0.8;
 constant float3 P = float3(8.6, 5.4, 6.2);
+#if INSIDE == 5
+/** The first row of the pose says how far away the phone is, and how much it leans. The second does it for the brick. */
+static float3 other(float3 p, thread const Now& now) { float3 q = p - float3(0.5, 2.75, 1.6) - now.pose[1].xyz; q.xz = turn(q.xz, 0.16); q.xy = turn(q.xy, now.pose[1].w); return q; }
+#endif
 static float3 item(float3 p) {
   float3 q = p - float3(0.5, INSIDE == 2 ? 2.75 : 3.75, INSIDE == 2 ? 1.6 : 2.7);
-#if INSIDE == 1 || INSIDE == 3
+#if INSIDE == 1 || INSIDE == 3 || INSIDE == 5
   q.xz = turn(q.xz, -0.10); q.yz = turn(q.yz, 0.62); q.xy = turn(q.xy, INSIDE == 3 ? 1.5707963 - 0.10 : 1.5707963); q /= 0.66;
 #else
   q.xz = turn(q.xz, 0.16);
 #endif
   return q;
 }
-static float2 things(float3 p) {
+#if INSIDE == 5
+static float3 gone(float3 p, thread const Now& now) { float3 q = p - now.pose[0].xyz, m = float3(0.5, 3.75, 2.7); q -= m; q.xy = turn(q.xy, now.pose[0].w); return item(q + m); }
+#endif
+static float2 things(float3 p, thread const Now& now) {
   float d = box(p - float3(0, P.y, 0), P, 0.2);
   d = max(d, -box(p - float3(0, P.y, 0), P - T, 0.1));
 #if INSIDE > 0
   d = max(d, -box(p - float3(0, P.y - 0.1, P.z), float3(P.x - 1.5, P.y - 1.55, 1.5), 0.5));
 #endif
-#if TORN
+#if INSIDE == 5
+  // The lid has two halves, and the third row of the pose says how far apart they are.
+  float wide = now.pose[2].x;
+  if (wide > 0.001) {
+    float rag = wide * (0.40 + 0.30 * cloud(float3(p.x * 0.8, p.z > 0 ? 3 : 8, 1)) + 0.22 * cloud(float3(p.x * 3.1, p.z > 0 ? 13 : 28, 1)));
+    d = max(d, -box(p - float3(0, 2 * P.y, 0), float3(P.x + 1, 1.6, rag), 0.0) * 0.6);
+  } else d = max(d, -max(box(p - float3(0, 2 * P.y, 0), float3(P.x + 1, 0.2, 0.05), 0.0), -card(turn(p.xz, 0.05), float2(3.7, 4.0), 0.0)));
+#elif TORN
   float rag = 0.40 + 0.30 * cloud(float3(p.x * 0.8, p.z > 0 ? 3 : 8, 1)) + 0.22 * cloud(float3(p.x * 3.1, p.z > 0 ? 13 : 28, 1));
   d = max(d, -box(p - float3(0, 2 * P.y, 0), float3(P.x + 1, 1.6, rag), 0.0) * 0.6);
 #else
@@ -222,16 +257,23 @@ static float2 things(float3 p) {
   h = both(h, float2(telephone(q) * 0.66, TELEPHONE));
 #elif INSIDE == 2
   h = both(h, float2(brick(item(p) / 0.60) * 0.60 * 0.86, BRICK));
+#elif INSIDE == 5
+  h = both(h, float2(telephone(gone(p, now)) * 0.66, TELEPHONE));
+  h = both(h, float2(brick(other(p, now) / 0.60) * 0.60 * 0.86, BRICK));
 #elif INSIDE == 3
   float3 q = item(p);
   h = both(h, float2(thick(card(q.xy, float2(3.5, 6.9), 1.7), q.z, 0.8, 0.5) * 0.66, FAKE));
 #endif
-#if INSIDE == 1 || INSIDE == 3
-  h = both(h, float2(box(p - float3(0.4, 0.95, 0.6), float3(6.6, 0.62, 4.6), 0.3), FOAM));
+#if INSIDE == 1 || INSIDE == 3 || INSIDE == 5
+  h = both(h, float2(box(p - float3(0.4, 0.95 - (INSIDE == 5 ? now.pose[2].y : 0), 0.6), float3(6.6, 0.62, 4.6), 0.3), FOAM));
 #endif
   return h;
 }
-static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints) {
+static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints, thread const Now& now) {
+#if INSIDE == 5
+  if (id == TELEPHONE) return telephoneStuff(gone(p, now), prints[0]);
+  if (id == BRICK) return brickStuff(other(p, now) / 0.60);
+#endif
   if (id == TELEPHONE) return telephoneStuff(item(p), prints[0]);
   if (id == BRICK) return brickStuff(item(p) / 0.60);
   if (id == FOAM) return { float3(0.78, 0.77, 0.73), 0.9, 0.02, 0, 0 };
@@ -247,7 +289,9 @@ static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints
   if (n.y > 0.7 && p.y > 2 * P.y - 0.5) {
     if (abs(p.z) < 2.2) { s.base *= 0.86; s.rough = 0.13; s.shine = 0.05; }
     float2 q = turn(p.xz, 0.05);
-#if TORN
+#if INSIDE == 5
+    q.x += (p.z > 0 ? 0.45 : -0.35) * now.pose[2].x;
+#elif TORN
     q.x += p.z > 0 ? 0.45 : -0.35;
 #endif
     if (abs(q.x) < 3.7 && abs(q.y) < 4.0) s = { 0.02 + 0.80 * prints[3].sample(soft, float2(q.x / 7.4 + 0.5, q.y / 8.0 + 0.5)).xyz, 0.8, 0.02, 0, 0 };
@@ -260,14 +304,14 @@ static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints
 // The label, a roll of clear tape, and room for a pile of seeds.
 constant float SIZE = 1, STRIDE = 0.9;
 static float3 rollAt(float3 p) { float3 q = p - float3(-6.6, 4.5, -3.2); q.xz = turn(q.xz, -0.55); return q; }
-static float2 things(float3 p) {
+static float2 things(float3 p, thread const Now& now) {
   float3 q = p - float3(2.6, 0, 1.4); q.xz = turn(q.xz, -0.16);
   float2 h = float2(max(abs(q.y - 0.03) - 0.03, card(q.xz, float2(4.2, 4.6), 0.05)), LABEL);
   q = rollAt(p);
   float ring = thick(max(length(q.xy) - 4.5, 3.1 - length(q.xy)), q.z, 2.3, 0.06);
   return both(h, float2(ring, ROLL));
 }
-static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints) {
+static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints, thread const Now& now) {
   if (id == LABEL) {
     float3 q = p - float3(2.6, 0, 1.4); q.xz = turn(q.xz, -0.16);
     return { 0.02 + 0.80 * prints[2].sample(soft, float2(q.x / 8.4 + 0.5, q.z / 9.2 + 0.5)).xyz, 0.75, 0.02, 0, 0 };
@@ -289,9 +333,9 @@ enum { RUBBER = 60, RAIL, STEEL, ROLLER, POST, HEAD, LENS, RING, CABLE, TABLE, E
 static float3 along(float3 p, float every) { p.x -= every * round(p.x / every); return p; }
 
 /** The belt itself, with its top at 0. It is as long as the picture, and the same after every rib. */
-static float2 belt(float3 p) {
+static float2 belt(float3 p, float moved) {
   float d = max(abs(p.y + 0.5) - 0.5, abs(p.z) - WIDE);
-  float3 q = along(p, RIB);
+  float3 q = along(p - float3(moved, 0, 0), RIB);
   return float2(min(d, box(q - float3(0, 0.02, 0), float3(0.19, 0.22, WIDE - 0.3), 0.1)), RUBBER);
 }
 /** What holds the belt: two rails, the rollers between them and legs. */
@@ -354,19 +398,20 @@ static Stuff cartonStuff(float3 p, float3 n, float3 k, array<texture2d<float>, 4
   return s;
 }
 /** The boxes that stand on the belt in the big picture. */
-static float3 lined(int i, thread float3& at) {
+static float3 lined(int i, thread float3& at, float moved) {
   constexpr float X[6] = { 0, 27.5, 54, 82, -27, -53 };
-  at = float3(X[i], 0.2, i == 1 ? -0.5 : i == 4 ? 0.4 : 0);
+  float x = X[i] + moved;
+  at = float3(x - 163 * floor((x + 70) / 163), 0.2, i == 1 ? -0.5 : i == 4 ? 0.4 : 0); // the last one comes back as the first
   return i == 1 || i == 5 ? float3(10.3, 4.8, 6.6) : i == 2 || i == 4 ? float3(7.3, 6, 6) : float3(8.6, 5.4, 6.2);
 }
 #ifdef BOX
 constant float3 K = float3(BOX_X, BOX_Y, BOX_Z) * 0.05; // half of each side. The sizes come in millimetres
 #endif
 
-static float2 things(float3 p) {
+static float2 things(float3 p, thread const Now& now) {
   float2 h = float2(1e3, 0);
 #ifdef BELT
-  h = both(h, belt(p));
+  h = both(h, belt(p, now.pose[0].x)); // the first number of the pose says how far the belt has moved
 #endif
 #ifdef BED
   h = both(h, bed(p));
@@ -381,13 +426,13 @@ static float2 things(float3 p) {
   h = both(h, float2(carton(p, K), CARD));
 #endif
 #ifdef HERO
-  for (int i = 0; i < 6; i++) { float3 at, k = lined(i, at); h = both(h, float2(carton(p - at, k), CARD + 100 + i)); }
+  for (int i = 0; i < 6; i++) { float3 at, k = lined(i, at, now.pose[0].x); h = both(h, float2(carton(p - at, k), CARD + 100 + i)); }
 #endif
   return h;
 }
-static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints) {
+static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints, thread const Now& now) {
   if (id >= CARD + 100) {
-    float3 at, k = lined(id - CARD - 100, at), q = p - at;
+    float3 at, k = lined(id - CARD - 100, at, now.pose[0].x), q = p - at;
     Stuff s = cartonStuff(q, n, k, prints);
     // Real seeds lie on the first one, so nothing is printed there.
     if (id == CARD + 100 && n.y > 0.7 && max(abs(q.x), abs(q.z)) < 2.8) s = { max(abs(q.x), abs(q.z)) > 2 && max(abs(q.x), abs(q.z)) < 2.5 ? float3(0.022) : float3(0.80, 0.79, 0.76), 0.6, 0.02, 0, 0 };
@@ -405,7 +450,7 @@ static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints
       return { float3(0.050, 0.058, 0.055), 0.26, 0.05, 0, 0 };
     }
     case LENS: { float3 q = p - float3(0, 30, 0); return n.y < -0.5 && length(q.xz) < 1.15 ? Stuff{ 0.004, 0.02, 0.09, 0, 0 } : Stuff{ float3(0.30, 0.31, 0.29), 0.25, 0.04, 1, 0 }; }
-    case RING: return n.y > 0.3 ? paint(0.62, 0.35) : light(n.y < -0.3 ? float3(7.0, 6.6, 5.6) : float3(2.6, 2.4, 1.9));
+    case RING: return n.y > 0.3 ? paint(0.62, 0.35) : light((n.y < -0.3 ? float3(7.0, 6.6, 5.6) : float3(2.6, 2.4, 1.9)) * (1 + now.pose[1].x)); // it flashes when it takes a picture
     case CABLE: return paint(0.012, 0.5);
     case TABLE: return { float3(0.62, 0.61, 0.57), 0.35, 0.04, 0, 0 };
     case EDGE: return paint(rgb(194, 50, 44), 0.38);
@@ -456,7 +501,7 @@ static Stuff common(int id, float3 p, float3 n) {
 
 #if defined(SHOP)
 constant float ROW = 0.27;
-static float2 things(float3 p) {
+static float2 things(float3 p, thread const Now& now) {
   float2 h = pad(p);
   float3 q = p - float3(0, BASE, 0);
   float w = box(q - float3(0, 1.0, -0.35), float3(1.55, 1.0, 0.95), 0.03);
@@ -484,7 +529,7 @@ static float2 things(float3 p) {
   h = both(h, float2(rod(k.xzy, 0.15 + 0.10 * k.y, 0.16, 0.02), POT));
   return both(h, bush(q, float3(1.78, 0.46, 0.92), 0.19));
 }
-static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints) {
+static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints, thread const Now& now) {
   float3 q = p - float3(0, BASE, 0);
   if (id == AWNING) return int(floor(q.x / ROW) + 20) % 2 ? paint(CREAM * 1.05, 0.7) : paint(YELLOW, 0.7);
   if (id == WINDOW) {
@@ -503,7 +548,7 @@ static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints
 #endif
 
 #if defined(WAREHOUSE)
-static float2 things(float3 p) {
+static float2 things(float3 p, thread const Now& now) {
   float2 h = pad(p);
   float3 q = p - float3(0, BASE, 0);
   float roof = abs(q.x) * 0.292 + (q.y - 2.32) * 0.956;
@@ -527,7 +572,7 @@ static float2 things(float3 p) {
   h = both(h, float2(rod(q - float3(0, 1.94, 0.80), 0.17, 0.03, 0.01), DIM));
   return h;
 }
-static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints) {
+static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints, thread const Now& now) {
   float3 q = p - float3(0, BASE, 0);
   if (id == WALL) {
     if (q.z < 0.78 && abs(q.x + 0.05) < 1.25 && q.y < 1.56 && q.z > -0.25) return { float3(0.55, 0.46, 0.33), 0.8, 0.02, 0, float3(0.20, 0.13, 0.06) };
@@ -543,7 +588,7 @@ static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints
 #endif
 
 #if defined(VAN)
-static float2 things(float3 p) {
+static float2 things(float3 p, thread const Now& now) {
   float2 h = pad(p);
   float3 q = p - float3(-0.02, BASE, 0.10);
   float arches = min(length(q.xy - float2(-0.98, 0.33)), length(q.xy - float2(1.02, 0.33))) - 0.42;
@@ -564,7 +609,7 @@ static float2 things(float3 p) {
   h = both(h, float2(box(float3(q.xy - float2(1.28, 1.02), abs(q.z) - 0.82), float3(0.045, 0.085, 0.06), 0.03), DARK));
   return h;
 }
-static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints) {
+static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints, thread const Now& now) {
   float3 q = p - float3(-0.02, BASE, 0.10);
   if (id == PAD) {
     if (n.y > 0.7 && abs(q.z) < 1.18) return abs(q.z) < 1.18 && abs(q.z) > 1.12 ? paint(0.75, 0.7) : paint(float3(0.060, 0.072, 0.068) * (0.8 + 0.5 * cloud(p * 60)), 0.9);
@@ -590,7 +635,7 @@ static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints
 #endif
 
 #if defined(HOUSE)
-static float2 things(float3 p) {
+static float2 things(float3 p, thread const Now& now) {
   float2 h = pad(p);
   float3 q = p - float3(0.16, BASE, -0.05);
   float az = abs(q.z + 0.25);
@@ -615,7 +660,7 @@ static float2 things(float3 p) {
   h = both(h, bush(q, float3(-1.78, 1.00, 0.42), 0.36));
   return both(h, bush(q, float3(-0.62, 0.15, 0.98), 0.17));
 }
-static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints) {
+static Stuff stuff(int id, float3 p, float3 n, array<texture2d<float>, 4> prints, thread const Now& now) {
   float3 q = p - float3(0.16, BASE, -0.05);
   if (id == PAD && n.y > 0.7) {
     if (abs(q.x - 0.48) < 0.36 && q.z > 0.6) return paint(float3(0.62, 0.60, 0.53), 0.8);

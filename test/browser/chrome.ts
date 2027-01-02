@@ -1,7 +1,7 @@
 // Drives a real Chrome over its own debugging port, so the tests need no extra packages. Each browser
 // gets a fresh profile, a pretend camera and, when asked, a pretend fingerprint reader.
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -36,8 +36,13 @@ export class Chrome implements Browser {
   /** What happens with everything it says without being asked. */
   hear = (m: Reply) => { this.heard.push(m); };
 
-  constructor(film?: string) {
+  /** `film` is what its camera sees. `zoom` makes every page bigger, which is the only way to film one in more than 1 dot for each of its own. */
+  constructor(film?: string, zoom = 1) {
     this.home = mkdtempSync(join(tmpdir(), "baton-chrome-"));
+    if (zoom !== 1) {
+      mkdirSync(join(this.home, "Default"));
+      writeFileSync(join(this.home, "Default", "Preferences"), JSON.stringify({ partition: { default_zoom_level: { x: Math.log(zoom) / Math.log(1.2) } } }));
+    }
     this.child = spawn(chromePath!, [
       "--headless=new", "--remote-debugging-port=0", `--user-data-dir=${this.home}`, "--no-first-run", "--no-default-browser-check",
       // Keep away from this person's keychain and from Google, and let every page run at full speed.

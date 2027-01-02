@@ -56,9 +56,11 @@
     "belt": "node scripts/belt.ts",
     "light": "mkdir -p node_modules/.cache && swiftc -O scripts/light/rays.swift -o node_modules/.cache/rays && node scripts/light/light.ts",
     "studio": "node scripts/studio/studio.ts",
+    "studio:moves": "node scripts/studio/moves.ts",
     "pictures": "npm run -s build && node scripts/pictures.ts",
     "film": "mkdir -p node_modules/.cache && swiftc -O scripts/film/film.swift -o node_modules/.cache/film && node scripts/film/film.ts",
     "video": "node scripts/video/video.ts",
+    "video:look": "node scripts/video/press.ts",
     "voice": "node scripts/video/record.ts"
   },
   "engines": {

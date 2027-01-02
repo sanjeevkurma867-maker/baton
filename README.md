@@ -10,7 +10,7 @@
 
 **Run it yourself:** `npm install`, then `npm run demo`. It needs Node 24 and no settings. [All the steps](#run-it-yourself)
 
-![Baton's front page asks: Who swapped the phone? Next to it is an open parcel with a brick in it, and a torn seal.](docs/images/home.jpg)
+[![An open parcel with a brick in it, and the question: Who swapped the phone? Press the picture to watch the video.](docs/images/film.jpg)](https://youtu.be/xSEj6VYRDWI)
 
 ## Project abstract
 
@@ -46,6 +46,8 @@ Built for the Blockchain Hackathon at Elan, IIT Hyderabad. Theme: Trust in Centr
 | [**Carriers**](https://baton-dapp.onrender.com/#/carriers) | See every carrier's record, or put money behind one |
 
 You need no wallet, no account and no test money.
+
+![Baton's front page asks: Who swapped the phone? Next to it is an open parcel with a brick in it, and a torn seal.](docs/images/home.jpg)
 
 ![A story on Baton's page. The courier has opened the box, and the buyer's phone shows which seeds of the seal have moved. The buyer does not sign.](docs/images/play.jpg)
 
@@ -396,7 +398,7 @@ To put the site online, [render.yaml](render.yaml) tells Render how to build and
 | `npm run belt` | Measures the same on a conveyor belt, with two cameras at three speeds, and writes the table above. Two minutes |
 | `npm run light` | Measures the same in six kinds of light. Two minutes, and needs a Mac |
 | `npm run film -- a.mov b.mov` | Learns a real seal from the first film and checks it in the others. Needs a Mac |
-| `npm run video` | Films the site with real clicks and transactions, says what happens, and makes the video. Needs a Mac |
+| `npm run video` | Films the site with real clicks and transactions, draws the film around it, plays the music and writes the video. Needs a Mac with GarageBand, and the 3D pictures of `npm run studio:moves` |
 | `npm run voice` | Records those sentences in your own voice, for the video |
 | `npm run pictures` | Takes the pictures in this file again, from the real site |
 | `npm run keys` | Makes a test account in `.env` and shows where to send test ETH |

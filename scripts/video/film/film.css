@@ -1,0 +1,110 @@
+/* The picture is 1920 by 1080 dots, and everything in it has a fixed place. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0a3a2d; }
+body { font: 600 30px/1.3 "Anek Latin Variable", sans-serif; color: #fff; -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+canvas, #top, .whole { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+img { display: block; }
+i, em { font-style: normal; }
+.at { position: absolute; left: 0; top: 0; white-space: nowrap; }
+.black { position: absolute; inset: 0; background: #000; }
+
+/* What is spoken */
+.caption { position: absolute; left: 0; right: 0; bottom: 42px; text-align: center; font-size: 47px; font-weight: 620; line-height: 1.15; letter-spacing: -0.012em; text-shadow: 0 2px 14px rgb(2 20 14 / 0.75); }
+
+/* The corners */
+.where { position: absolute; left: 60px; top: 26px; display: flex; align-items: center; gap: 14px; font-size: 27px; font-weight: 650; }
+.where b { display: grid; place-items: center; width: 40px; height: 40px; padding-top: 2px; border-radius: 50%; background: #f6c217; color: #0a3a2d; font-size: 25px; font-weight: 750; line-height: 1; }
+.note { position: absolute; right: 60px; top: 30px; font-size: 24px; font-weight: 520; color: #cfe3d9; }
+.skip { display: flex; align-items: center; gap: 12px; padding: 9px 22px 8px 16px; border-radius: 26px; background: #f6c217; color: #0a3a2d; font-size: 25px; font-weight: 680; }
+
+/* The name of a part */
+.chapter { position: absolute; inset: 0; background: radial-gradient(1100px 760px at 28% 24%, #135240, #0a3a2d 70%, #07291f 100%); overflow: hidden; }
+.number { position: absolute; right: 60px; top: 50%; margin-top: -560px; font-size: 1120px; line-height: 1120px; font-weight: 780; letter-spacing: -0.06em; color: transparent; -webkit-text-stroke: 4px #24604d; }
+.name { position: absolute; left: 170px; top: 430px; }
+.name h1 { margin-top: 26px; font-size: 168px; line-height: 1.02; font-weight: 740; letter-spacing: -0.036em; }
+.name h1 span, .big span, .title span, .sign h1 span { display: inline-block; overflow: clip; overflow-clip-margin: 4px; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+.name h1 i, .big i, .title i, .sign h1 i { display: inline-block; }
+
+/* Big words */
+.big { font-size: 92px; line-height: 1.04; font-weight: 720; letter-spacing: -0.03em; }
+.huge { font-size: 190px; text-shadow: 0 8px 60px rgb(2 20 14 / 0.6); }
+.rule { text-align: center; }
+.rule .first { font-size: 150px; }
+.rule .big { font-size: 104px; }
+.title { font-size: 300px; line-height: 1; font-weight: 760; letter-spacing: -0.045em; }
+.line { font-size: 62px; font-weight: 600; letter-spacing: -0.02em; }
+.line em { color: #f6c217; }
+.label { font-size: 42px; font-weight: 680; letter-spacing: -0.012em; text-shadow: 0 2px 12px rgb(2 20 14 / 0.7); }
+.label.lit { color: #f6c217; }
+.label.small { font-size: 32px; }
+.bubble { padding: 15px 30px 12px; border-radius: 30px; background: #fff; color: #0f1f19; font-size: 46px; font-weight: 720; letter-spacing: -0.02em; box-shadow: 0 14px 40px rgb(2 20 14 / 0.4); transform-origin: 20% 100%; }
+.bubble::after { content: ""; position: absolute; left: 34px; bottom: -22px; border: solid transparent; border-width: 24px 28px 0 0; border-top-color: #fff; }
+.count { font-size: 360px; line-height: 1; font-weight: 760; letter-spacing: -0.05em; color: #f6c217; font-variant-numeric: tabular-nums; }
+.count.wide { font-size: 168px; letter-spacing: -0.04em; }
+.under { font-size: 46px; font-weight: 640; letter-spacing: -0.015em; }
+.under em { color: #f6c217; }
+.source { font-size: 24px; line-height: 1.45; font-weight: 480; color: #a9c8bb; text-align: center; }
+.tag { padding: 11px 28px 8px; border-radius: 40px; background: #f6c217; color: #0a3a2d; font-size: 42px; font-weight: 730; letter-spacing: -0.015em; box-shadow: 0 12px 34px rgb(2 20 14 / 0.35); }
+.tag.red { background: #c2322c; color: #fff; }
+.stamp { padding: 18px 42px 10px; border: 9px solid #c2322c; border-radius: 20px; background: #fff6f4; color: #c2322c; font-size: 96px; line-height: 1; font-weight: 790; letter-spacing: 0.01em; text-transform: uppercase; box-shadow: 0 20px 60px rgb(2 20 14 / 0.4); }
+.signed { display: flex; align-items: center; gap: 8px; padding: 9px 22px 7px 14px; border-radius: 30px; background: #0d7a55; color: #fff; font-size: 30px; font-weight: 700; box-shadow: 0 10px 26px rgb(2 20 14 / 0.45); }
+.screen { font-size: 31px; font-weight: 680; }
+
+/* Cards */
+.round { display: grid; place-items: center; border-radius: 50%; flex: none; }
+.card { display: grid; justify-items: center; gap: 12px; padding: 34px 46px 26px; border-radius: 34px; background: #fff; color: #0f1f19; box-shadow: 0 30px 80px rgb(2 20 14 / 0.42); }
+.card b { font-size: 48px; font-weight: 720; letter-spacing: -0.024em; }
+.card > span { display: flex; align-items: center; gap: 10px; font-size: 31px; color: #4d5f57; margin-top: -8px; }
+.card.small { padding: 24px 34px 18px; min-height: 236px; align-content: space-evenly; border-radius: 28px; }
+.card.small b { font-size: 38px; }
+.card.key { width: 640px; height: 306px; justify-items: start; align-content: start; padding: 30px 40px; }
+.card.key p { display: flex; align-items: center; gap: 14px; font-size: 34px; font-weight: 690; }
+.glyph { font: 620 46px/1 ui-monospace, "SF Mono", Menlo, monospace; }
+.card.step { width: 440px; gap: 6px; padding: 30px 20px 24px; }
+.card.step em { display: grid; place-items: center; width: 74px; height: 74px; padding-top: 5px; border-radius: 50%; background: #f6c217; color: #0a3a2d; font-size: 46px; font-weight: 760; }
+.card.step b { font-size: 36px; }
+.card.step small { font-size: 27px; font-weight: 540; color: #4d5f57; }
+.paise { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 34px; }
+.paise svg { grid-row: span 2; color: #f6c217; }
+.paise b { font-size: 172px; line-height: 0.95; font-weight: 760; letter-spacing: -0.045em; color: #f6c217; }
+.paise span { font-size: 42px; }
+
+/* A receipt with its three signatures */
+.receipt { width: 690px; padding: 40px 44px 30px; border-radius: 26px; background: #fffdf6; color: #0f1f19; box-shadow: 0 40px 100px rgb(2 20 14 / 0.5); }
+.receipt h3 { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 20px; border-bottom: 3px dashed #cbd6cf; font-size: 50px; line-height: 1; font-weight: 740; letter-spacing: -0.02em; }
+.receipt small { font-size: 27px; font-weight: 540; color: #4d5f57; letter-spacing: 0; }
+.receipt section { display: grid; grid-template-columns: 62px 1fr auto; align-items: center; gap: 18px; padding: 19px 0 15px; border-bottom: 2px solid #e3eae5; }
+.receipt section > i { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #0d7a55; color: #fff; }
+.receipt section b { display: block; font-size: 37px; line-height: 1.15; font-weight: 710; letter-spacing: -0.015em; }
+.receipt section span { font-size: 25px; font-weight: 500; color: #4d5f57; }
+.receipt footer { padding-top: 20px; text-align: center; font-size: 34px; font-weight: 700; color: #0d7a55; }
+
+/* The architecture */
+.floor { display: flex; align-items: center; gap: 12px; font-size: 30px; font-weight: 600; color: #b9d0c5; }
+.slip { display: grid; gap: 7px; padding: 15px 15px 13px; border-radius: 12px; background: #fffdf6; color: #0d7a55; box-shadow: 0 12px 30px rgb(2 20 14 / 0.4); }
+.slip b { display: flex; align-items: center; gap: 9px; height: 20px; }
+.slip u { width: 42px; height: 7px; border-radius: 4px; background: #cbd6cf; }
+.chain { width: 1380px; padding: 30px 40px 38px; border: 4px solid #f6c217; border-radius: 34px; background: #07291f; box-shadow: 0 0 90px rgb(246 194 23 / 0.16); }
+.chain h3 { display: flex; align-items: center; gap: 16px; font-size: 42px; font-weight: 720; letter-spacing: -0.02em; }
+.chain h3 svg { color: #f6c217; }
+.chain small { display: flex; align-items: center; gap: 10px; margin-left: auto; font-size: 30px; font-weight: 560; color: #b9d0c5; }
+.chain div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 24px; }
+.chain section { display: flex; align-items: center; gap: 16px; padding: 24px 26px 20px; border-radius: 20px; outline: 2px solid #24604d; outline-offset: -2px; }
+.chain section b { font-size: 35px; font-weight: 690; letter-spacing: -0.018em; }
+.code { width: 1260px; padding: 26px 30px 30px; border-radius: 26px; background: #04201a; box-shadow: 0 40px 100px rgb(2 20 14 / 0.6), inset 0 0 0 2px #1b4f3f; }
+.code p { padding: 0 0 16px 12px; font-size: 26px; font-weight: 560; color: #9fc0b2; }
+.code pre { font: 500 22.6px/1.86 ui-monospace, "SF Mono", Menlo, monospace; }
+.code pre span { display: block; padding: 0 14px 0 20px; border-radius: 6px; white-space: pre; }
+.code u { display: inline-block; width: 62px; text-decoration: none; color: #4f7c6c; }
+.code .k { color: #7fdcb4; } .code .s { color: #ffd44d; } .code .c { color: #7da393; } .code .f { color: #a9d8ff; }
+.check { display: flex; align-items: center; gap: 22px; width: 420px; font-size: 50px; font-weight: 700; letter-spacing: -0.02em; }
+.check i { display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%; }
+
+/* The end */
+.last { position: absolute; left: 110px; top: 0; width: 800px; height: 940px; }
+.last > div { position: absolute; left: 0; top: 250px; width: 800px; }
+.last .big { font-size: 104px; }
+.last .sign { top: 190px; }
+.sign h1 { margin: 42px 0 22px; font-size: 230px; line-height: 1; font-weight: 760; letter-spacing: -0.045em; }
+.sign p { display: flex; align-items: center; gap: 18px; font-size: 35px; line-height: 1.75; font-weight: 600; letter-spacing: -0.008em; }
+.sign p svg { color: #f6c217; flex: none; }
