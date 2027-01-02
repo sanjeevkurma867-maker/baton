@@ -1,5 +1,5 @@
 // The two parts of Baton that are somewhere else. The README names the same addresses, and a test compares them.
-export const VIDEO = "https://youtu.be/xSEj6VYRDWI";
+export const VIDEO = "https://youtu.be/cDgDT1bAoyE";
 export const CODE = "https://github.com/sanjeevkurma867-maker/baton";
 
 /** Complaints about online shopping that India's National Consumer Helpline received in 2025, from Annexure I of the

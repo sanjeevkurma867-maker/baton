@@ -2,7 +2,7 @@
 
 **Live site:** https://baton-dapp.onrender.com (on Base Sepolia, and you need no wallet)
 
-**Video:** https://youtu.be/xSEj6VYRDWI (4 min 42 s). Jump to [the seal](https://youtu.be/xSEj6VYRDWI?t=25), [the thief](https://youtu.be/xSEj6VYRDWI?t=102), [the architecture](https://youtu.be/xSEj6VYRDWI?t=186) or [what Baton cannot do](https://youtu.be/xSEj6VYRDWI?t=265).
+**Video:** https://youtu.be/cDgDT1bAoyE (4 min 53 s). Jump to [the seal](https://youtu.be/cDgDT1bAoyE?t=30), [the thief](https://youtu.be/cDgDT1bAoyE?t=106), [the belt](https://youtu.be/cDgDT1bAoyE?t=186), [the architecture](https://youtu.be/cDgDT1bAoyE?t=219) or [what Baton cannot do](https://youtu.be/cDgDT1bAoyE?t=276).
 
 **Project document:** [Baton.pdf](docs/Baton.pdf), eight pages with the problem, the solution and the architecture. [Short abstract](#project-abstract)
 
@@ -10,7 +10,7 @@
 
 **Run it yourself:** `npm install`, then `npm run demo`. It needs Node 24 and no settings. [All the steps](#run-it-yourself)
 
-[![An open parcel with a brick in it, and the question: Who swapped the phone? Press the picture to watch the video.](docs/images/film.jpg)](https://youtu.be/xSEj6VYRDWI)
+[![An open parcel with a brick in it, and the question: Who swapped the phone? Press the picture to watch the video.](docs/images/film.jpg)](https://youtu.be/cDgDT1bAoyE)
 
 ## Project abstract
 
