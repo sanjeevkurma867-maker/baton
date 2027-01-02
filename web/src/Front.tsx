@@ -1,12 +1,12 @@
 // The front page. Before you choose anything, a phone leaves the shop and a brick arrives.
-import { ArrowRight, Check, FingerprintPattern, Minus, Play as Triangle } from "lucide-react";
+import { ArrowRight, Check, Clapperboard, FingerprintPattern, Minus, Play as Triangle } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import every from "../../docs/every.json";
 import type { Net } from "../../shared/protocol.ts";
 import { BoxArt, fetchBoxes, Mark, type Seen } from "./marks.tsx";
 import { Code } from "./phones/Code.tsx";
 import { NAMES, PLACES, spot } from "./scene.tsx";
-import { COMPLAINTS } from "./links.ts";
+import { COMPLAINTS, VIDEO } from "./links.ts";
 import { stories, type Story } from "./story/stories.ts";
 import type { Place } from "./story/world.ts";
 import { Art, Icon, named, useNear } from "./ui.tsx";
@@ -69,6 +69,7 @@ export function Front({ net, back = false }: { net: Net | null; back?: boolean }
             <div className="row">
               <a className="go" href="#/play/courier-steals"><Icon of={Triangle} />See it find the thief</a>
               <a className="go quiet" href="#/phones">Try it with real phones</a>
+              <a className="watch" href={VIDEO} target="_blank" rel="noreferrer"><Icon of={Clapperboard} />Watch the video</a>
             </div>
           </div>
           <div className="crime">

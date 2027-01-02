@@ -4,6 +4,11 @@
 .opening .text { display: grid; gap: 24px; }
 .opening h1 { font-size: clamp(47px, 6.65vw, 95px); line-height: 0.94; letter-spacing: -0.036em; }
 .opening .lead { color: #d5e5dd; max-width: 31em; }
+.watch { display: inline-flex; align-items: center; gap: 9px; min-height: 52px; color: #fff; font-weight: 620; text-decoration: underline 1.5px rgb(255 255 255 / 0.38); text-underline-offset: 5px; }
+.watch .icon { width: 21px; height: 21px; color: var(--mustard); }
+@media (hover: hover) { .watch:hover { text-decoration-color: #fff; } }
+/* Next to the buttons there is room, because that corner of the picture is empty. */
+@media (min-width: 1100px) { .opening .row { position: relative; z-index: 1; flex-wrap: nowrap; width: max-content; } .watch { margin-left: 12px; } }
 .crime { position: relative; margin-right: clamp(-90px, -4vw, 0px); animation: appear 0.7s; }
 .crime img { width: 100%; }
 /* The labels point at things in the picture, so they come after it. */
