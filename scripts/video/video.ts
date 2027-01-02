@@ -9,7 +9,7 @@
 //   npm run video -- draw 5 6        the other way round: only draws them, from what was filmed before
 //   npm run video -- join            only plays the music again, and joins what is there
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dice, draw as label, scatter } from "../../shared/seal/draw.ts";
 import { Page } from "../../test/browser/chrome.ts";
 import { filmOf } from "../../test/browser/film.ts";
@@ -108,6 +108,7 @@ async function join() {
   save(`${CACHE}/baton.wav`, sound);
   writeFileSync(`${CACHE}/baton.txt`, every.flatMap(pictures).join("\n"));
   await run(await tool("movie"), [`${OUT}/baton.mp4`, `${CACHE}/baton.wav`, `${CACHE}/baton.txt`, String(RATE), "10"]);
+  for (const f of readdirSync(OUT)) if (f.startsWith("baton.mp4.")) rmSync(`${OUT}/${f}`); // macOS leaves its working copy behind, and that is as big as the film
   writeFileSync(`${OUT}/baton.vtt`, subtitles(reels));
   writeFileSync(`${OUT}/chapters.txt`, chapters(reels));
   const seconds = reels.reduce((sum, r) => sum + r.seconds, 0);
